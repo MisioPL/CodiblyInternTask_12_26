@@ -8,5 +8,9 @@ export function createEnergyRouter(service: EnergyService): Router {
     res.json(await service.getMix());
   });
 
+  router.get('/intervals', async (_req, res) => {
+    res.json(await service.getIntervals());
+  });
+
   return router;
 }

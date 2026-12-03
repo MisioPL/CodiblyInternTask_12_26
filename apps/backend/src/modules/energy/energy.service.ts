@@ -2,7 +2,8 @@ import { addUkDays, ukDateOf, ukDayStart, type UkDate } from '../../shared/time.
 import type { CarbonClient } from './carbon.client.js';
 import { FORECAST_DAYS } from './energy.constants.js';
 import { buildEnergyMix } from './energy.helpers.js';
-import type { EnergyMix, Slot } from './energy.types.js';
+import type { EnergyIntervals, EnergyMix, Slot } from './energy.types.js';
+import { buildIntervals } from './intervals.helpers.js';
 
 export interface Forecast {
   // UK calendar dates covered by the forecast: today, tomorrow, the day after.
@@ -29,5 +30,10 @@ export class EnergyService {
   async getMix(): Promise<EnergyMix> {
     const { dates, slots } = await this.getForecast();
     return buildEnergyMix(slots, dates);
+  }
+
+  async getIntervals(): Promise<EnergyIntervals> {
+    const { dates, slots } = await this.getForecast();
+    return buildIntervals(slots, dates);
   }
 }

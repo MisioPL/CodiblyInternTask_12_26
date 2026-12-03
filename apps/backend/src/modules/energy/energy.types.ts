@@ -24,3 +24,25 @@ export interface EnergyMix {
   days: DayMix[];
   cleanestDate: UkDate | null;
 }
+
+export interface IntervalFuel {
+  fuel: Fuel;
+  // Share of the whole mix, in percent.
+  perc: number;
+  // Share of the clean energy only. Present for clean sources (null when no clean
+  // energy was produced in the interval) and omitted for non-clean ones.
+  shareOfClean?: number | null;
+}
+
+export interface Interval {
+  from: string;
+  to: string;
+  date: UkDate;
+  cleanShare: number;
+  fuels: IntervalFuel[];
+}
+
+export interface EnergyIntervals {
+  dates: UkDate[];
+  intervals: Interval[];
+}
