@@ -89,3 +89,14 @@ body {
   border-radius: 12px;
   padding: 16px;
 }
+
+.error {
+  background: var(--surface);
+  border: 1px solid var(--warning);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.error p {
+  margin: 0 0 12px;
+}
