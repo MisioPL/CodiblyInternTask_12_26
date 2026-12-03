@@ -1,4 +1,4 @@
-import type { DayMix, EnergyMix } from '../src/api/types';
+import type { ChargingWindowResult, DayMix, EnergyMix } from '../src/api/types';
 
 export function makeDay(overrides: Partial<DayMix> = {}): DayMix {
   return {
@@ -32,4 +32,24 @@ export function jsonResponse(body: unknown, status = 200): Response {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+export function makeWindowResult(overrides: Partial<ChargingWindowResult> = {}): ChargingWindowResult {
+  return {
+    start: '2026-12-05T03:30:00.000Z',
+    end: '2026-12-05T06:30:00.000Z',
+    cleanShare: 66,
+    hours: 3,
+    sources: ['wind', 'solar', 'hydro', 'nuclear', 'biomass'],
+    context: [
+      { from: '2026-12-04T21:30:00.000Z', cleanShare: 50 },
+      { from: '2026-12-04T22:00:00.000Z', cleanShare: 55 },
+      { from: '2026-12-05T03:30:00.000Z', cleanShare: 66 },
+    ],
+    comparison: {
+      fromNow: { start: '2026-12-05T10:00:00.000Z', end: '2026-12-05T13:00:00.000Z', cleanShare: 40 },
+      worst: { start: '2026-12-05T12:00:00.000Z', end: '2026-12-05T15:00:00.000Z', cleanShare: 20 },
+    },
+    ...overrides,
+  };
 }
