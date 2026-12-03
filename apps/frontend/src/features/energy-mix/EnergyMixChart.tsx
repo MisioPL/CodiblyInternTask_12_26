@@ -29,7 +29,11 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
           <CartesianGrid horizontal={false} strokeOpacity={0.3} />
           <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" />
           <YAxis type="category" dataKey="day" width={90} />
-          <Tooltip formatter={(value) => `${Number(value).toFixed(1)}%`} />
+          <Tooltip
+            shared={false}
+            formatter={(value) => `${Number(value).toFixed(1)}%`}
+            itemStyle={{ color: 'var(--text)' }}
+          />
           <Legend />
           {FUEL_ORDER.map((fuel) => (
             <Bar
