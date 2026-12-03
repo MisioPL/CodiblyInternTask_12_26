@@ -1,18 +1,14 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../../src/app.js';
-import type { CarbonClient } from '../../src/modules/energy/carbon.client.js';
-import { EnergyService } from '../../src/modules/energy/energy.service.js';
 import { IntegrationError } from '../../src/shared/errors/IntegrationError.js';
 import { logger } from '../../src/shared/logger.js';
+import { buildApp, type FetchGeneration } from '../helpers/app.js';
 import { makeSlots } from '../helpers/slots.js';
 
-type Fetch = CarbonClient['fetchGeneration'];
-const NOW = () => new Date('2026-12-03T10:00:00Z');
+type Fetch = FetchGeneration;
 
 function appWith(fetchGeneration: Fetch) {
-  const energyService = new EnergyService({ fetchGeneration }, NOW);
-  return createApp({ CORS_ORIGIN: 'http://localhost:5173' }, { energyService });
+  return buildApp(fetchGeneration);
 }
 
 afterEach(() => {

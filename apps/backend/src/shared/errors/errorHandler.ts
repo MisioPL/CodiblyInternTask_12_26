@@ -1,5 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { ZodError } from 'zod';
 import { logger } from '../logger.js';
+import { DomainError } from './DomainError.js';
 import { IntegrationError } from './IntegrationError.js';
 
 export interface ApiErrorBody {
@@ -16,6 +18,29 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) {
     next(error);
+    return;
+  }
+
+  if (error instanceof ZodError) {
+    const body: ApiErrorBody = {
+      code: 'VALIDATION_ERROR',
+      message: 'Invalid request parameters',
+      details: error.issues.map((issue) => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+      })),
+    };
+    res.status(400).json(body);
+    return;
+  }
+
+  if (error instanceof DomainError) {
+    const body: ApiErrorBody = {
+      code: error.code,
+      message: error.message,
+      ...(error.details !== undefined && { details: error.details }),
+    };
+    res.status(422).json(body);
     return;
   }
 
