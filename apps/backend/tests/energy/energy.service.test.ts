@@ -51,3 +51,38 @@ describe('EnergyService', () => {
     await expect(service.getMix()).rejects.toBeInstanceOf(IntegrationError);
   });
 });
+
+describe('EnergyService.getIntervals', () => {
+  it('requests the same three UK days as the mix', async () => {
+    const fetchGeneration = vi.fn().mockResolvedValue([]);
+    const service = new EnergyService({ fetchGeneration }, () => new Date('2026-12-03T10:00:00Z'));
+
+    const { dates } = await service.getIntervals();
+
+    expect(dates).toEqual(['2026-12-03', '2026-12-04', '2026-12-05']);
+    expect(fetchGeneration).toHaveBeenCalledWith(
+      new Date('2026-12-03T00:00:00Z'),
+      new Date('2026-12-06T00:00:00Z'),
+    );
+  });
+
+  it('turns the fetched slots into intervals', async () => {
+    const fetchGeneration = vi
+      .fn()
+      .mockResolvedValue([makeSlot('2026-12-03T00:00:00Z', { wind: 40 })]);
+    const service = new EnergyService({ fetchGeneration }, () => new Date('2026-12-03T10:00:00Z'));
+
+    const { intervals } = await service.getIntervals();
+
+    expect(intervals).toHaveLength(1);
+    expect(intervals[0]!.cleanShare).toBe(40);
+  });
+
+  it('propagates integration errors', async () => {
+    const service = new EnergyService({
+      fetchGeneration: vi.fn().mockRejectedValue(new IntegrationError('down')),
+    });
+
+    await expect(service.getIntervals()).rejects.toBeInstanceOf(IntegrationError);
+  });
+});
