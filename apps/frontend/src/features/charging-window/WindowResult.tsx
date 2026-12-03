@@ -1,0 +1,44 @@
+import type { ChargingWindowResult, WindowDto } from '../../api/types';
+import { formatPercent, formatWindowRange } from '../../lib/format';
+
+function difference(best: number, other: number): string {
+  return `${(best - other).toFixed(1)} p.p.`;
+}
+
+function Comparison({ label, window, best }: { label: string; window: WindowDto; best: number }) {
+  return (
+    <li>
+      <span className="comparison__label">{label}</span>
+      <span className="comparison__value">{formatPercent(window.cleanShare)}</span>
+      <span className="comparison__hint">
+        {formatWindowRange(window.start, window.end)}
+        {window.cleanShare < best && ` · o ${difference(best, window.cleanShare)} mniej`}
+      </span>
+    </li>
+  );
+}
+
+export function WindowResult({ result }: { result: ChargingWindowResult }) {
+  const { comparison } = result;
+
+  return (
+    <div className="window-result">
+      <p className="window-result__title">Najlepsze okno ładowania ({result.hours} h)</p>
+      <p className="window-result__range">{formatWindowRange(result.start, result.end)}</p>
+      <p className="window-result__value">{formatPercent(result.cleanShare)}</p>
+      <p className="day-card__label">średni udział czystej energii</p>
+
+      <ul className="comparison">
+        {comparison.fromNow ? (
+          <Comparison label="Start od teraz" window={comparison.fromNow} best={result.cleanShare} />
+        ) : (
+          <li>
+            <span className="comparison__label">Start od teraz</span>
+            <span className="comparison__hint">brak danych prognozy na ten termin</span>
+          </li>
+        )}
+        <Comparison label="Najgorsze okno" window={comparison.worst} best={result.cleanShare} />
+      </ul>
+    </div>
+  );
+}

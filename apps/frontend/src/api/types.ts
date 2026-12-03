@@ -33,3 +33,31 @@ export interface ApiErrorBody {
   message: string;
   details?: unknown;
 }
+
+export type CleanSource = 'biomass' | 'nuclear' | 'hydro' | 'wind' | 'solar';
+
+export interface WindowDto {
+  start: string;
+  end: string;
+  cleanShare: number;
+}
+
+export interface ContextSlot {
+  from: string;
+  cleanShare: number;
+}
+
+export interface ChargingWindowResult extends WindowDto {
+  hours: number;
+  sources: CleanSource[];
+  context: ContextSlot[];
+  comparison: {
+    fromNow: WindowDto | null;
+    worst: WindowDto;
+  };
+}
+
+export interface WindowParams {
+  hours: number;
+  sources: CleanSource[];
+}

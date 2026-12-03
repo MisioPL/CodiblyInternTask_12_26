@@ -1,4 +1,4 @@
-import type { Fuel } from '../api/types';
+import type { CleanSource, Fuel } from '../api/types';
 
 export interface SourceMeta {
   label: string;
@@ -29,3 +29,9 @@ export const FUEL_ORDER: Fuel[] = [
   'imports',
   'other',
 ];
+
+export const CLEAN_SOURCES: CleanSource[] = ['wind', 'solar', 'hydro', 'nuclear', 'biomass'];
+
+export const MIN_CHARGING_HOURS = 1;
+export const MAX_CHARGING_HOURS = 6;
+export const DEFAULT_CHARGING_HOURS = 3;
