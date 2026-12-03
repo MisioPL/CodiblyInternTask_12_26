@@ -1,8 +1,14 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import type { Config } from './config.js';
+import { createEnergyRouter } from './modules/energy/energy.router.js';
+import type { EnergyService } from './modules/energy/energy.service.js';
 
-export function createApp(config: Pick<Config, 'CORS_ORIGIN'>): Express {
+export interface AppDependencies {
+  energyService: EnergyService;
+}
+
+export function createApp(config: Pick<Config, 'CORS_ORIGIN'>, deps: AppDependencies): Express {
   const app = express();
 
   app.use(cors({ origin: config.CORS_ORIGIN }));
@@ -11,6 +17,7 @@ export function createApp(config: Pick<Config, 'CORS_ORIGIN'>): Express {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+  app.use('/api/energy', createEnergyRouter(deps.energyService));
 
   return app;
 }
