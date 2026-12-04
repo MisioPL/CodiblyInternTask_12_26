@@ -1,0 +1,17 @@
+# Local Postgres for database tests. It is separate from the Neon database on purpose.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ev
+      POSTGRES_PASSWORD: ev
+      POSTGRES_DB: ev_test
+    ports:
+      - '5433:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ev -d ev_test']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    tmpfs:
+      - /var/lib/postgresql/data

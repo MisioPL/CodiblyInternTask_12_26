@@ -5,12 +5,16 @@ services:
     plan: free
     rootDir: apps/backend
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: node dist/server.js
+    startCommand: npx prisma migrate deploy && node dist/server.js
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: CORS_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
         sync: false
       - key: TRUST_PROXY
         value: "1"

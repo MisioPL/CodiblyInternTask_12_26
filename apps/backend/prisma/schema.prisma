@@ -1,0 +1,39 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Charger {
+  id       String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code     String @unique
+  name     String
+  location String
+
+  reservations Reservation[]
+
+  @@map("chargers")
+}
+
+// Overlap, whole-hour and duration rules are enforced by constraints added by hand in the
+// migration SQL (Prisma cannot model them), see the exclusion constraint there.
+model Reservation {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chargerId String   @map("charger_id") @db.Uuid
+  userId    String   @map("user_id")
+  planId    String?  @map("plan_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  charger Charger @relation(fields: [chargerId], references: [id])
+
+  @@index([userId])
+  @@index([chargerId, startsAt])
+  @@map("reservations")
+}
