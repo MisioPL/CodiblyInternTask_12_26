@@ -5,6 +5,9 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   CORS_ORIGIN: z.url(),
   CARBON_API_BASE_URL: z.url().default('https://api.carbonintensity.org.uk'),
+  // Number of reverse proxies in front of the app (Render has one); needed for the real client IP.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
 });
 
 export type Config = z.infer<typeof envSchema>;

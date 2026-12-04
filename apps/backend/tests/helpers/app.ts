@@ -14,5 +14,8 @@ export function buildApp(
 ): Express {
   const energyService = new EnergyService({ fetchGeneration }, now);
   const windowsService = new WindowsService(energyService, now);
-  return createApp({ CORS_ORIGIN: 'http://localhost:5173' }, { energyService, windowsService });
+  return createApp(
+    { CORS_ORIGIN: 'http://localhost:5173', TRUST_PROXY: 0, RATE_LIMIT_PER_MINUTE: 1000 },
+    { energyService, windowsService },
+  );
 }

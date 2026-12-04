@@ -51,3 +51,11 @@ function sum(values: number[]): number {
 function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
+
+const REFRESH_DELAY_MS = MINUTE_MS;
+
+// The provider publishes new data on the hour and half hour; wait a minute for it to appear.
+export function nextRefreshAt(now: Date): Date {
+  const slotMs = SLOT_MINUTES * MINUTE_MS;
+  return new Date((Math.floor(now.getTime() / slotMs) + 1) * slotMs + REFRESH_DELAY_MS);
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { computeDataVersion } from '../../src/modules/energy/energy.dataVersion.js';
 import type { Forecast } from '../../src/modules/energy/energy.service.js';
 import { WindowsService } from '../../src/modules/windows/windows.service.js';
 import { DomainError } from '../../src/shared/errors/DomainError.js';
@@ -10,7 +11,12 @@ const WINTER_DATES = ['2026-12-03', '2026-12-04', '2026-12-05'] as UkDate[];
 const NOW = () => new Date('2026-12-03T10:00:00Z');
 const ALL = ['biomass', 'nuclear', 'hydro', 'wind', 'solar'] as const;
 
-function serviceWith(forecast: Forecast, now = NOW) {
+function serviceWith(data: Pick<Forecast, 'dates' | 'slots'>, now = NOW) {
+  const forecast: Forecast = {
+    ...data,
+    dataVersion: computeDataVersion(data.dates, data.slots),
+    validUntil: new Date('2026-12-03T10:31:00Z'),
+  };
   return new WindowsService({ getForecast: async () => forecast }, now);
 }
 
