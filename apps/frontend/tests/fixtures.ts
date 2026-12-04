@@ -1,4 +1,11 @@
-import type { ChargingWindowResult, DayMix, EnergyMix } from '../src/api/types';
+import type {
+  ChargingWindowResult,
+  DayMix,
+  EnergyIntervals,
+  EnergyMix,
+  Fuel,
+  Interval,
+} from '../src/api/types';
 
 export function makeDay(overrides: Partial<DayMix> = {}): DayMix {
   return {
@@ -51,5 +58,38 @@ export function makeWindowResult(overrides: Partial<ChargingWindowResult> = {}):
       worst: { start: '2026-12-05T12:00:00.000Z', end: '2026-12-05T15:00:00.000Z', cleanShare: 20 },
     },
     ...overrides,
+  };
+}
+
+const SLOT_MS = 30 * 60_000;
+
+export function makeInterval(
+  from: string,
+  date: string,
+  perc: Partial<Record<Fuel, number>> = {},
+): Interval {
+  const wind = perc.wind ?? 20;
+  const solar = perc.solar ?? 10;
+  return {
+    from,
+    to: new Date(Date.parse(from) + SLOT_MS).toISOString(),
+    date,
+    cleanShare: wind + solar,
+    fuels: [
+      { fuel: 'wind', perc: wind, shareOfClean: (wind / (wind + solar)) * 100 },
+      { fuel: 'solar', perc: solar, shareOfClean: (solar / (wind + solar)) * 100 },
+      { fuel: 'gas', perc: 100 - wind - solar },
+    ],
+  };
+}
+
+export function makeIntervals(): EnergyIntervals {
+  return {
+    dates: ['2026-12-04', '2026-12-05'],
+    intervals: [
+      makeInterval('2026-12-04T23:00:00.000Z', '2026-12-04', { wind: 10, solar: 0 }),
+      makeInterval('2026-12-04T23:30:00.000Z', '2026-12-04', { wind: 30, solar: 0 }),
+      makeInterval('2026-12-05T00:00:00.000Z', '2026-12-05', { wind: 20, solar: 10 }),
+    ],
   };
 }

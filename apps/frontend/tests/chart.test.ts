@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toContextPoints } from '../src/lib/chart';
+import { insertGaps, percentDomain, toContextPoints } from '../src/lib/chart';
 
 const HALF_HOUR = 30 * 60_000;
 
@@ -52,5 +52,44 @@ describe('toContextPoints', () => {
 
   it('returns nothing for an empty context', () => {
     expect(toContextPoints([])).toEqual([]);
+  });
+});
+
+describe('percentDomain', () => {
+  it('rounds outwards to a multiple of 10 with room below', () => {
+    expect(percentDomain([42, 57])).toEqual([30, 60]);
+  });
+
+  it('keeps the lower bound at 0 when asked', () => {
+    expect(percentDomain([42, 57], true)).toEqual([0, 60]);
+  });
+
+  it('never goes outside 0-100', () => {
+    expect(percentDomain([2, 99.5])).toEqual([0, 100]);
+  });
+
+  it('keeps a visible range for a flat series', () => {
+    expect(percentDomain([50, 50])).toEqual([40, 50]);
+    expect(percentDomain([0, 0], true)).toEqual([0, 10]);
+  });
+
+  it('falls back to the full range without values', () => {
+    expect(percentDomain([])).toEqual([0, 100]);
+  });
+});
+
+describe('insertGaps', () => {
+  it('leaves contiguous points untouched', () => {
+    const points = [{ t: 0 }, { t: HALF_HOUR }];
+
+    expect(insertGaps(points, (t) => ({ t }))).toEqual(points);
+  });
+
+  it('adds one gap point after the last point before the hole', () => {
+    expect(insertGaps([{ t: 0 }, { t: 3 * HALF_HOUR }], (t) => ({ t }))).toEqual([
+      { t: 0 },
+      { t: HALF_HOUR },
+      { t: 3 * HALF_HOUR },
+    ]);
   });
 });
