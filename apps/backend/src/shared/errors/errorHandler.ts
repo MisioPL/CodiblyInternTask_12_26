@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { isForeignKeyViolation, isSlotTaken } from '../../db/errors.js';
 import { logger } from '../logger.js';
 import { DomainError } from './DomainError.js';
 import { IntegrationError } from './IntegrationError.js';
@@ -51,6 +52,21 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
       message: 'Energy data provider is unavailable or returned invalid data',
     };
     res.status(502).json(body);
+    return;
+  }
+
+  if (isSlotTaken(error)) {
+    const body: ApiErrorBody = {
+      code: 'SLOT_TAKEN',
+      message: 'The charger is already reserved in the requested time',
+    };
+    res.status(409).json(body);
+    return;
+  }
+
+  if (isForeignKeyViolation(error)) {
+    const body: ApiErrorBody = { code: 'NOT_FOUND', message: 'Referenced resource not found' };
+    res.status(404).json(body);
     return;
   }
 
