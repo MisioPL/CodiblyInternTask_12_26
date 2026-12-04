@@ -1,7 +1,10 @@
 import { DomainError } from '../../shared/errors/DomainError.js';
-import { ukDateOf } from '../../shared/time.js';
+import { ukDateOf, type UkDate } from '../../shared/time.js';
+import { SLOT_MINUTES } from '../energy/energy.constants.js';
+import { countSlotsInDay } from '../energy/energy.helpers.js';
 import type { CleanSource } from '../energy/energy.constants.js';
 import type { EnergyService } from '../energy/energy.service.js';
+import type { Slot } from '../energy/energy.types.js';
 import {
   ceilToSlot,
   contextAround,
@@ -9,7 +12,7 @@ import {
   findWorstWindow,
   windowStartingAt,
 } from './windows.helpers.js';
-import type { ChargingWindow, ChargingWindowResult, WindowDto } from './windows.types.js';
+import type { ChargingWindow, ChargingWindowResult, SearchRange, WindowDto } from './windows.types.js';
 
 export class WindowsService {
   constructor(
@@ -40,6 +43,7 @@ export class WindowsService {
       ...toDto(best),
       hours,
       sources,
+      searchRange: describeSearchRange(searchDates, searchSlots),
       context: contextAround(slots, best, sources),
       comparison: { fromNow: fromNow ? toDto(fromNow) : null, worst: toDto(worst) },
     };
@@ -51,5 +55,16 @@ function toDto(window: ChargingWindow): WindowDto {
     start: window.start.toISOString(),
     end: window.end.toISOString(),
     cleanShare: window.cleanShare,
+  };
+}
+
+function describeSearchRange(dates: UkDate[], slots: Slot[]): SearchRange {
+  const lastSlot = slots.at(-1);
+  const complete = dates.every(
+    (date) => slots.filter((slot) => ukDateOf(slot.from) === date).length === countSlotsInDay(date),
+  );
+  return {
+    until: new Date((lastSlot?.from.getTime() ?? 0) + SLOT_MINUTES * 60_000).toISOString(),
+    complete,
   };
 }

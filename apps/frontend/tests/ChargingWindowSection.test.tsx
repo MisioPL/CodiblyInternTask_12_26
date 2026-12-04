@@ -101,6 +101,30 @@ describe('ChargingWindowSection', () => {
     expect(screen.getByText('Najgorsze okno')).toBeInTheDocument();
   });
 
+  it('warns that the forecast is cut short and says where it ends', async () => {
+    const result = makeWindowResult({
+      searchRange: { until: '2026-12-05T03:00:00.000Z', complete: false },
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(result)));
+    renderWithProviders(<ChargingWindowSection />);
+
+    await userEvent.click(submitButton());
+
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent('Prognoza obejmuje dane tylko do');
+    expect(note).toHaveTextContent('03:00');
+  });
+
+  it('shows no data-range warning when the forecast is complete', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeWindowResult())));
+    renderWithProviders(<ChargingWindowSection />);
+
+    await userEvent.click(submitButton());
+
+    await screen.findByText('66.0%');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
   it('does not claim the window is worse when it is just as good', async () => {
     const result = makeWindowResult();
     result.comparison.worst = { ...result.comparison.worst, cleanShare: 66 };

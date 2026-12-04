@@ -1,5 +1,5 @@
 import type { ChargingWindowResult, WindowDto } from '../../api/types';
-import { formatPercent, formatWindowRange } from '../../lib/format';
+import { formatDateTime, formatPercent, formatWindowRange } from '../../lib/format';
 
 function difference(best: number, other: number): string {
   return `${(best - other).toFixed(1)} p.p.`;
@@ -27,6 +27,13 @@ export function WindowResult({ result }: { result: ChargingWindowResult }) {
       <p className="window-result__range">{formatWindowRange(result.start, result.end)}</p>
       <p className="window-result__value">{formatPercent(result.cleanShare)}</p>
       <p className="day-card__label">średni udział czystej energii</p>
+
+      {!result.searchRange.complete && (
+        <p className="warning" role="note">
+          Prognoza obejmuje dane tylko do {formatDateTime(result.searchRange.until)} — okno wybrano
+          z dostępnego zakresu.
+        </p>
+      )}
 
       <ul className="comparison">
         {comparison.fromNow ? (

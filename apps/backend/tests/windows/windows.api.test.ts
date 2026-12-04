@@ -39,6 +39,7 @@ describe('GET /api/charging-window', () => {
         worst: { start: '2026-12-04T12:00:00.000Z', end: '2026-12-04T14:00:00.000Z', cleanShare: 0 },
       },
     });
+    expect(res.body.searchRange).toEqual({ until: '2026-12-06T00:00:00.000Z', complete: true });
     expect(res.body.context[0]).toEqual({ from: '2026-12-04T20:00:00.000Z', cleanShare: 20 });
     expect(res.body.context).toHaveLength(28);
   });

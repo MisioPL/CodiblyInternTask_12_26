@@ -117,6 +117,45 @@ describe('WindowsService.findBestWindow', () => {
     expect(result.sources).toEqual(['wind']);
   });
 
+  it('reports a complete search range when tomorrow and the day after are full', async () => {
+    const slots = threeDays(() => ({ wind: 40 }));
+
+    const result = await serviceWith({ dates: WINTER_DATES, slots }).findBestWindow(1, [...ALL]);
+
+    expect(result.searchRange).toEqual({ until: '2026-12-06T00:00:00.000Z', complete: true });
+  });
+
+  it('reports where the data ends when the day after tomorrow is cut short', async () => {
+    const slots = makeSlots('2026-12-04T00:00:00Z', 54, () => ({ wind: 40 }));
+
+    const result = await serviceWith({ dates: WINTER_DATES, slots }).findBestWindow(1, [...ALL]);
+
+    expect(result.searchRange).toEqual({ until: '2026-12-05T03:00:00.000Z', complete: false });
+  });
+
+  it('treats a short clock-change day as complete when it has 46 slots', async () => {
+    const dates = ['2026-03-28', '2026-03-29', '2026-03-30'] as UkDate[];
+    const slots = makeSlots('2026-03-29T00:00:00Z', 94, () => ({ wind: 40 }));
+
+    const result = await serviceWith({ dates, slots }, () => new Date('2026-03-28T10:00:00Z')).findBestWindow(
+      1,
+      [...ALL],
+    );
+
+    expect(result.searchRange.complete).toBe(true);
+  });
+
+  it('reports an incomplete range when a day in the middle has a hole', async () => {
+    const slots = [
+      ...makeSlots('2026-12-04T00:00:00Z', 20, () => ({ wind: 40 })),
+      ...makeSlots('2026-12-04T12:00:00Z', 84, () => ({ wind: 40 })),
+    ];
+
+    const result = await serviceWith({ dates: WINTER_DATES, slots }).findBestWindow(1, [...ALL]);
+
+    expect(result.searchRange.complete).toBe(false);
+  });
+
   it('throws NOT_ENOUGH_DATA when tomorrow and the day after have too few slots', async () => {
     const slots = [
       ...makeSlots('2026-12-03T00:00:00Z', 48),

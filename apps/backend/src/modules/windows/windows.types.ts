@@ -18,9 +18,17 @@ export interface ContextSlot {
   cleanShare: number;
 }
 
+export interface SearchRange {
+  // End of the last forecast slot that was searched.
+  until: string;
+  // False when tomorrow or the day after tomorrow has fewer slots than a full day.
+  complete: boolean;
+}
+
 export interface ChargingWindowResult extends WindowDto {
   hours: number;
   sources: CleanSource[];
+  searchRange: SearchRange;
   context: ContextSlot[];
   comparison: {
     fromNow: WindowDto | null;

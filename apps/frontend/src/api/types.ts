@@ -66,9 +66,15 @@ export interface ContextSlot {
   cleanShare: number;
 }
 
+export interface SearchRange {
+  until: string;
+  complete: boolean;
+}
+
 export interface ChargingWindowResult extends WindowDto {
   hours: number;
   sources: CleanSource[];
+  searchRange: SearchRange;
   context: ContextSlot[];
   comparison: {
     fromNow: WindowDto | null;

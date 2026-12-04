@@ -48,6 +48,7 @@ export function makeWindowResult(overrides: Partial<ChargingWindowResult> = {}):
     cleanShare: 66,
     hours: 3,
     sources: ['wind', 'solar', 'hydro', 'nuclear', 'biomass'],
+    searchRange: { until: '2026-12-06T00:00:00.000Z', complete: true },
     context: [
       { from: '2026-12-04T21:30:00.000Z', cleanShare: 50 },
       { from: '2026-12-04T22:00:00.000Z', cleanShare: 55 },
