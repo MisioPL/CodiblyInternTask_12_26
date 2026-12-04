@@ -1,6 +1,8 @@
 import type { Express } from 'express';
 import { createApp } from '../../src/app.js';
 import type { CarbonClient } from '../../src/modules/energy/carbon.client.js';
+import type { ChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
+import { ChargersService } from '../../src/modules/chargers/chargers.service.js';
 import { EnergyService, type Forecast } from '../../src/modules/energy/energy.service.js';
 import { WindowsService } from '../../src/modules/windows/windows.service.js';
 import { MemoryCacheStore } from '../../src/shared/cache/CacheStore.js';
@@ -15,6 +17,7 @@ export interface BuildAppOptions {
   cache?: boolean;
   rateLimit?: number;
   trustProxy?: number;
+  chargers?: ChargersRepository;
 }
 
 export function buildApp(
@@ -25,12 +28,13 @@ export function buildApp(
   const cache = options.cache ? new SingleFlightCache<Forecast>(new MemoryCacheStore(now)) : undefined;
   const energyService = new EnergyService({ fetchGeneration }, now, cache);
   const windowsService = new WindowsService(energyService, now);
+  const chargersService = new ChargersService(options.chargers ?? { findAll: async () => [] });
   return createApp(
     {
       CORS_ORIGIN: 'http://localhost:5173',
       TRUST_PROXY: options.trustProxy ?? 0,
       RATE_LIMIT_PER_MINUTE: options.rateLimit ?? 1000,
     },
-    { energyService, windowsService },
+    { energyService, windowsService, chargersService },
   );
 }

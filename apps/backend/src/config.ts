@@ -5,6 +5,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   CORS_ORIGIN: z.url(),
   CARBON_API_BASE_URL: z.url().default('https://api.carbonintensity.org.uk'),
+  // Pooled Neon connection used by the application (migrations use DIRECT_URL).
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   // Number of reverse proxies in front of the app (Render has one); needed for the real client IP.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),

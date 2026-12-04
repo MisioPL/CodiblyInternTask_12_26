@@ -14,7 +14,10 @@ describe('GET /health', () => {
 
 describe('loadConfig', () => {
   it('applies defaults when optional vars are missing', () => {
-    const config = loadConfig({ CORS_ORIGIN: 'http://localhost:5173' });
+    const config = loadConfig({
+      CORS_ORIGIN: 'http://localhost:5173',
+      DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    });
     expect(config.PORT).toBe(3001);
     expect(config.CARBON_API_BASE_URL).toBe('https://api.carbonintensity.org.uk');
   });

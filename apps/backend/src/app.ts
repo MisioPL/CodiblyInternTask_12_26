@@ -2,6 +2,8 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { Config } from './config.js';
+import { createChargersRouter } from './modules/chargers/chargers.router.js';
+import type { ChargersService } from './modules/chargers/chargers.service.js';
 import { createEnergyRouter } from './modules/energy/energy.router.js';
 import type { EnergyService } from './modules/energy/energy.service.js';
 import { createWindowsRouter } from './modules/windows/windows.router.js';
@@ -9,6 +11,7 @@ import type { WindowsService } from './modules/windows/windows.service.js';
 import { errorHandler, notFoundHandler, type ApiErrorBody } from './shared/errors/errorHandler.js';
 
 export interface AppDependencies {
+  chargersService: ChargersService;
   energyService: EnergyService;
   windowsService: WindowsService;
 }
@@ -44,6 +47,7 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
       },
     }),
   );
+  app.use('/api/chargers', createChargersRouter(deps.chargersService));
   app.use('/api/energy', createEnergyRouter(deps.energyService));
   app.use('/api/charging-window', createWindowsRouter(deps.windowsService));
 

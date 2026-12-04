@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
-const BASE = { CORS_ORIGIN: 'http://localhost:5173' };
+const BASE = {
+  CORS_ORIGIN: 'http://localhost:5173',
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+};
 
 describe('loadConfig', () => {
   it('applies defaults for the optional settings', () => {
