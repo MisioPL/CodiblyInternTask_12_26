@@ -3,7 +3,14 @@ import { ApiError } from '../src/api/client';
 import { getErrorMessage } from '../src/lib/errorMessages';
 
 describe('getErrorMessage', () => {
-  it.each(['NETWORK_ERROR', 'UPSTREAM_ERROR', 'VALIDATION_ERROR', 'NOT_FOUND', 'INTERNAL_ERROR'])(
+  it.each([
+    'NETWORK_ERROR',
+    'UPSTREAM_ERROR',
+    'RATE_LIMITED',
+    'VALIDATION_ERROR',
+    'NOT_FOUND',
+    'INTERNAL_ERROR',
+  ])(
     'has a dedicated message for %s',
     (code) => {
       const message = getErrorMessage(new ApiError(code, 'raw server text', 500));
