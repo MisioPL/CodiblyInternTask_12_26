@@ -9,10 +9,8 @@ import {
   YAxis,
 } from 'recharts';
 import type { ContextSlot } from '../../api/types';
-import { toContextPoints } from '../../lib/chart';
+import { SLOT_MS, percentDomain, toContextPoints } from '../../lib/chart';
 import { formatDateTime, formatTime } from '../../lib/format';
-
-const SLOT_MS = 30 * 60_000;
 
 interface WindowContextChartProps {
   context: ContextSlot[];
@@ -39,7 +37,7 @@ export function WindowContextChart({ context, start, end }: WindowContextChartPr
             domain={[Math.min(first, startMs), Math.max(last, endMs)]}
             tickFormatter={(value: number) => formatTime(value)}
           />
-          <YAxis domain={[0, 100]} unit="%" width={48} />
+          <YAxis domain={percentDomain(context.map((slot) => slot.cleanShare))} unit="%" width={48} />
           <Tooltip
             labelFormatter={(value) => formatDateTime(Number(value))}
             formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Czysta energia']}

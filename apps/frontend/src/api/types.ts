@@ -28,6 +28,25 @@ export interface EnergyMix {
   cleanestDate: string | null;
 }
 
+export interface IntervalFuel {
+  fuel: Fuel;
+  perc: number;
+  shareOfClean?: number | null;
+}
+
+export interface Interval {
+  from: string;
+  to: string;
+  date: string;
+  cleanShare: number;
+  fuels: IntervalFuel[];
+}
+
+export interface EnergyIntervals {
+  dates: string[];
+  intervals: Interval[];
+}
+
 export interface ApiErrorBody {
   code: string;
   message: string;
