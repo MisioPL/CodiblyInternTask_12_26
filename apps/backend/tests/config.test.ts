@@ -26,6 +26,31 @@ describe('loadConfig', () => {
     expect(() => loadConfig({})).toThrow(/CORS_ORIGIN/);
   });
 
+  it('requires DATABASE_URL', () => {
+    expect(() => loadConfig({ CORS_ORIGIN: BASE.CORS_ORIGIN })).toThrow(/DATABASE_URL/);
+  });
+
+  it.each([
+    ['postgresql://user:pass@host/db?sslmode=require'],
+    ['postgres://user:pass@host:5432/db'],
+  ])('accepts the Postgres connection string %s', (url) => {
+    expect(loadConfig({ ...BASE, DATABASE_URL: url }).DATABASE_URL).toBe(url);
+  });
+
+  it.each([['not a url'], ['http://localhost:5432/db'], ['mysql://user:pass@host/db']])(
+    'rejects DATABASE_URL=%s',
+    (url) => {
+      expect(() => loadConfig({ ...BASE, DATABASE_URL: url })).toThrow(/DATABASE_URL/);
+    },
+  );
+
+  it('does not put the connection string in the error message', () => {
+    const load = () => loadConfig({ ...BASE, DATABASE_URL: 'http://user:secret@host/db' });
+
+    expect(load).toThrow(/DATABASE_URL/);
+    expect(load).not.toThrow(/secret/);
+  });
+
   it('rejects an origin that is not a URL', () => {
     expect(() => loadConfig({ CORS_ORIGIN: 'not a url' })).toThrow(/CORS_ORIGIN/);
   });
