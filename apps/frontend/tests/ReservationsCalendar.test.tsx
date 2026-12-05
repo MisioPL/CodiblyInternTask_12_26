@@ -1,0 +1,144 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CalendarEntry, Charger, Reservation } from '../src/api/types';
+import ReservationsCalendar from '../src/features/reservations/ReservationsCalendar';
+import { jsonResponse } from './fixtures';
+import { renderWithProviders } from './renderWithProviders';
+
+const CHARGERS: Charger[] = [
+  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+];
+
+// A Monday noon: the week view shows Monday 2026-11-30 to Sunday 2026-12-06.
+const NOW = new Date('2026-11-30T12:00:00.000Z');
+
+const MINE: Reservation = {
+  id: 'r1',
+  chargerId: 'c1',
+  charger: { code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+  start: '2026-12-08T10:00:00.000Z',
+  end: '2026-12-08T12:00:00.000Z',
+  hours: 2,
+  planId: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
+};
+
+const BUSY: CalendarEntry[] = [
+  { id: 'r1', chargerId: 'c1', start: '2026-12-02T10:00:00.000Z', end: '2026-12-02T12:00:00.000Z', mine: true },
+  { chargerId: 'c2', start: '2026-12-03T14:00:00.000Z', end: '2026-12-03T15:00:00.000Z', mine: false },
+];
+
+function stubBackend(options: { busy?: CalendarEntry[]; calendarFails?: boolean; mine?: Reservation[] } = {}) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
+    if (url.includes('/api/reservations/calendar')) {
+      if (options.calendarFails) throw new TypeError('offline');
+      return jsonResponse({ reservations: options.busy ?? BUSY });
+    }
+    if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    return jsonResponse({ reservations: options.mine ?? [{ ...MINE, start: BUSY[0]!.start, end: BUSY[0]!.end }] });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('ReservationsCalendar', () => {
+  it('asks for the visible week, converted from London time', async () => {
+    const fetchMock = stubBackend();
+    renderWithProviders(<ReservationsCalendar />);
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url.includes('/calendar'))).toBe(true),
+    );
+    const url = new URL(fetchMock.mock.calls.find(([u]) => u.includes('/calendar'))![0]);
+    expect(url.searchParams.get('from')).toBe('2026-11-30T00:00:00.000Z');
+    expect(url.searchParams.get('to')).toBe('2026-12-07T00:00:00.000Z');
+  });
+
+  it('shows own and other bookings with the charger code', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsCalendar />);
+
+    expect(await screen.findByText('EV-01 (moja)')).toBeInTheDocument();
+    expect(await screen.findByText('EV-02 (zajęta)')).toBeInTheDocument();
+  });
+
+  it('gives own and other bookings different styles', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsCalendar />);
+
+    expect((await screen.findByText('EV-01 (moja)')).closest('.fc-event')).toHaveClass('booking--mine');
+    expect((await screen.findByText('EV-02 (zajęta)')).closest('.fc-event')).toHaveClass('booking--other');
+  });
+
+  it('shows details and a cancel button when an own booking is clicked', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsCalendar />);
+
+    await userEvent.click(await screen.findByText('EV-01 (moja)'));
+
+    const details = await screen.findByRole('status');
+    expect(details).toHaveTextContent('EV-01');
+    expect(details).toHaveTextContent('Londyn');
+    expect(within(details).getByRole('button', { name: 'Anuluj rezerwację' })).toBeEnabled();
+  });
+
+  it('shows nothing for somebody else\'s booking', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsCalendar />);
+
+    await userEvent.click(await screen.findByText('EV-02 (zajęta)'));
+
+    expect(screen.queryByRole('button', { name: 'Anuluj rezerwację' })).not.toBeInTheDocument();
+  });
+
+  it('cancels the selected reservation', async () => {
+    const fetchMock = stubBackend();
+    renderWithProviders(<ReservationsCalendar />);
+    await userEvent.click(await screen.findByText('EV-01 (moja)'));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Anuluj rezerwację' }));
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true),
+    );
+    expect(fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')![0]).toBe(
+      'http://localhost:3001/api/reservations/r1',
+    );
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+  });
+
+  it('requests the next week after navigating forward', async () => {
+    const fetchMock = stubBackend({ busy: [] });
+    renderWithProviders(<ReservationsCalendar />);
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => u.includes('/calendar'))).toBe(true));
+
+    await userEvent.click(screen.getByRole('button', { name: /next|następn/i }));
+
+    await waitFor(() => {
+      const froms = fetchMock.mock.calls
+        .filter(([u]) => u.includes('/calendar'))
+        .map(([u]) => new URL(u).searchParams.get('from'));
+      expect(froms).toContain('2026-12-07T00:00:00.000Z');
+    });
+  });
+
+  it('offers a retry when the calendar cannot be loaded', async () => {
+    stubBackend({ calendarFails: true });
+    renderWithProviders(<ReservationsCalendar />);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('button', { name: 'Spróbuj ponownie' })).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import type { CalendarEntry, Charger } from '../src/api/types';
+import { fromWallClock, toCalendarEvents, toWallClock } from '../src/features/reservations/calendarEvents';
+
+const LONDON = 'Europe/London';
+
+describe('toWallClock', () => {
+  it('writes the zone clock as a zone-less ISO string', () => {
+    expect(toWallClock('2026-12-07T10:00:00.000Z', LONDON)).toBe('2026-12-07T10:00:00');
+    expect(toWallClock('2026-07-01T09:00:00.000Z', LONDON)).toBe('2026-07-01T10:00:00');
+  });
+
+  it('rolls over midnight with the zone offset', () => {
+    expect(toWallClock('2026-07-01T23:00:00.000Z', LONDON)).toBe('2026-07-02T00:00:00');
+    expect(toWallClock('2026-12-04T23:00:00.000Z', 'Europe/Warsaw')).toBe('2026-12-05T00:00:00');
+  });
+});
+
+describe('fromWallClock', () => {
+  it('turns a UTC-marked wall clock into the real instant', () => {
+    expect(fromWallClock(new Date('2026-12-07T00:00:00Z'), LONDON).toISOString()).toBe('2026-12-07T00:00:00.000Z');
+    expect(fromWallClock(new Date('2026-07-01T00:00:00Z'), LONDON).toISOString()).toBe('2026-06-30T23:00:00.000Z');
+  });
+
+  it('inverts toWallClock', () => {
+    const instant = '2026-07-01T09:00:00.000Z';
+    const wall = new Date(`${toWallClock(instant, LONDON)}Z`);
+    expect(fromWallClock(wall, LONDON).toISOString()).toBe(instant);
+  });
+
+  it('moves a skipped wall hour to the next existing one', () => {
+    // 01:00 does not exist in London on 2027-03-28.
+    expect(fromWallClock(new Date('2027-03-28T01:00:00Z'), LONDON).toISOString()).toBe('2027-03-28T01:00:00.000Z');
+  });
+});
+
+describe('toCalendarEvents', () => {
+  const chargers: Charger[] = [{ id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' }];
+  const entries: CalendarEntry[] = [
+    { id: 'r1', chargerId: 'c1', start: '2026-12-07T10:00:00.000Z', end: '2026-12-07T12:00:00.000Z', mine: true },
+    { chargerId: 'c1', start: '2026-12-08T10:00:00.000Z', end: '2026-12-08T11:00:00.000Z', mine: false },
+    { chargerId: 'unknown', start: '2026-12-09T10:00:00.000Z', end: '2026-12-09T11:00:00.000Z', mine: false },
+  ];
+
+  it('marks own entries and keeps their id', () => {
+    const [mine] = toCalendarEvents(entries, chargers, LONDON);
+
+    expect(mine).toMatchObject({
+      id: 'r1',
+      title: 'EV-01 (moja)',
+      start: '2026-12-07T10:00:00',
+      end: '2026-12-07T12:00:00',
+      classNames: ['booking booking--mine'],
+      extendedProps: { reservationId: 'r1', mine: true },
+    });
+  });
+
+  it('gives other entries a generated id and no reservation id', () => {
+    const [, other] = toCalendarEvents(entries, chargers, LONDON);
+
+    expect(other).toMatchObject({
+      id: 'other-1',
+      title: 'EV-01 (zajęta)',
+      classNames: ['booking booking--other'],
+      extendedProps: { reservationId: undefined, mine: false },
+    });
+  });
+
+  it('falls back to a generic title when the charger is not known yet', () => {
+    expect(toCalendarEvents(entries, [], LONDON)[1]!.title).toBe('Ładowarka (zajęta)');
+    expect(toCalendarEvents(entries, chargers, LONDON)[2]!.title).toBe('Ładowarka (zajęta)');
+  });
+
+  it('returns nothing for no entries', () => {
+    expect(toCalendarEvents([], chargers, LONDON)).toEqual([]);
+  });
+});
