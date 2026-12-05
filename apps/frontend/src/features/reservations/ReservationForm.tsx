@@ -141,6 +141,17 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
 
       <div className="reservation-fields">
         <div className="field">
+          <label htmlFor="reservation-city">{t('reservation.city')}</label>
+          <select id="reservation-city" value={city} onChange={(event) => changeCity(event.target.value)}>
+            {cities.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="field">
           <label htmlFor="reservation-date">{t('reservation.date')}</label>
           <DateField
             id="reservation-date"
@@ -190,22 +201,11 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         </p>
       )}
 
-      <div className="field">
-        <label htmlFor="reservation-city">{t('reservation.city')}</label>
-        <select id="reservation-city" value={city} onChange={(event) => changeCity(event.target.value)}>
-          {cities.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </div>
-
       <fieldset className="field">
         <legend>{t('reservation.charger')}</legend>
         <p className="hint">{t('reservation.chartsHint', { zone: timeZone })}</p>
         <div className="chargers">
-          {day && <DayAxis ticks={ticks} />}
+          {day && <DayAxis ticks={ticks} range={day} now={now} />}
           {inCity.map((charger) => {
             const taken = busy.has(charger.id);
             const chosen = chargerId === charger.id;

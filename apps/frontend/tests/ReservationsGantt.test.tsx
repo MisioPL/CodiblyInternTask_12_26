@@ -255,4 +255,35 @@ describe('ReservationsGantt', () => {
       expect(screen.getByLabelText('Dzień')).toHaveValue('05.12.26');
     });
   });
+
+  describe('the time now on the axis', () => {
+    it('names the current time above the line, in the zone in use', async () => {
+      stub();
+      const { container } = renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+
+      expect(container.querySelector('.gantt__now-label')).toHaveTextContent('12:00');
+      expect(container.querySelector('.gantt__now--axis')).not.toBeNull();
+    });
+
+    it('leaves out the hour label that would lie under it', async () => {
+      stub();
+      const { container } = renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+
+      const hidden = [...container.querySelectorAll('.gantt__tick--hidden')].map((tick) => tick.textContent);
+      expect(hidden).toEqual(['12:00']);
+    });
+
+    it('is not there on a day that is not today', async () => {
+      stub();
+      const { container } = renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Następny dzień' }));
+
+      expect(container.querySelector('.gantt__now-label')).toBeNull();
+      expect(container.querySelector('.gantt__tick--hidden')).toBeNull();
+    });
+  });
 });

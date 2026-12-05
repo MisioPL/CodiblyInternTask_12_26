@@ -101,7 +101,7 @@ export function ReservationsGantt() {
 
       {range && chargers.data && calendar.data && (
         <div className="gantt__chart">
-          <DayAxis ticks={ticks} />
+          <DayAxis ticks={ticks} range={range} now={now} />
           {[...groupByCity(chargers.data)].map(([city, inCity]) => (
             <div key={city} className="gantt__city">
               <div className="gantt__city-name">{city}</div>

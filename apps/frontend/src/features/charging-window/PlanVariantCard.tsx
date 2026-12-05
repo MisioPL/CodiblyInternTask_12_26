@@ -72,7 +72,7 @@ export function PlanVariantCard({
               })}
               {day && calendar.data && (
                 <div className="plan-variant__chart chargers">
-                  <DayAxis ticks={ticks} />
+                  <DayAxis ticks={ticks} range={day} now={now} />
                   <div className="gantt__row">
                     <DayTrack
                       code={codeOf(part.chargerId)}

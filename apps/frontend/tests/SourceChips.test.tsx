@@ -42,6 +42,15 @@ describe('SourceChips', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
   });
 
+  it('puts the buttons for all and for one above the sources', () => {
+    render(<Harness initial={['wind']} onChange={vi.fn()} />);
+
+    const all = screen.getByRole('button', { name: 'Zaznacz wszystkie' });
+    const first = screen.getAllByRole('checkbox')[0]!;
+
+    expect(all.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('hands the sources over in the order of the options', async () => {
     const onChange = vi.fn();
     render(<Harness initial={['gas']} onChange={onChange} />);

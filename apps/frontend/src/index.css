@@ -279,7 +279,11 @@ button:disabled {
 }
 
 .reservation-fields input,
-.reservation-fields select {
+.reservation-fields select,
+.gantt__controls input[type='text'],
+.plan__controls input,
+.plan__controls select,
+.account__form input {
   font: inherit;
   padding: 6px 8px;
   border: 1px solid var(--border);
@@ -811,6 +815,28 @@ button:disabled {
   border: none;
 }
 
+.gantt__now-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--warning);
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+  z-index: 2;
+}
+
+.gantt__now--axis {
+  top: 16px;
+  bottom: -4px;
+}
+
+.gantt__tick--hidden {
+  visibility: hidden;
+}
+
 .gantt__tick {
   position: absolute;
   top: 0;
@@ -971,7 +997,6 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
 }
 
 .modal {

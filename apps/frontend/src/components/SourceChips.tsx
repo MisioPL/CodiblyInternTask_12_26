@@ -41,18 +41,6 @@ export function SourceChips<T extends Fuel>({
     <fieldset className="field">
       <legend>{legend}</legend>
       {hint && <p className="hint">{hint}</p>}
-      <div className="chips">
-        {options.map((source) => (
-          <label key={source} className="chip">
-            <input
-              type="checkbox"
-              checked={selected.includes(source)}
-              onChange={() => toggle(source)}
-            />
-            <span style={{ borderColor: SOURCES[source].color }}>{t(`fuel.${source}`)}</span>
-          </label>
-        ))}
-      </div>
       <div className="chips__actions">
         <button
           type="button"
@@ -65,6 +53,18 @@ export function SourceChips<T extends Fuel>({
         <button type="button" className="secondary" disabled={selected.length <= 1} onClick={clear}>
           {t('sources.clear')}
         </button>
+      </div>
+      <div className="chips">
+        {options.map((source) => (
+          <label key={source} className="chip">
+            <input
+              type="checkbox"
+              checked={selected.includes(source)}
+              onChange={() => toggle(source)}
+            />
+            <span style={{ borderColor: SOURCES[source].color }}>{t(`fuel.${source}`)}</span>
+          </label>
+        ))}
       </div>
     </fieldset>
   );
