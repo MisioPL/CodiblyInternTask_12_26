@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useCalendar, useChargers } from '../../api/reservations';
 import type { Charger } from '../../api/types';
 import { DateField } from '../../components/DateField';
@@ -9,6 +9,7 @@ import { formatDayLabel, formatWindowRange } from '../../lib/format';
 import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { dayRange, hourTicks, nowMarker, placement, shiftDate } from './gantt';
+import { clampDate, isPastDay, viewLimits } from './viewRange';
 
 function groupByCity(chargers: Charger[]): Map<string, Charger[]> {
   const groups = new Map<string, Charger[]>();
@@ -22,14 +23,17 @@ export function ReservationsGantt() {
   const { timeZone } = useTimeZone();
   // The day is picked by its date; "today" follows the zone in use until a date is chosen.
   const [picked, setPicked] = useState<string | null>(null);
-  const date = picked ?? dateInZone(new Date(), timeZone);
-  const range = useMemo(() => dayRange(date, timeZone), [date, timeZone]);
+  const now = new Date();
+  const limits = viewLimits(now, timeZone);
+  // Kept inside the limits, also when the zone changes and moves what "today" is.
+  const date = clampDate(picked ?? dateInZone(now, timeZone), limits);
+  const range = dayRange(date, timeZone);
 
   const chargers = useChargers();
   const calendar = useCalendar(range);
 
   const ticks = range ? hourTicks(range, timeZone) : [];
-  const now = range ? nowMarker(new Date(), range) : null;
+  const nowAt = range ? nowMarker(now, range) : null;
   // A failing charger list is already reported by the reservation form above.
   const failure = calendar.error;
 
@@ -39,14 +43,30 @@ export function ReservationsGantt() {
       <p className="hint">{t('gantt.hint', { zone: timeZone })}</p>
 
       <div className="gantt__controls">
-        <button type="button" className="secondary" onClick={() => setPicked(shiftDate(date, -1))}>
+        <button
+          type="button"
+          className="secondary"
+          disabled={date <= limits.min}
+          onClick={() => setPicked(shiftDate(date, -1))}
+        >
           {t('gantt.prevDay')}
         </button>
         <div className="field">
           <label htmlFor="gantt-date">{t('gantt.date')}</label>
-          <DateField id="gantt-date" value={date} onChange={setPicked} />
+          <DateField
+            id="gantt-date"
+            value={date}
+            min={limits.min}
+            max={limits.max}
+            onChange={(next) => next >= limits.min && next <= limits.max && setPicked(next)}
+          />
         </div>
-        <button type="button" className="secondary" onClick={() => setPicked(shiftDate(date, 1))}>
+        <button
+          type="button"
+          className="secondary"
+          disabled={date >= limits.max}
+          onClick={() => setPicked(shiftDate(date, 1))}
+        >
           {t('gantt.nextDay')}
         </button>
         <button type="button" className="secondary" onClick={() => setPicked(null)}>
@@ -54,6 +74,11 @@ export function ReservationsGantt() {
         </button>
       </div>
       <p className="gantt__day">{formatDayLabel(date, locale)}</p>
+      {isPastDay(date, now, timeZone) && (
+        <p className="warning" role="note">
+          {t('gantt.past')}
+        </p>
+      )}
 
       {failure != null && (
         <div className="error" role="alert">
@@ -95,7 +120,7 @@ export function ReservationsGantt() {
                     {ticks.map((tick) => (
                       <span key={tick.left} className="gantt__grid" style={{ left: `${tick.left}%` }} />
                     ))}
-                    {now !== null && <span className="gantt__now" style={{ left: `${now}%` }} />}
+                    {nowAt !== null && <span className="gantt__now" style={{ left: `${nowAt}%` }} />}
                     {calendar.data
                       .filter((entry) => entry.chargerId === charger.id)
                       .map((entry) => {

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEntry, Charger, Reservation } from '../src/api/types';
@@ -54,6 +54,50 @@ afterEach(() => {
 });
 
 describe('ReservationsCalendar', () => {
+  describe('limits of the weeks that can be shown', () => {
+    const prev = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('.fc-prev-button')!;
+    const next = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('.fc-next-button')!;
+    const title = (container: HTMLElement) => container.querySelector('.fc-toolbar-title');
+
+    it('does not go back before 30.11.26', async () => {
+      stubBackend();
+      const { container } = renderWithProviders(<ReservationsCalendar />);
+
+      await waitFor(() => expect(title(container)).toHaveTextContent('30.11.26 – 06.12.26'));
+      expect(prev(container)).toBeDisabled();
+      expect(next(container)).toBeEnabled();
+    });
+
+    it('says that a week that is over is a record of the past', async () => {
+      vi.setSystemTime(new Date('2026-12-14T12:00:00.000Z'));
+      stubBackend();
+      const { container } = renderWithProviders(<ReservationsCalendar />);
+      await waitFor(() => expect(title(container)).toHaveTextContent('14.12.26 – 20.12.26'));
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+
+      fireEvent.click(prev(container));
+
+      await waitFor(() => expect(title(container)).toHaveTextContent('07.12.26 – 13.12.26'));
+      expect(screen.getByRole('note')).toHaveTextContent('miniony okres');
+    });
+
+    it('does not go further than 31 days ahead', async () => {
+      vi.setSystemTime(new Date('2026-12-05T12:00:00.000Z'));
+      stubBackend();
+      const { container } = renderWithProviders(<ReservationsCalendar />);
+      await waitFor(() => expect(title(container)).toHaveTextContent('30.11.26 – 06.12.26'));
+
+      // The last day a reservation can start on is 05.01.27, in the week of 04.01.27.
+      for (const week of ['07.12.26', '14.12.26', '21.12.26', '28.12.26', '04.01.27']) {
+        fireEvent.click(next(container));
+        await waitFor(() => expect(title(container)).toHaveTextContent(week));
+      }
+
+      expect(next(container)).toBeDisabled();
+      expect(prev(container)).toBeEnabled();
+    });
+ });
+
   it('writes the dates as dd.mm.rr in the title and over the days', async () => {
     stubBackend();
     const { container } = renderWithProviders(<ReservationsCalendar />);

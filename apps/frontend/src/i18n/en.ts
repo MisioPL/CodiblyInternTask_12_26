@@ -143,6 +143,8 @@ export const en: Messages = {
   'gantt.title': 'Charger occupancy through the day',
   'gantt.hint': 'Each row is one charger. Times in {zone}.',
   'gantt.date': 'Day',
+  'gantt.past': 'This day is over: it shows reservations that have already taken place.',
+  'calendar.past': 'You are looking at a period that is over: these reservations have already taken place.',
   'date.placeholder': 'dd.mm.yy',
   'date.pick': 'Pick from the calendar',
   'date.invalid': 'Enter a date as dd.mm.yy.',

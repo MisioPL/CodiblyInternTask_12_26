@@ -12,13 +12,13 @@ const CHARGERS: Charger[] = [
   { id: 'c3', code: 'MAN-01', name: 'Charger 1', location: 'Manchester', city: 'Manchester' },
 ];
 
-// 2026-07-01 12:00 UTC is 13:00 in London (BST); the day runs 2026-06-30T23:00Z to 2026-07-01T23:00Z.
-const NOW = new Date('2026-07-01T12:00:00.000Z');
+// In December London keeps UTC time, so the day 2026-12-05 runs from 2026-12-05T00:00Z to 2026-12-06T00:00Z.
+const NOW = new Date('2026-12-05T12:00:00.000Z');
 
 const ENTRIES: CalendarEntry[] = [
-  { id: 'r1', chargerId: 'c1', start: '2026-07-01T09:00:00.000Z', end: '2026-07-01T11:00:00.000Z', mine: true },
-  { chargerId: 'c3', start: '2026-07-01T13:00:00.000Z', end: '2026-07-01T14:00:00.000Z', mine: false },
-  { chargerId: 'c2', start: '2026-07-03T09:00:00.000Z', end: '2026-07-03T10:00:00.000Z', mine: false },
+  { id: 'r1', chargerId: 'c1', start: '2026-12-05T09:00:00.000Z', end: '2026-12-05T11:00:00.000Z', mine: true },
+  { chargerId: 'c3', start: '2026-12-05T13:00:00.000Z', end: '2026-12-05T14:00:00.000Z', mine: false },
+  { chargerId: 'c2', start: '2026-12-07T09:00:00.000Z', end: '2026-12-07T10:00:00.000Z', mine: false },
 ];
 
 function stub(calendar: () => Response | Promise<Response> = () => jsonResponse({ reservations: ENTRIES })) {
@@ -51,8 +51,8 @@ describe('ReservationsGantt', () => {
     await screen.findByText('LON-01');
 
     const [url] = calendarUrls(fetchMock);
-    expect(url!.searchParams.get('from')).toBe('2026-06-30T23:00:00.000Z');
-    expect(url!.searchParams.get('to')).toBe('2026-07-01T23:00:00.000Z');
+    expect(url!.searchParams.get('from')).toBe('2026-12-05T00:00:00.000Z');
+    expect(url!.searchParams.get('to')).toBe('2026-12-06T00:00:00.000Z');
   });
 
   it('shows a row for every charger, grouped by city', async () => {
@@ -72,8 +72,8 @@ describe('ReservationsGantt', () => {
 
     const bar = await screen.findByRole('img', { name: /LON-01: moja rezerwacja/ });
 
-    // 10:00-12:00 London time: starts at 10/24 of the day and lasts 2/24 of it.
-    expect(bar).toHaveStyle({ left: `${(10 / 24) * 100}%`, width: `${(2 / 24) * 100}%` });
+    // 09:00-11:00: starts at 9/24 of the day and lasts 2/24 of it.
+    expect(bar).toHaveStyle({ left: `${(9 / 24) * 100}%`, width: `${(2 / 24) * 100}%` });
     expect(bar).toHaveClass('gantt__bar--mine');
   });
 
@@ -102,16 +102,16 @@ describe('ReservationsGantt', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Następny dzień' }));
     await waitFor(() =>
-      expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('from')).toBe('2026-07-01T23:00:00.000Z'),
+      expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('from')).toBe('2026-12-06T00:00:00.000Z'),
     );
-    expect(screen.getByLabelText('Dzień')).toHaveValue('02.07.26');
+    expect(screen.getByLabelText('Dzień')).toHaveValue('06.12.26');
 
     await userEvent.click(screen.getByRole('button', { name: 'Poprzedni dzień' }));
     await userEvent.click(screen.getByRole('button', { name: 'Poprzedni dzień' }));
-    expect(screen.getByLabelText('Dzień')).toHaveValue('30.06.26');
+    expect(screen.getByLabelText('Dzień')).toHaveValue('04.12.26');
 
     await userEvent.click(screen.getByRole('button', { name: 'Dziś' }));
-    expect(screen.getByLabelText('Dzień')).toHaveValue('01.07.26');
+    expect(screen.getByLabelText('Dzień')).toHaveValue('05.12.26');
   });
 
   it('shows empty rows on a day with no reservations', async () => {
@@ -141,12 +141,92 @@ describe('ReservationsGantt', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
-  it('follows the time zone: the same instant lands elsewhere on the day', async () => {
+  it('follows the time zone: the day starts at midnight of that zone', async () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      timeZone: 'Asia/Tokyo',
+    } as Intl.ResolvedDateTimeFormatOptions);
+    localStorage.setItem('ev-charging-time-zone', 'browser');
     const fetchMock = stub();
     renderWithProviders(<ReservationsGantt />, { timeZoneProvider: true });
     await screen.findByRole('img', { name: /LON-01/ });
 
-    expect(fetchMock).toHaveBeenCalled();
-    expect(calendarUrls(fetchMock)[0]!.searchParams.get('from')).toBe('2026-06-30T23:00:00.000Z');
+    // Midnight in Tokyo (UTC+9) is 15:00 the day before in UTC.
+    const [url] = calendarUrls(fetchMock);
+    expect(url!.searchParams.get('from')).toBe('2026-12-04T15:00:00.000Z');
+    expect(url!.searchParams.get('to')).toBe('2026-12-05T15:00:00.000Z');
+    localStorage.clear();
+  });
+
+  describe('limits of the days that can be shown', () => {
+    it('starts on 05.12.26, today, with no note about the past', async () => {
+      stub();
+      renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    });
+
+    it('says that a day that is over is a record of the past', async () => {
+      stub();
+      renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Poprzedni dzień' }));
+
+      expect(await screen.findByRole('note')).toHaveTextContent('Ten dzień już minął');
+    });
+
+    it('does not go back before 30.11.26', async () => {
+      stub(() => jsonResponse({ reservations: [] }));
+      renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+      const back = screen.getByRole('button', { name: 'Poprzedni dzień' });
+
+      for (let day = 0; day < 5; day++) await userEvent.click(back);
+
+      expect(screen.getByLabelText('Dzień')).toHaveValue('30.11.26');
+      expect(back).toBeDisabled();
+    });
+
+    it('does not go further than 31 days ahead', async () => {
+      stub(() => jsonResponse({ reservations: [] }));
+      renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+      const forward = screen.getByRole('button', { name: 'Następny dzień' });
+
+      // 05.12.26 plus 31 days is 05.01.27.
+      await userEvent.clear(screen.getByLabelText('Dzień'));
+      await userEvent.type(screen.getByLabelText('Dzień'), '040127');
+      expect(forward).toBeEnabled();
+      await userEvent.click(forward);
+
+      expect(screen.getByLabelText('Dzień')).toHaveValue('05.01.27');
+      expect(forward).toBeDisabled();
+    });
+
+    it('does not accept a typed date outside the limits, and says so', async () => {
+      const fetchMock = stub(() => jsonResponse({ reservations: [] }));
+      renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+      const before = calendarUrls(fetchMock).length;
+
+      await userEvent.clear(screen.getByLabelText('Dzień'));
+      await userEvent.type(screen.getByLabelText('Dzień'), '150227');
+
+      expect(screen.getByText('Data poza zakresem: od 30.11.26 do 05.01.27.')).toBeVisible();
+      expect(calendarUrls(fetchMock)).toHaveLength(before);
+    });
+
+    it('shows the day that was valid again once the field is left', async () => {
+      stub(() => jsonResponse({ reservations: [] }));
+      renderWithProviders(<ReservationsGantt />);
+      await screen.findByText('LON-01');
+
+      await userEvent.clear(screen.getByLabelText('Dzień'));
+      await userEvent.type(screen.getByLabelText('Dzień'), '150227');
+      await userEvent.click(screen.getByRole('button', { name: 'Dziś' }));
+
+      expect(screen.getByLabelText('Dzień')).toHaveValue('05.12.26');
+    });
   });
 });

@@ -15,6 +15,7 @@ import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { fromWallClock, toCalendarEvents } from './calendarEvents';
+import { validRangeFor, viewLimits } from './viewRange';
 
 // Stable references: FullCalendar re-initialises, and reports its dates again, when a prop changes.
 const LOCALES = [plLocale];
@@ -54,6 +55,10 @@ export default function ReservationsCalendar() {
     [calendar.data, chargers.data, timeZone],
   );
 
+  const today = new Date();
+  const validRange = validRangeFor(viewLimits(today, timeZone));
+  const viewIsPast = range ? range.to.getTime() <= today.getTime() : false;
+
   const selected = mine.data?.find((reservation) => reservation.id === selectedId);
   const selectedIsOver = selected ? new Date(selected.end).getTime() <= new Date().getTime() : false;
 
@@ -75,6 +80,11 @@ export default function ReservationsCalendar() {
       <p className="hint">
         {t('calendar.hint', { zone: timeZone })}
       </p>
+      {viewIsPast && (
+        <p className="warning" role="note">
+          {t('calendar.past')}
+        </p>
+      )}
       {calendar.isError && (
         <div className="error" role="alert">
           <p>{getErrorMessage(calendar.error, t)}</p>
@@ -86,6 +96,7 @@ export default function ReservationsCalendar() {
       <FullCalendar
         plugins={[timeGridPlugin, dayGridPlugin]}
         initialView="timeGridWeek"
+        validRange={validRange}
         timeZone="UTC"
         locales={LOCALES}
         locale={language}

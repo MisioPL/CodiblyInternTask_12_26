@@ -144,6 +144,8 @@ export const pl = {
   'gantt.title': 'Zajętość ładowarek w ciągu dnia',
   'gantt.hint': 'Każdy wiersz to jedna ładowarka. Godziny w czasie {zone}.',
   'gantt.date': 'Dzień',
+  'gantt.past': 'Ten dzień już minął: to zapis minionych rezerwacji, nie plan.',
+  'calendar.past': 'Widzisz miniony okres: to zapis minionych rezerwacji, nie plan.',
   'date.placeholder': 'dd.mm.rr',
   'date.pick': 'Wybierz z kalendarza',
   'date.invalid': 'Wpisz datę w formacie dd.mm.rr.',
