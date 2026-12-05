@@ -25,6 +25,13 @@ describe('resolveSlot', () => {
     expect(resolveSlot('2026-07-01', 14, 2, LONDON, NOW)).toHaveProperty('slot');
   });
 
+  it('allows a start exactly 31 days ahead and rejects a later one', () => {
+    // NOW is 2026-07-01 12:00 UTC; 31 days later is 2026-08-01 12:00 UTC = 13:00 London.
+    expect(resolveSlot('2026-08-01', 13, 2, LONDON, NOW)).toHaveProperty('slot');
+    expect(resolveSlot('2026-08-01', 14, 2, LONDON, NOW)).toEqual({ problem: 'TOO_FAR' });
+    expect(resolveSlot('2027-01-01', 10, 2, LONDON, NOW)).toEqual({ problem: 'TOO_FAR' });
+  });
+
   it('rejects the hour that does not exist on a clock-change day', () => {
     // Close enough to the dates to stay within the 31-day limit.
     const now = new Date('2026-10-20T12:00:00.000Z');

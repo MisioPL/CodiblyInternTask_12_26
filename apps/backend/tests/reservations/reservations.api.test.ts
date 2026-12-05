@@ -95,6 +95,22 @@ describe('POST /api/reservations', () => {
     expect(res.body.code).toBe('IN_PAST');
   });
 
+  it('answers 422 TOO_FAR for a start more than 31 days ahead', async () => {
+    const res = await book(setup().app, USER_A, slot(CHARGER_1, '2027-01-03T11:00:00Z'));
+
+    expect(res.status).toBe(422);
+    expect(res.body).toMatchObject({
+      code: 'TOO_FAR',
+      details: { latestStart: '2027-01-03T10:00:00.000Z' },
+    });
+  });
+
+  it('accepts a start exactly 31 days ahead', async () => {
+    const res = await book(setup().app, USER_A, slot(CHARGER_1, '2027-01-03T10:00:00Z'));
+
+    expect(res.status).toBe(201);
+  });
+
   it('answers 404 for a charger that does not exist', async () => {
     const res = await book(setup().app, USER_A, slot(UNKNOWN_CHARGER));
 

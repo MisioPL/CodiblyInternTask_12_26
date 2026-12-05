@@ -54,6 +54,23 @@ describe('findNearestFreeStart', () => {
     expect(nearest([busy(10, 12)], at(10), 2, now)).toBe(at(12).toISOString());
   });
 
+  it('never suggests a start after the latest allowed one', () => {
+    // 12:00 would be the closest, but nothing may start after 10:00.
+    expect(findNearestFreeStart([busy(8, 12)], at(10), 2, NOW, 48, at(10))?.toISOString()).toBe(
+      at(6).toISOString(),
+    );
+  });
+
+  it('allows a start exactly at the latest allowed one', () => {
+    expect(findNearestFreeStart([busy(8, 10)], at(9), 2, NOW, 48, at(10))?.toISOString()).toBe(
+      at(10).toISOString(),
+    );
+  });
+
+  it('returns null when only starts after the limit are free', () => {
+    expect(findNearestFreeStart([busy(0, 24, 10)], at(12), 2, NOW, 6, at(14))).toBeNull();
+  });
+
   it('does not suggest a start exactly now', () => {
     expect(nearest([busy(10, 12)], at(10), 1, at(9))).toBe(at(12).toISOString());
   });

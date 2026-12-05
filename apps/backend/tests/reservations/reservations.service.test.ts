@@ -77,6 +77,64 @@ describe('ReservationsService.create', () => {
     ).rejects.toMatchObject({ code: 'IN_PAST' });
   });
 
+  describe('limit on how far ahead', () => {
+    // 31 days after NOW (2026-12-03T10:00Z).
+    const LATEST = '2027-01-03T10:00:00Z';
+
+    it('accepts a start exactly 31 days ahead', async () => {
+      const { book } = setup();
+
+      await expect(book(USER_A, CHARGER_1, LATEST, 2)).resolves.toMatchObject({
+        start: '2027-01-03T10:00:00.000Z',
+      });
+    });
+
+    it('rejects a start later than that with TOO_FAR and says the latest allowed start', async () => {
+      const { book, repository } = setup();
+
+      const error = await book(USER_A, CHARGER_1, '2027-01-03T11:00:00Z', 2).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(DomainError);
+      expect(error).toMatchObject({
+        code: 'TOO_FAR',
+        details: { latestStart: '2027-01-03T10:00:00.000Z' },
+      });
+      expect(repository.rows).toHaveLength(0);
+    });
+
+    it('rejects a start years ahead', async () => {
+      const { book } = setup();
+
+      await expect(book(USER_A, CHARGER_1, '2099-01-01T10:00:00Z', 1)).rejects.toMatchObject({
+        code: 'TOO_FAR',
+      });
+    });
+
+    it('moves with the clock', async () => {
+      const repository = new InMemoryReservations();
+      let current = new Date('2026-12-03T10:00:00Z');
+      const service = new ReservationsService(repository, MEMORY_CHARGERS, () => current);
+      const input = { chargerId: CHARGER_1, start: new Date('2027-01-10T10:00:00Z'), hours: 1 };
+
+      await expect(service.create(USER_A, input)).rejects.toMatchObject({ code: 'TOO_FAR' });
+      current = new Date('2026-12-10T10:00:00Z');
+      await expect(service.create(USER_A, input)).resolves.toBeDefined();
+    });
+
+    it('does not suggest a slot beyond the limit when the conflict is at the edge', async () => {
+      const { book } = setup();
+      await book(USER_A, CHARGER_1, '2027-01-03T04:00:00Z', 6);
+      await book(USER_A, CHARGER_1, LATEST, 2);
+
+      const error = await book(USER_B, CHARGER_1, LATEST, 2).catch((e: unknown) => e);
+
+      // 12:00 is the closest free slot, but starts after the limit, so 02:00 is offered.
+      const suggestions = (error as ConflictError).details as { suggestions: { kind: string; start: string }[] };
+      const nearest = suggestions.suggestions.find((item) => item.kind === 'NEAREST_FREE_SLOT');
+      expect(nearest?.start).toBe('2027-01-03T02:00:00.000Z');
+    });
+  });
+
   it('reports a taken slot as a SLOT_TAKEN conflict', async () => {
     const { book } = setup();
     await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 2);

@@ -136,6 +136,41 @@ describe('ReservationsSection: form', () => {
     expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
   });
 
+  it('limits the date picker to 31 days ahead', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    expect(screen.getByLabelText('Data')).toHaveAttribute('min', '2026-07-01');
+    expect(screen.getByLabelText('Data')).toHaveAttribute('max', '2026-08-01');
+    await charger('EV-01');
+  });
+
+  it('refuses a start more than 31 days ahead without calling the server', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.clear(screen.getByLabelText('Data'));
+    await userEvent.type(screen.getByLabelText('Data'), '2026-08-01');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '20');
+    await userEvent.click(await charger('EV-01'));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('najwyżej 31 dni');
+    expect(submit()).toBeDisabled();
+    expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
+  });
+
+  it('shows the server message when it answers TOO_FAR', async () => {
+    stubBackend({
+      createResponse: () => jsonResponse({ code: 'TOO_FAR', message: 'too far' }, 422),
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('najwyżej 31 dni');
+  });
+
   it('refuses the hour skipped by a clock change', async () => {
     stubBackend();
     renderWithProviders(<ReservationsSection />);
