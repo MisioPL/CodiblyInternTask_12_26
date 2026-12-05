@@ -19,12 +19,17 @@ export const createReservationBodySchema = z.object({
 
 export type CreateReservationBody = z.infer<typeof createReservationBodySchema>;
 
+// Piped in two stages: the range rules only run once both values are valid dates.
 export const calendarQuerySchema = z
   .object({ from: instant, to: instant })
-  .refine(({ from, to }) => to > from, { message: 'to must be after from', path: ['to'] })
-  .refine(({ from, to }) => to.getTime() - from.getTime() <= MAX_CALENDAR_DAYS * 24 * HOUR_MS, {
-    message: `the range cannot be longer than ${MAX_CALENDAR_DAYS} days`,
-    path: ['to'],
-  });
+  .pipe(
+    z
+      .object({ from: z.date(), to: z.date() })
+      .refine(({ from, to }) => to > from, { message: 'to must be after from', path: ['to'] })
+      .refine(
+        ({ from, to }) => to.getTime() - from.getTime() <= MAX_CALENDAR_DAYS * 24 * HOUR_MS,
+        { message: `the range cannot be longer than ${MAX_CALENDAR_DAYS} days`, path: ['to'] },
+      ),
+  );
 
 export const reservationIdParamsSchema = z.object({ id: z.uuid() });

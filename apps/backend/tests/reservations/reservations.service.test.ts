@@ -1,0 +1,194 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ReservationsService } from '../../src/modules/reservations/reservations.service.js';
+import { DomainError } from '../../src/shared/errors/DomainError.js';
+import { NotFoundError } from '../../src/shared/errors/NotFoundError.js';
+import { isSlotTaken } from '../../src/db/errors.js';
+import { CHARGER_1, CHARGER_2, InMemoryReservations, USER_A, USER_B } from '../helpers/memoryReservations.js';
+
+const NOW = new Date('2026-12-03T10:00:00Z');
+
+function setup() {
+  const repository = new InMemoryReservations();
+  const service = new ReservationsService(repository, () => NOW);
+  const book = (userId: string, chargerId: string, start: string, hours: number) =>
+    service.create(userId, { chargerId, start: new Date(start), hours });
+  return { repository, service, book };
+}
+
+describe('ReservationsService.create', () => {
+  it('stores the reservation and computes the end from the hours', async () => {
+    const { book, repository } = setup();
+
+    const created = await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 3);
+
+    expect(created).toMatchObject({
+      chargerId: CHARGER_1,
+      charger: { code: 'KRK-01' },
+      start: '2026-12-10T10:00:00.000Z',
+      end: '2026-12-10T13:00:00.000Z',
+      hours: 3,
+      planId: null,
+    });
+    expect(repository.rows).toHaveLength(1);
+    expect(repository.rows[0]!.userId).toBe(USER_A);
+  });
+
+  it('rejects a start in the past with IN_PAST', async () => {
+    const { book, repository } = setup();
+
+    const error = await book(USER_A, CHARGER_1, '2026-12-03T09:00:00Z', 1).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(DomainError);
+    expect((error as DomainError).code).toBe('IN_PAST');
+    expect(repository.rows).toHaveLength(0);
+  });
+
+  it('treats a start exactly now as the past', async () => {
+    const { book } = setup();
+
+    await expect(book(USER_A, CHARGER_1, '2026-12-03T10:00:00Z', 1)).rejects.toMatchObject({
+      code: 'IN_PAST',
+    });
+  });
+
+  it('accepts the next full hour after now', async () => {
+    const { book } = setup();
+
+    await expect(book(USER_A, CHARGER_1, '2026-12-03T11:00:00Z', 1)).resolves.toBeDefined();
+  });
+
+  it('uses the current time of the clock it was given', async () => {
+    const repository = new InMemoryReservations();
+    let current = new Date('2026-12-03T10:00:00Z');
+    const service = new ReservationsService(repository, () => current);
+    const input = { chargerId: CHARGER_1, start: new Date('2026-12-03T12:00:00Z'), hours: 1 };
+
+    await expect(service.create(USER_A, input)).resolves.toBeDefined();
+    current = new Date('2026-12-03T13:00:00Z');
+    await expect(
+      service.create(USER_A, { ...input, chargerId: CHARGER_2 }),
+    ).rejects.toMatchObject({ code: 'IN_PAST' });
+  });
+
+  it('lets a taken slot surface as the database error', async () => {
+    const { book } = setup();
+    await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 2);
+
+    const error = await book(USER_B, CHARGER_1, '2026-12-10T11:00:00Z', 2).catch((e: unknown) => e);
+
+    expect(isSlotTaken(error)).toBe(true);
+  });
+
+  it('does not check the past before handing over to the database for valid starts', async () => {
+    const create = vi.fn().mockRejectedValue(new Error('boom'));
+    const service = new ReservationsService(
+      { create, findByUser: vi.fn(), findOverlapping: vi.fn(), deleteOwned: vi.fn() },
+      () => NOW,
+    );
+
+    await expect(
+      service.create(USER_A, { chargerId: CHARGER_1, start: new Date('2026-12-10T10:00:00Z'), hours: 1 }),
+    ).rejects.toThrow('boom');
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ReservationsService.listMine', () => {
+  it('returns only the user’s reservations sorted by start', async () => {
+    const { book, service } = setup();
+    await book(USER_A, CHARGER_1, '2026-12-12T10:00:00Z', 1);
+    await book(USER_B, CHARGER_2, '2026-12-11T10:00:00Z', 1);
+    await book(USER_A, CHARGER_2, '2026-12-10T10:00:00Z', 2);
+
+    const mine = await service.listMine(USER_A);
+
+    expect(mine.map((item) => item.start)).toEqual([
+      '2026-12-10T10:00:00.000Z',
+      '2026-12-12T10:00:00.000Z',
+    ]);
+    expect(mine[0]!.hours).toBe(2);
+  });
+
+  it('returns an empty list for a user without reservations', async () => {
+    expect(await setup().service.listMine(USER_A)).toEqual([]);
+  });
+});
+
+describe('ReservationsService.calendar', () => {
+  const FROM = new Date('2026-12-10T00:00:00Z');
+  const TO = new Date('2026-12-11T00:00:00Z');
+
+  it('marks own entries with an id and hides everything about other people', async () => {
+    const { book, service } = setup();
+    const own = await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 2);
+    await book(USER_B, CHARGER_2, '2026-12-10T12:00:00Z', 1);
+
+    const entries = await service.calendar(USER_A, FROM, TO);
+
+    expect(entries).toEqual([
+      { id: own.id, chargerId: CHARGER_1, start: '2026-12-10T10:00:00.000Z', end: '2026-12-10T12:00:00.000Z', mine: true },
+      { chargerId: CHARGER_2, start: '2026-12-10T12:00:00.000Z', end: '2026-12-10T13:00:00.000Z', mine: false },
+    ]);
+    expect(JSON.stringify(entries[1])).not.toContain(USER_B);
+  });
+
+  it('shows the same slot as someone else’s for another viewer', async () => {
+    const { book, service } = setup();
+    await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 2);
+
+    const [entry] = await service.calendar(USER_B, FROM, TO);
+
+    expect(entry).toMatchObject({ mine: false });
+    expect(entry).not.toHaveProperty('id');
+  });
+
+  it('includes reservations that cross the edges of the range', async () => {
+    const { book, service } = setup();
+    await book(USER_A, CHARGER_1, '2026-12-09T22:00:00Z', 4);
+    await book(USER_A, CHARGER_2, '2026-12-10T23:00:00Z', 3);
+
+    expect(await service.calendar(USER_A, FROM, TO)).toHaveLength(2);
+  });
+
+  it('leaves out reservations that only touch the range', async () => {
+    const { book, service } = setup();
+    await book(USER_A, CHARGER_1, '2026-12-09T22:00:00Z', 2);
+    await book(USER_A, CHARGER_2, '2026-12-11T00:00:00Z', 2);
+
+    expect(await service.calendar(USER_A, FROM, TO)).toEqual([]);
+  });
+});
+
+describe('ReservationsService.cancel', () => {
+  it('removes the user’s own reservation', async () => {
+    const { book, service, repository } = setup();
+    const own = await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 1);
+
+    await expect(service.cancel(USER_A, own.id)).resolves.toBeUndefined();
+
+    expect(repository.rows).toHaveLength(0);
+  });
+
+  it('answers not found for somebody else’s reservation and keeps it', async () => {
+    const { book, service, repository } = setup();
+    const foreign = await book(USER_B, CHARGER_1, '2026-12-10T10:00:00Z', 1);
+
+    await expect(service.cancel(USER_A, foreign.id)).rejects.toBeInstanceOf(NotFoundError);
+
+    expect(repository.rows).toHaveLength(1);
+  });
+
+  it('answers not found for an id that does not exist', async () => {
+    await expect(
+      setup().service.cancel(USER_A, '99999999-9999-4999-8999-999999999999'),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('cannot cancel the same reservation twice', async () => {
+    const { book, service } = setup();
+    const own = await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 1);
+    await service.cancel(USER_A, own.id);
+
+    await expect(service.cancel(USER_A, own.id)).rejects.toBeInstanceOf(NotFoundError);
+  });
+});

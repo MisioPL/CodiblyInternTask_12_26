@@ -1,0 +1,73 @@
+import { randomUUID } from 'node:crypto';
+import type { ReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
+import type {
+  ChargerSummary,
+  NewReservation,
+  ReservationRecord,
+} from '../../src/modules/reservations/reservations.types.js';
+
+export const USER_A = '11111111-1111-4111-8111-111111111111';
+export const USER_B = '22222222-2222-4222-8222-222222222222';
+export const CHARGER_1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+export const CHARGER_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+export const UNKNOWN_CHARGER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+const CHARGERS: Record<string, ChargerSummary> = {
+  [CHARGER_1]: { code: 'KRK-01', name: 'Ładowarka 1', location: 'Kraków' },
+  [CHARGER_2]: { code: 'KRK-02', name: 'Ładowarka 2', location: 'Kraków' },
+};
+
+// Error shaped like the one Prisma raises for a failed Postgres constraint.
+const databaseError = (originalCode: string) =>
+  Object.assign(new Error('database error'), {
+    code: 'P2039',
+    meta: { driverAdapterError: { cause: { originalCode } } },
+  });
+
+// Behaves like the real table: overlapping slots of one charger and unknown chargers are
+// rejected with the same errors the database produces.
+export class InMemoryReservations implements ReservationsRepository {
+  readonly rows: ReservationRecord[] = [];
+
+  async create(reservation: NewReservation): Promise<ReservationRecord> {
+    const charger = CHARGERS[reservation.chargerId];
+    if (!charger) throw databaseError('23503');
+
+    const overlaps = this.rows.some(
+      (row) =>
+        row.chargerId === reservation.chargerId &&
+        row.startsAt < reservation.endsAt &&
+        row.endsAt > reservation.startsAt,
+    );
+    if (overlaps) throw databaseError('23P01');
+
+    const record: ReservationRecord = {
+      id: randomUUID(),
+      planId: null,
+      createdAt: new Date('2026-12-03T10:00:00Z'),
+      charger,
+      ...reservation,
+    };
+    this.rows.push(record);
+    return record;
+  }
+
+  async findByUser(userId: string): Promise<ReservationRecord[]> {
+    return this.rows
+      .filter((row) => row.userId === userId)
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  }
+
+  async findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]> {
+    return this.rows
+      .filter((row) => row.startsAt < to && row.endsAt > from)
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  }
+
+  async deleteOwned(id: string, userId: string): Promise<boolean> {
+    const index = this.rows.findIndex((row) => row.id === id && row.userId === userId);
+    if (index === -1) return false;
+    this.rows.splice(index, 1);
+    return true;
+  }
+}
