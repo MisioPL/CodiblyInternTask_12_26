@@ -7,7 +7,7 @@ import { formatWindowRange } from '../../lib/format';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../lib/sources';
 import { DEFAULT_TIME_ZONE, dateInZone } from '../../lib/timeZone';
 import { SuggestionList } from './SuggestionList';
-import { readSuggestions, resolveSlot, suggestionToFields } from './slot';
+import { readSuggestions, resolveSlot, suggestionToFields, type Prefill } from './slot';
 
 const HOURS_OF_DAY = Array.from({ length: 24 }, (_, hour) => hour);
 const HOUR_OPTIONS = Array.from(
@@ -23,14 +23,16 @@ const PROBLEM_MESSAGES = {
 
 const pad = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
-export function ReservationForm() {
+export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }) {
   const timeZone = DEFAULT_TIME_ZONE;
   const now = new Date();
 
   const [chargerId, setChargerId] = useState('');
-  const [date, setDate] = useState(() => dateInZone(new Date(now.getTime() + DAY_MS), timeZone));
-  const [hour, setHour] = useState(10);
-  const [hours, setHours] = useState(2);
+  const [date, setDate] = useState(
+    () => prefill?.date ?? dateInZone(new Date(now.getTime() + DAY_MS), timeZone),
+  );
+  const [hour, setHour] = useState(prefill?.hour ?? 10);
+  const [hours, setHours] = useState(prefill?.hours ?? 2);
 
   const chargers = useChargers();
   const create = useCreateReservation();
@@ -117,6 +119,12 @@ export function ReservationForm() {
         </div>
       </div>
       <p className="hint">Godziny w czasie {timeZone}.</p>
+      {prefill?.rounded && (
+        <p className="hint" role="note">
+          Najlepsze okno zaczyna się o pół godziny, a rezerwacje zaczynają się o pełnych godzinach.
+          Start przesunięto na następną pełną godzinę.
+        </p>
+      )}
 
       {'problem' in resolved && (
         <p role="alert" className="warning">

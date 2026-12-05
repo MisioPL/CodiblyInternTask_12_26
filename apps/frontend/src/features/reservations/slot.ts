@@ -37,3 +37,35 @@ export function readSuggestions(details: unknown): Suggestion[] {
   const suggestions = (details as { suggestions?: unknown }).suggestions;
   return Array.isArray(suggestions) ? (suggestions as Suggestion[]) : [];
 }
+
+// What "book this window" puts into the reservation form.
+export interface Prefill {
+  // Changes with every click, so the form can tell a new request from a re-render.
+  id: number;
+  date: string;
+  hour: number;
+  hours: number;
+  // True when the window started at :30 and the start was moved to the next full hour.
+  rounded: boolean;
+}
+
+const HOUR_MS = 60 * 60_000;
+
+// Reservations start on full hours but the best window can start on a half hour. In that case
+// the start moves to the next full hour (never earlier, so it cannot slip into the past).
+export function prefillFromWindow(
+  window: { start: string },
+  hours: number,
+  timeZone: string,
+  id: number,
+): Prefill {
+  const startMs = new Date(window.start).getTime();
+  const roundedMs = Math.ceil(startMs / HOUR_MS) * HOUR_MS;
+  return {
+    id,
+    date: dateInZone(roundedMs, timeZone),
+    hour: hourInZone(roundedMs, timeZone),
+    hours,
+    rounded: roundedMs !== startMs,
+  };
+}

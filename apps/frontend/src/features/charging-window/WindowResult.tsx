@@ -18,7 +18,12 @@ function Comparison({ label, window, best }: { label: string; window: WindowDto;
   );
 }
 
-export function WindowResult({ result }: { result: ChargingWindowResult }) {
+interface WindowResultProps {
+  result: ChargingWindowResult;
+  onBook?: (result: ChargingWindowResult) => void;
+}
+
+export function WindowResult({ result, onBook }: WindowResultProps) {
   const { comparison } = result;
 
   return (
@@ -27,6 +32,12 @@ export function WindowResult({ result }: { result: ChargingWindowResult }) {
       <p className="window-result__range">{formatWindowRange(result.start, result.end)}</p>
       <p className="window-result__value">{formatPercent(result.cleanShare)}</p>
       <p className="day-card__label">średni udział czystej energii</p>
+
+      {onBook && (
+        <button type="button" onClick={() => onBook(result)}>
+          Zarezerwuj to okno
+        </button>
+      )}
 
       {!result.searchRange.complete && (
         <p className="warning" role="note">
