@@ -1,0 +1,72 @@
+import { formatTime } from '../../lib/format';
+import { zonedToUtc } from '../../lib/timeZone';
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+
+export interface DayRange {
+  from: Date;
+  to: Date;
+}
+
+// Moves a calendar date (YYYY-MM-DD) by whole days; no time zone is involved.
+export function shiftDate(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+// The first instant of a calendar day in a zone. Where midnight does not exist (clocks that
+// skip it), the first hour that does.
+function startOfDay(date: string, timeZone: string): Date | null {
+  for (const hour of [0, 1, 2]) {
+    const instant = zonedToUtc(date, hour, timeZone);
+    if (instant) return instant;
+  }
+  return null;
+}
+
+// [from, to) of the calendar day in the zone: 23 or 25 hours long when the clocks change.
+export function dayRange(date: string, timeZone: string): DayRange | null {
+  const from = startOfDay(date, timeZone);
+  const to = startOfDay(shiftDate(date, 1), timeZone);
+  return from && to ? { from, to } : null;
+}
+
+export interface Placement {
+  // Percentages of the width of the day.
+  left: number;
+  width: number;
+}
+
+// Where a reservation sits on the day, cut at the day's edges; null when it is not on that day.
+export function placement(start: string, end: string, { from, to }: DayRange): Placement | null {
+  const total = to.getTime() - from.getTime();
+  const begin = Math.max(Date.parse(start), from.getTime());
+  const finish = Math.min(Date.parse(end), to.getTime());
+  if (finish <= begin) return null;
+  return {
+    left: ((begin - from.getTime()) / total) * 100,
+    width: ((finish - begin) / total) * 100,
+  };
+}
+
+export interface Tick {
+  left: number;
+  label: string;
+}
+
+// A label every `step` hours counted from the start of the day, as the wall clock shows them.
+export function hourTicks(range: DayRange, timeZone: string, step = 3): Tick[] {
+  const total = range.to.getTime() - range.from.getTime();
+  const ticks: Tick[] = [];
+  for (let offset = 0; offset * HOUR_MS < total; offset += step) {
+    const instant = range.from.getTime() + offset * HOUR_MS;
+    ticks.push({ left: ((instant - range.from.getTime()) / total) * 100, label: formatTime(instant, timeZone) });
+  }
+  return ticks;
+}
+
+// Position of "now" on the day, or null when it is not within it.
+export function nowMarker(now: Date, { from, to }: DayRange): number | null {
+  if (now < from || now >= to) return null;
+  return ((now.getTime() - from.getTime()) / (to.getTime() - from.getTime())) * 100;
+}

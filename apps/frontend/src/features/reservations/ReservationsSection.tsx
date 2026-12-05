@@ -3,6 +3,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { ReservationForm } from './ReservationForm';
 import { ReservationList } from './ReservationList';
+import { ReservationsGantt } from './ReservationsGantt';
 import type { Prefill } from './slot';
 
 // FullCalendar is a large dependency, so it loads only when this section is rendered.
@@ -21,6 +22,7 @@ export function ReservationsSection({ prefill = null }: { prefill?: Prefill | nu
       <h2 id="reservations-title">{t('reservation.title')}</h2>
       <ReservationForm key={prefill?.id ?? 0} prefill={prefill} />
       <ReservationList />
+      <ReservationsGantt />
       <Suspense fallback={<Skeleton label={t('calendar.loading')} height={320} />}>
         <ReservationsCalendar />
       </Suspense>

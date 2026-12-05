@@ -1,0 +1,135 @@
+import { useMemo, useState } from 'react';
+import { useCalendar, useChargers } from '../../api/reservations';
+import type { Charger } from '../../api/types';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../i18n/I18nContext';
+import { getErrorMessage } from '../../lib/errorMessages';
+import { formatDayLabel, formatWindowRange } from '../../lib/format';
+import { dateInZone } from '../../lib/timeZone';
+import { useTimeZone } from '../../lib/timeZoneContext';
+import { dayRange, hourTicks, nowMarker, placement, shiftDate } from './gantt';
+
+function groupByCity(chargers: Charger[]): Map<string, Charger[]> {
+  const groups = new Map<string, Charger[]>();
+  for (const charger of chargers) groups.set(charger.city, [...(groups.get(charger.city) ?? []), charger]);
+  return groups;
+}
+
+// One day, one row per charger: when each of them is taken, and which of those are mine.
+export function ReservationsGantt() {
+  const { t, locale } = useI18n();
+  const { timeZone } = useTimeZone();
+  // The day is picked by its date; "today" follows the zone in use until a date is chosen.
+  const [picked, setPicked] = useState<string | null>(null);
+  const date = picked ?? dateInZone(new Date(), timeZone);
+  const range = useMemo(() => dayRange(date, timeZone), [date, timeZone]);
+
+  const chargers = useChargers();
+  const calendar = useCalendar(range);
+
+  const ticks = range ? hourTicks(range, timeZone) : [];
+  const now = range ? nowMarker(new Date(), range) : null;
+  // A failing charger list is already reported by the reservation form above.
+  const failure = calendar.error;
+
+  return (
+    <div className="gantt">
+      <h3>{t('gantt.title')}</h3>
+      <p className="hint">{t('gantt.hint', { zone: timeZone })}</p>
+
+      <div className="gantt__controls">
+        <button type="button" className="secondary" onClick={() => setPicked(shiftDate(date, -1))}>
+          {t('gantt.prevDay')}
+        </button>
+        <label>
+          {t('gantt.date')}{' '}
+          <input
+            type="date"
+            value={date}
+            onChange={(event) => event.target.value && setPicked(event.target.value)}
+          />
+        </label>
+        <button type="button" className="secondary" onClick={() => setPicked(shiftDate(date, 1))}>
+          {t('gantt.nextDay')}
+        </button>
+        <button type="button" className="secondary" onClick={() => setPicked(null)}>
+          {t('calendar.today')}
+        </button>
+      </div>
+      <p className="gantt__day">{formatDayLabel(date, locale)}</p>
+
+      {failure != null && (
+        <div className="error" role="alert">
+          <p>{getErrorMessage(failure, t)}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void chargers.refetch();
+              void calendar.refetch();
+            }}
+          >
+            {t('common.retry')}
+          </button>
+        </div>
+      )}
+      {failure == null && !chargers.isError && (chargers.isPending || calendar.isPending) && (
+        <Skeleton label={t('gantt.loading')} height={160} />
+      )}
+
+      {range && chargers.data && calendar.data && (
+        <div className="gantt__chart">
+          <div className="gantt__row gantt__row--axis" aria-hidden="true">
+            <span className="gantt__label" />
+            <div className="gantt__track">
+              {ticks.map((tick) => (
+                <span key={tick.left} className="gantt__tick" style={{ left: `${tick.left}%` }}>
+                  {tick.label}
+                </span>
+              ))}
+            </div>
+          </div>
+          {[...groupByCity(chargers.data)].map(([city, inCity]) => (
+            <div key={city} className="gantt__city">
+              <div className="gantt__city-name">{city}</div>
+              {inCity.map((charger) => (
+                <div key={charger.id} className="gantt__row">
+                  <span className="gantt__label">{charger.code}</span>
+                  <div className="gantt__track">
+                    {ticks.map((tick) => (
+                      <span key={tick.left} className="gantt__grid" style={{ left: `${tick.left}%` }} />
+                    ))}
+                    {now !== null && <span className="gantt__now" style={{ left: `${now}%` }} />}
+                    {calendar.data
+                      .filter((entry) => entry.chargerId === charger.id)
+                      .map((entry) => {
+                        const place = placement(entry.start, entry.end, range);
+                        if (!place) return null;
+                        const description = t(entry.mine ? 'gantt.barMine' : 'gantt.barBusy', {
+                          code: charger.code,
+                          range: formatWindowRange(entry.start, entry.end, timeZone, locale),
+                        });
+                        return (
+                          <div
+                            key={`${entry.start}-${entry.end}`}
+                            role="img"
+                            aria-label={description}
+                            title={description}
+                            className={entry.mine ? 'gantt__bar gantt__bar--mine' : 'gantt__bar'}
+                            style={{ left: `${place.left}%`, width: `${place.width}%` }}
+                          />
+                        );
+                      })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+          <p className="gantt__legend">
+            <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
+            <span className="gantt__swatch" /> {t('gantt.legendBusy')}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
