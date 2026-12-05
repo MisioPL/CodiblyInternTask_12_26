@@ -11,17 +11,27 @@ import {
 } from '../../api/reservations';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
-import { DEFAULT_TIME_ZONE } from '../../lib/timeZone';
+import { useTimeZone } from '../../lib/timeZoneContext';
 import { fromWallClock, toCalendarEvents } from './calendarEvents';
 
-interface Range {
-  from: Date;
-  to: Date;
+// The visible range as FullCalendar reports it: dates whose UTC fields hold the wall clock.
+interface WallRange {
+  start: Date;
+  end: Date;
 }
 
 export default function ReservationsCalendar() {
-  const timeZone = DEFAULT_TIME_ZONE;
-  const [range, setRange] = useState<Range | null>(null);
+  const { timeZone } = useTimeZone();
+  const [wallRange, setWallRange] = useState<WallRange | null>(null);
+  // Converted with the zone in use, so switching the zone refetches the right instants.
+  const range = useMemo(
+    () =>
+      wallRange && {
+        from: fromWallClock(wallRange.start, timeZone),
+        to: fromWallClock(wallRange.end, timeZone),
+      },
+    [wallRange, timeZone],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const calendar = useCalendar(range);
@@ -38,7 +48,7 @@ export default function ReservationsCalendar() {
   const selectedIsOver = selected ? new Date(selected.end).getTime() <= new Date().getTime() : false;
 
   const handleDatesSet = (arg: DatesSetArg) => {
-    setRange({ from: fromWallClock(arg.start, timeZone), to: fromWallClock(arg.end, timeZone) });
+    setWallRange({ start: arg.start, end: arg.end });
   };
 
   const handleEventClick = (arg: EventClickArg) => {
@@ -86,7 +96,7 @@ export default function ReservationsCalendar() {
           <div>
             <strong>{selected.charger.code}</strong> · {selected.charger.location}
             <div>
-              {formatWindowRange(selected.start, selected.end)} · {selected.hours} h
+              {formatWindowRange(selected.start, selected.end, timeZone)} · {selected.hours} h
             </div>
           </div>
           {!selectedIsOver && (

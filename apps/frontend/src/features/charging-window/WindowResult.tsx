@@ -1,17 +1,19 @@
 import type { BookingRequest, ChargingWindowResult, WindowDto } from '../../api/types';
 import { formatDateTime, formatPercent, formatWindowRange } from '../../lib/format';
+import { useTimeZone } from '../../lib/timeZoneContext';
 
 function difference(best: number, other: number): string {
   return `${(best - other).toFixed(1)} p.p.`;
 }
 
 function Comparison({ label, window, best }: { label: string; window: WindowDto; best: number }) {
+  const { timeZone } = useTimeZone();
   return (
     <li>
       <span className="comparison__label">{label}</span>
       <span className="comparison__value">{formatPercent(window.cleanShare)}</span>
       <span className="comparison__hint">
-        {formatWindowRange(window.start, window.end)}
+        {formatWindowRange(window.start, window.end, timeZone)}
         {window.cleanShare < best && ` · o ${difference(best, window.cleanShare)} mniej`}
       </span>
     </li>
@@ -24,12 +26,13 @@ interface WindowResultProps {
 }
 
 export function WindowResult({ result, onBook }: WindowResultProps) {
+  const { timeZone } = useTimeZone();
   const { comparison } = result;
 
   return (
     <div className="window-result">
       <p className="window-result__title">Najlepsze okno ładowania ({result.hours} h)</p>
-      <p className="window-result__range">{formatWindowRange(result.start, result.end)}</p>
+      <p className="window-result__range">{formatWindowRange(result.start, result.end, timeZone)}</p>
       <p className="window-result__value">{formatPercent(result.cleanShare)}</p>
       <p className="day-card__label">średni udział czystej energii</p>
 
@@ -41,7 +44,7 @@ export function WindowResult({ result, onBook }: WindowResultProps) {
 
       {!result.searchRange.complete && (
         <p className="warning" role="note">
-          Prognoza obejmuje dane tylko do {formatDateTime(result.searchRange.until)} — okno wybrano
+          Prognoza obejmuje dane tylko do {formatDateTime(result.searchRange.until, timeZone)} — okno wybrano
           z dostępnego zakresu.
         </p>
       )}

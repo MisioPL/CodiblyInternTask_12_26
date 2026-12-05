@@ -12,6 +12,7 @@ import {
 import type { Fuel } from '../../api/types';
 import { percentDomain } from '../../lib/chart';
 import { formatDateTime, formatDayLabel, formatPercent, formatTime } from '../../lib/format';
+import { useTimeZone } from '../../lib/timeZoneContext';
 import { SOURCES } from '../../lib/sources';
 import { axisTicks, domainEnd, type DayStart, type SourcePoint } from '../../lib/stats';
 
@@ -22,6 +23,7 @@ interface SourceStatsChartProps {
 }
 
 export function SourceStatsChart({ fuel, points, days }: SourceStatsChartProps) {
+  const { timeZone } = useTimeZone();
   const meta = SOURCES[fuel];
   const start = points[0]?.t ?? 0;
   const end = domainEnd(points);
@@ -41,11 +43,11 @@ export function SourceStatsChart({ fuel, points, days }: SourceStatsChartProps) 
             scale="time"
             domain={[start, end]}
             ticks={axisTicks(days, end)}
-            tickFormatter={(value: number) => formatTime(value)}
+            tickFormatter={(value: number) => formatTime(value, timeZone)}
           />
           <YAxis domain={domain} unit="%" width={48} />
           <Tooltip
-            labelFormatter={(value) => formatDateTime(Number(value))}
+            labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
             formatter={(value) => formatPercent(Number(value))}
             itemStyle={{ color: 'var(--text)' }}
           />

@@ -11,6 +11,7 @@ import {
 import type { ContextSlot } from '../../api/types';
 import { SLOT_MS, percentDomain, toContextPoints } from '../../lib/chart';
 import { formatDateTime, formatTime } from '../../lib/format';
+import { useTimeZone } from '../../lib/timeZoneContext';
 
 interface WindowContextChartProps {
   context: ContextSlot[];
@@ -21,6 +22,7 @@ interface WindowContextChartProps {
 }
 
 export function WindowContextChart({ context, start, end, outline }: WindowContextChartProps) {
+  const { timeZone } = useTimeZone();
   const points = toContextPoints(context);
   const startMs = new Date(start).getTime();
   const endMs = new Date(end).getTime();
@@ -37,11 +39,11 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
             type="number"
             scale="time"
             domain={[Math.min(first, startMs), Math.max(last, endMs)]}
-            tickFormatter={(value: number) => formatTime(value)}
+            tickFormatter={(value: number) => formatTime(value, timeZone)}
           />
           <YAxis domain={percentDomain(context.map((slot) => slot.cleanShare))} unit="%" width={48} />
           <Tooltip
-            labelFormatter={(value) => formatDateTime(Number(value))}
+            labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
             formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Czysta energia']}
           />
           <ReferenceArea x1={startMs} x2={endMs} fill="#2f9e44" fillOpacity={0.25} />

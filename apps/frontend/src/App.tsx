@@ -5,19 +5,24 @@ import { EnergyMixSection } from './features/energy-mix/EnergyMixSection';
 import { ReservationsSection } from './features/reservations/ReservationsSection';
 import { prefillFromWindow, type Prefill } from './features/reservations/slot';
 import { SourceStatsSection } from './features/source-stats/SourceStatsSection';
-import { DEFAULT_TIME_ZONE } from './lib/timeZone';
+import { TimeZoneSwitcher } from './features/settings/TimeZoneSwitcher';
+import { useTimeZone } from './lib/timeZoneContext';
 
 export function App() {
+  const { timeZone } = useTimeZone();
   const [prefill, setPrefill] = useState<Prefill | null>(null);
 
   const book = ({ start, hours, chargerId }: BookingRequest) =>
     setPrefill((current) =>
-      prefillFromWindow({ start }, hours, DEFAULT_TIME_ZONE, (current?.id ?? 0) + 1, chargerId),
+      prefillFromWindow({ start }, hours, timeZone, (current?.id ?? 0) + 1, chargerId),
     );
 
   return (
     <main className="page">
-      <h1>EV Charging Planner</h1>
+      <header className="page-header">
+        <h1>EV Charging Planner</h1>
+        <TimeZoneSwitcher />
+      </header>
       <EnergyMixSection />
       <ChargingWindowSection onBook={book} />
       <ReservationsSection prefill={prefill} />

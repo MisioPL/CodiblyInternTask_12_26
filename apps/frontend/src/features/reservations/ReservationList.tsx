@@ -2,6 +2,7 @@ import { useCancelReservation, useMyReservations } from '../../api/reservations'
 import type { Reservation } from '../../api/types';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
+import { useTimeZone } from '../../lib/timeZoneContext';
 
 function ReservationItem({
   reservation,
@@ -12,7 +13,9 @@ function ReservationItem({
   onCancel: (id: string) => void;
   disabled: boolean;
 }) {
+  const { timeZone } = useTimeZone();
   const over = new Date(reservation.end).getTime() <= new Date().getTime();
+  const range = formatWindowRange(reservation.start, reservation.end, timeZone);
   const { charger } = reservation;
 
   return (
@@ -21,7 +24,7 @@ function ReservationItem({
         <strong>{charger.code}</strong> · {charger.name}
         <div className="hint">{charger.location}</div>
         <div>
-          {formatWindowRange(reservation.start, reservation.end)} · {reservation.hours} h
+          {range} · {reservation.hours} h
         </div>
       </div>
       {over ? (
@@ -31,7 +34,7 @@ function ReservationItem({
           type="button"
           className="secondary"
           disabled={disabled}
-          aria-label={`Anuluj rezerwację ${charger.code} ${formatWindowRange(reservation.start, reservation.end)}`}
+          aria-label={`Anuluj rezerwację ${charger.code} ${range}`}
           onClick={() => onCancel(reservation.id)}
         >
           Anuluj

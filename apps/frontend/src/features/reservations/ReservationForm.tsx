@@ -6,7 +6,8 @@ import { useForecastEnd } from '../../api/energy';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDateTime, formatWindowRange } from '../../lib/format';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../lib/sources';
-import { DEFAULT_TIME_ZONE, dateInZone } from '../../lib/timeZone';
+import { dateInZone } from '../../lib/timeZone';
+import { useTimeZone } from '../../lib/timeZoneContext';
 import { SuggestionList } from './SuggestionList';
 import {
   MAX_RESERVATION_AHEAD_DAYS,
@@ -35,7 +36,7 @@ const formatTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }) {
-  const timeZone = DEFAULT_TIME_ZONE;
+  const { timeZone } = useTimeZone();
   const now = new Date();
 
   const [chargerId, setChargerId] = useState(prefill?.chargerId ?? '');
@@ -184,7 +185,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         <div className="forecast-warning" role="note">
           <p>
             Dla tego terminu nie mamy prognozy miksu energetycznego (dane sięgają do{' '}
-            {formatDateTime(forecastEnd.toISOString())}). Rezerwacja jest możliwa, ale nie wiemy, jak
+            {formatDateTime(forecastEnd.toISOString(), timeZone)}). Rezerwacja jest możliwa, ale nie wiemy, jak
             czysta będzie wtedy energia.
           </p>
           <label>
@@ -204,7 +205,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
 
       {create.isSuccess && (
         <p role="status" className="success">
-          Zarezerwowano {create.data.charger.code}: {formatWindowRange(create.data.start, create.data.end)}.
+          Zarezerwowano {create.data.charger.code}: {formatWindowRange(create.data.start, create.data.end, timeZone)}.
         </p>
       )}
       {error && (

@@ -2,6 +2,7 @@ import { useChargers } from '../../api/reservations';
 import type { AvailableWindowDto, AvailableWindowResult, BookingRequest } from '../../api/types';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatPercent, formatWindowRange } from '../../lib/format';
+import { useTimeZone } from '../../lib/timeZoneContext';
 
 interface AvailabilityPanelProps {
   availability: AvailableWindowResult | undefined;
@@ -58,8 +59,9 @@ interface BodyProps {
 }
 
 function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
+  const { timeZone } = useTimeZone();
   const { ideal, bestAvailable, idealShorter, hours } = availability;
-  const idealRange = formatWindowRange(ideal.start, ideal.end);
+  const idealRange = formatWindowRange(ideal.start, ideal.end, timeZone);
 
   if (ideal.available) {
     return (
@@ -82,7 +84,7 @@ function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
       {bestAvailable ? (
         <div className="availability__option">
           <p>
-            <strong>Najlepsze dostępne okno:</strong> {formatWindowRange(bestAvailable.start, bestAvailable.end)},{' '}
+            <strong>Najlepsze dostępne okno:</strong> {formatWindowRange(bestAvailable.start, bestAvailable.end, timeZone)},{' '}
             {formatPercent(bestAvailable.cleanShare)} (o {lessBy(ideal.cleanShare, bestAvailable.cleanShare)} mniej niż
             idealne).
           </p>
@@ -96,7 +98,7 @@ function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
         <div className="availability__option">
           <p>
             <strong>Albo krótszy, wolny fragment idealnego okna:</strong>{' '}
-            {formatWindowRange(idealShorter.start, idealShorter.end)} ({idealShorter.hours} h,{' '}
+            {formatWindowRange(idealShorter.start, idealShorter.end, timeZone)} ({idealShorter.hours} h,{' '}
             {formatPercent(idealShorter.cleanShare)}).
           </p>
           {bookButtons(idealShorter, idealShorter.hours)}
