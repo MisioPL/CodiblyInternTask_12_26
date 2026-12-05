@@ -115,7 +115,7 @@ export function AccountPanel() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-            minLength={6}
+            minLength={8}
             maxLength={128}
             required
           />

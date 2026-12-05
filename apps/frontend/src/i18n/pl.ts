@@ -121,7 +121,7 @@ export const pl = {
   'account.loginHint': 'Login: 3-32 znaki: a-z, 0-9, kropka, podkreślenie, myślnik. Bez imienia i nazwiska.',
   'account.password': 'Hasło',
   'account.passwordHint':
-    'Hasło: co najmniej 6 znaków, mogą to być same cyfry. Nie używaj danych osobowych (imienia, daty urodzenia, numeru telefonu) ani hasła z innych serwisów.',
+    'Hasło: co najmniej 8 znaków. Nie używaj danych osobowych (imienia, daty urodzenia, numeru telefonu) ani hasła z innych serwisów.',
   'account.submitRegister': 'Załóż konto',
   'account.submitLogin': 'Zaloguj się',
   'account.working': 'Chwileczkę…',

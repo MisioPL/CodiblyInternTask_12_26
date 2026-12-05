@@ -17,7 +17,7 @@ const register = (app: ReturnType<typeof buildApp>, body: object, user: string |
   return req.send(body);
 };
 const signIn = (app: ReturnType<typeof buildApp>, body: object) => request(app).post('/api/accounts/login').send(body);
-const CREDENTIALS = { login: 'Jan_Kowalski', password: '123456' };
+const CREDENTIALS = { login: 'Jan_Kowalski', password: '12345678' };
 
 describe('POST /api/accounts', () => {
   it('creates an account, writes the login in lower case and answers with a session', async () => {
@@ -28,7 +28,7 @@ describe('POST /api/accounts', () => {
     expect(res.status).toBe(201);
     expect(res.body.login).toBe('jan_kowalski');
     expect(typeof res.body.token).toBe('string');
-    expect(JSON.stringify(res.body)).not.toContain('123456');
+    expect(JSON.stringify(res.body)).not.toContain('12345678');
   });
 
   it('keeps the reservations the browser made before it had an account', async () => {
@@ -55,17 +55,17 @@ describe('POST /api/accounts', () => {
     const { app } = setup();
     await register(app, CREDENTIALS);
 
-    const res = await register(app, { login: 'someone_else', password: '654321' });
+    const res = await register(app, { login: 'someone_else', password: '87654321' });
 
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('BROWSER_ALREADY_LINKED');
   });
 
   it.each([
-    ['too short a login', { login: 'ab', password: '123456' }],
-    ['a login with a space', { login: 'jan kowalski', password: '123456' }],
-    ['a login that is an e-mail address', { login: 'jan@example.com', password: '123456' }],
-    ['a password of five characters', { login: 'janek', password: '12345' }],
+    ['too short a login', { login: 'ab', password: '12345678' }],
+    ['a login with a space', { login: 'jan kowalski', password: '12345678' }],
+    ['a login that is an e-mail address', { login: 'jan@example.com', password: '12345678' }],
+    ['a password of seven characters', { login: 'janek', password: '1234567' }],
     ['no password', { login: 'janek' }],
   ])('refuses %s', async (_name, body) => {
     const { app } = setup();
@@ -85,7 +85,7 @@ describe('POST /api/accounts', () => {
   it('accepts a password of digits only', async () => {
     const { app } = setup();
 
-    expect((await register(app, { login: 'janek', password: '000000' })).status).toBe(201);
+    expect((await register(app, { login: 'janek', password: '00000000' })).status).toBe(201);
   });
 });
 
@@ -94,7 +94,7 @@ describe('POST /api/accounts/login', () => {
     const { app } = setup();
     await register(app, CREDENTIALS);
 
-    const res = await signIn(app, { login: 'JAN_KOWALSKI', password: '123456' });
+    const res = await signIn(app, { login: 'JAN_KOWALSKI', password: '12345678' });
 
     expect(res.status).toBe(200);
     expect(res.body.login).toBe('jan_kowalski');
@@ -106,8 +106,8 @@ describe('POST /api/accounts/login', () => {
     const { app } = setup();
     await register(app, CREDENTIALS);
 
-    const wrong = await signIn(app, { login: 'jan_kowalski', password: '999999' });
-    const unknown = await signIn(app, { login: 'nobody_here', password: '123456' });
+    const wrong = await signIn(app, { login: 'jan_kowalski', password: '99999999' });
+    const unknown = await signIn(app, { login: 'nobody_here', password: '12345678' });
 
     expect(wrong.status).toBe(401);
     expect(unknown.status).toBe(401);
@@ -121,7 +121,7 @@ describe('POST /api/accounts/login', () => {
 
     const answers = [];
     for (let attempt = 0; attempt < 4; attempt++) {
-      answers.push((await signIn(app, { login: 'jan_kowalski', password: String(attempt).repeat(6) })).status);
+      answers.push((await signIn(app, { login: 'jan_kowalski', password: String(attempt).repeat(8) })).status);
     }
 
     expect(answers).toEqual([401, 401, 429, 429]);

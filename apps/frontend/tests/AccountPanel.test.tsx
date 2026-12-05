@@ -32,10 +32,10 @@ describe('AccountPanel, signed out', () => {
     expect(screen.getByRole('button', { name: 'Załóż konto', pressed: true })).toBeVisible();
   });
 
-  it('tells how to choose the password: digits are fine, no personal data', () => {
+  it('tells how to choose the password: at least 8 characters, no personal data', () => {
     renderWithProviders(<AccountPanel />);
 
-    expect(screen.getByText(/mogą to być same cyfry/)).toBeVisible();
+    expect(screen.getByText(/co najmniej 8 znaków/)).toBeVisible();
     expect(screen.getByText(/Nie używaj danych osobowych/)).toBeVisible();
   });
 
@@ -43,7 +43,7 @@ describe('AccountPanel, signed out', () => {
     const fetchMock = stub();
     renderWithProviders(<AccountPanel />);
 
-    await fill('janek', '123456');
+    await fill('janek', '12345678');
     await userEvent.click(screen.getAllByRole('button', { name: 'Załóż konto' }).at(-1)!);
 
     expect(await screen.findByText(/Zalogowano jako janek/)).toBeVisible();
@@ -51,7 +51,7 @@ describe('AccountPanel, signed out', () => {
     const [url, init] = fetchMock.mock.calls[0]! as [string, RequestInit];
     expect(url).toBe('http://localhost:3001/api/accounts');
     expect((init!.headers as Record<string, string>)['X-User-Id']).toBe(getUserId());
-    expect(JSON.parse(init!.body as string)).toEqual({ login: 'janek', password: '123456' });
+    expect(JSON.parse(init!.body as string)).toEqual({ login: 'janek', password: '12345678' });
     expect(getSession()).toEqual({ login: 'janek', token: 'tok' });
   });
 
@@ -60,7 +60,7 @@ describe('AccountPanel, signed out', () => {
     renderWithProviders(<AccountPanel />);
     await userEvent.click(screen.getByRole('button', { name: 'Mam konto' }));
 
-    await fill('janek', '123456');
+    await fill('janek', '12345678');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
 
     expect(await screen.findByText(/Zalogowano jako janek/)).toBeVisible();
@@ -72,7 +72,7 @@ describe('AccountPanel, signed out', () => {
     stub(() => jsonResponse({ code: 'LOGIN_TAKEN', message: 'x' }, 409));
     renderWithProviders(<AccountPanel />);
 
-    await fill('janek', '123456');
+    await fill('janek', '12345678');
     await userEvent.click(screen.getAllByRole('button', { name: 'Załóż konto' }).at(-1)!);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ten login jest już zajęty.');
@@ -84,7 +84,7 @@ describe('AccountPanel, signed out', () => {
     renderWithProviders(<AccountPanel />);
     await userEvent.click(screen.getByRole('button', { name: 'Mam konto' }));
 
-    await fill('janek', '000000');
+    await fill('janek', '00000000');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Zły login lub hasło.');
@@ -94,7 +94,7 @@ describe('AccountPanel, signed out', () => {
     stub(() => jsonResponse({ code: 'INVALID_CREDENTIALS', message: 'x' }, 401));
     renderWithProviders(<AccountPanel />);
     await userEvent.click(screen.getByRole('button', { name: 'Mam konto' }));
-    await fill('janek', '000000');
+    await fill('janek', '00000000');
     await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
     await screen.findByRole('alert');
 

@@ -121,7 +121,7 @@ export const en: Messages = {
   'account.loginHint': 'Login: 3-32 characters: a-z, 0-9, dot, underscore, hyphen. No real name.',
   'account.password': 'Password',
   'account.passwordHint':
-    'Password: at least 6 characters, digits only are fine. Do not use personal data (name, date of birth, phone number) or a password from another site.',
+    'Password: at least 8 characters. Do not use personal data (name, date of birth, phone number) or a password from another site.',
   'account.submitRegister': 'Create account',
   'account.submitLogin': 'Sign in',
   'account.working': 'One moment…',

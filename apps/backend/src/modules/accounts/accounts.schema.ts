@@ -8,7 +8,7 @@ const login = z
   .regex(/^[a-z0-9._-]{3,32}$/, 'Login: 3-32 characters, a-z, 0-9, . _ -');
 
 // Digits alone are fine; what counts is that it is not made of personal data.
-const password = z.string().min(6, 'Password: at least 6 characters').max(128);
+const password = z.string().min(8, 'Password: at least 8 characters').max(128);
 
 export const credentialsSchema = z.object({ login, password });
 
