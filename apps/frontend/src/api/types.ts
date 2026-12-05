@@ -86,3 +86,43 @@ export interface WindowParams {
   hours: number;
   sources: CleanSource[];
 }
+
+export interface Charger {
+  id: string;
+  code: string;
+  name: string;
+  location: string;
+}
+
+export interface Reservation {
+  id: string;
+  chargerId: string;
+  charger: Omit<Charger, 'id'>;
+  start: string;
+  end: string;
+  hours: number;
+  planId: string | null;
+  createdAt: string;
+}
+
+export interface CalendarEntry {
+  id?: string;
+  chargerId: string;
+  start: string;
+  end: string;
+  mine: boolean;
+}
+
+export interface Suggestion {
+  kind: 'NEAREST_FREE_SLOT' | 'OTHER_CHARGER';
+  chargerId: string;
+  charger: Omit<Charger, 'id'>;
+  start: string;
+  end: string;
+}
+
+export interface NewReservation {
+  chargerId: string;
+  start: string;
+  hours: number;
+}

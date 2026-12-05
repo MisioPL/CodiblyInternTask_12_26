@@ -1,4 +1,5 @@
 import { API_URL } from '../config';
+import { getUserId } from '../lib/userId';
 import type { ApiErrorBody } from './types';
 
 export class ApiError extends Error {
@@ -13,10 +14,29 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'DELETE';
+  body?: unknown;
+  signal?: AbortSignal;
+  // Adds the anonymous user id. Only for user-specific calls, since a custom header makes the
+  // browser send a preflight request first.
+  asUser?: boolean;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, signal, asUser = false } = options;
+  const headers: Record<string, string> = {};
+  if (asUser) headers['X-User-Id'] = getUserId();
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { signal });
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new ApiError('NETWORK_ERROR', 'Cannot reach the server', 0);
@@ -25,7 +45,20 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   if (!response.ok) {
     throw await toApiError(response);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+export function apiGet<T>(path: string, signal?: AbortSignal, asUser = false): Promise<T> {
+  return request<T>(path, { signal, asUser });
+}
+
+export function apiPost<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'POST', body, asUser: true });
+}
+
+export function apiDelete(path: string): Promise<void> {
+  return request<void>(path, { method: 'DELETE', asUser: true });
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

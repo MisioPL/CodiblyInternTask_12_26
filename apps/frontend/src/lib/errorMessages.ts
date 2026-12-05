@@ -5,6 +5,8 @@ const MESSAGES: Record<string, string> = {
   UPSTREAM_ERROR: 'Dostawca danych o energii jest chwilowo niedostępny. Spróbuj za chwilę.',
   NOT_ENOUGH_DATA:
     'Brak wystarczających danych prognozy dla takiego okna. Spróbuj krótszego ładowania lub wróć później.',
+  SLOT_TAKEN: 'Ta ładowarka jest już zajęta w wybranym terminie.',
+  IN_PAST: 'Rezerwacja musi zaczynać się w przyszłości.',
   RATE_LIMITED: 'Zbyt wiele zapytań. Odczekaj chwilę i spróbuj ponownie.',
   VALIDATION_ERROR: 'Wysłane dane są niepoprawne.',
   NOT_FOUND: 'Nie znaleziono żądanego zasobu.',
