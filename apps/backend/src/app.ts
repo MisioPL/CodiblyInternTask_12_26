@@ -6,17 +6,23 @@ import { createChargersRouter } from './modules/chargers/chargers.router.js';
 import type { ChargersService } from './modules/chargers/chargers.service.js';
 import { createEnergyRouter } from './modules/energy/energy.router.js';
 import type { EnergyService } from './modules/energy/energy.service.js';
+import { createReservationsRouter } from './modules/reservations/reservations.router.js';
+import type { ReservationsService } from './modules/reservations/reservations.service.js';
 import { createWindowsRouter } from './modules/windows/windows.router.js';
 import type { WindowsService } from './modules/windows/windows.service.js';
 import { errorHandler, notFoundHandler, type ApiErrorBody } from './shared/errors/errorHandler.js';
 
 export interface AppDependencies {
   chargersService: ChargersService;
+  reservationsService: ReservationsService;
   energyService: EnergyService;
   windowsService: WindowsService;
 }
 
-export type AppConfig = Pick<Config, 'CORS_ORIGIN' | 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE'>;
+export type AppConfig = Pick<
+  Config,
+  'CORS_ORIGIN' | 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE' | 'RESERVATION_RATE_LIMIT_PER_MINUTE'
+>;
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 
@@ -31,21 +37,13 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api', limiter(config.RATE_LIMIT_PER_MINUTE));
   app.use(
-    '/api',
-    rateLimit({
-      windowMs: RATE_LIMIT_WINDOW_MS,
-      limit: config.RATE_LIMIT_PER_MINUTE,
-      standardHeaders: 'draft-7',
-      legacyHeaders: false,
-      handler: (_req, res) => {
-        const body: ApiErrorBody = {
-          code: 'RATE_LIMITED',
-          message: 'Too many requests, please try again later',
-        };
-        res.status(429).json(body);
-      },
-    }),
+    '/api/reservations',
+    createReservationsRouter(
+      deps.reservationsService,
+      limiter(config.RESERVATION_RATE_LIMIT_PER_MINUTE),
+    ),
   );
   app.use('/api/chargers', createChargersRouter(deps.chargersService));
   app.use('/api/energy', createEnergyRouter(deps.energyService));
@@ -55,4 +53,20 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   app.use(errorHandler);
 
   return app;
+}
+
+function limiter(limit: number) {
+  return rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      const body: ApiErrorBody = {
+        code: 'RATE_LIMITED',
+        message: 'Too many requests, please try again later',
+      };
+      res.status(429).json(body);
+    },
+  });
 }

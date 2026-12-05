@@ -4,6 +4,7 @@ import { isForeignKeyViolation, isSlotTaken } from '../../db/errors.js';
 import { logger } from '../logger.js';
 import { DomainError } from './DomainError.js';
 import { IntegrationError } from './IntegrationError.js';
+import { NotFoundError } from './NotFoundError.js';
 
 export interface ApiErrorBody {
   code: string;
@@ -42,6 +43,12 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
       ...(error.details !== undefined && { details: error.details }),
     };
     res.status(422).json(body);
+    return;
+  }
+
+  if (error instanceof NotFoundError) {
+    const body: ApiErrorBody = { code: 'NOT_FOUND', message: error.message };
+    res.status(404).json(body);
     return;
   }
 

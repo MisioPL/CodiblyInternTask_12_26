@@ -3,6 +3,8 @@ import { loadConfig } from './config.js';
 import { createPrismaClient } from './db/client.js';
 import { PrismaChargersRepository } from './modules/chargers/chargers.repository.js';
 import { ChargersService } from './modules/chargers/chargers.service.js';
+import { PrismaReservationsRepository } from './modules/reservations/reservations.repository.js';
+import { ReservationsService } from './modules/reservations/reservations.service.js';
 import { CarbonClient } from './modules/energy/carbon.client.js';
 import { EnergyService, type Forecast } from './modules/energy/energy.service.js';
 import { WindowsService } from './modules/windows/windows.service.js';
@@ -19,7 +21,13 @@ const energyService = new EnergyService(
 );
 const windowsService = new WindowsService(energyService);
 const chargersService = new ChargersService(new PrismaChargersRepository(prisma));
-const app = createApp(config, { energyService, windowsService, chargersService });
+const reservationsService = new ReservationsService(new PrismaReservationsRepository(prisma));
+const app = createApp(config, {
+  energyService,
+  windowsService,
+  chargersService,
+  reservationsService,
+});
 
 const server = app.listen(config.PORT, () => {
   console.log(`Backend listening on port ${config.PORT}`);

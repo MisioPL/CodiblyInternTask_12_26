@@ -10,6 +10,8 @@ const envSchema = z.object({
   // Number of reverse proxies in front of the app (Render has one); needed for the real client IP.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
+  // Stricter limit for creating reservations, counted per client on top of the general one.
+  RESERVATION_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
 });
 
 export type Config = z.infer<typeof envSchema>;

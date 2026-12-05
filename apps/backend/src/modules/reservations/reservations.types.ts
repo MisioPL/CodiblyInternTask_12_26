@@ -1,0 +1,44 @@
+export interface ChargerSummary {
+  code: string;
+  name: string;
+  location: string;
+}
+
+// A stored reservation as the repository returns it.
+export interface ReservationRecord {
+  id: string;
+  chargerId: string;
+  userId: string;
+  planId: string | null;
+  startsAt: Date;
+  endsAt: Date;
+  createdAt: Date;
+  charger: ChargerSummary;
+}
+
+export interface NewReservation {
+  chargerId: string;
+  userId: string;
+  startsAt: Date;
+  endsAt: Date;
+}
+
+export interface ReservationDto {
+  id: string;
+  chargerId: string;
+  charger: ChargerSummary;
+  start: string;
+  end: string;
+  hours: number;
+  planId: string | null;
+  createdAt: string;
+}
+
+// One occupied slot in the calendar. Other people's entries carry no id or user data.
+export interface CalendarEntry {
+  id?: string;
+  chargerId: string;
+  start: string;
+  end: string;
+  mine: boolean;
+}
