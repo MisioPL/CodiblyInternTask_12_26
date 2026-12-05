@@ -100,3 +100,56 @@ describe('formatWindowRange', () => {
     expect(formatWindowRange(start, end, 'Europe/London').match(/śr|czw/gi)).toHaveLength(2);
   });
 });
+
+describe('times across clock changes and unusual zones', () => {
+  it('skips the hour that does not exist when London clocks go forward', () => {
+    expect(formatTime('2027-03-28T00:30:00Z', 'Europe/London')).toBe('00:30');
+    expect(formatTime('2027-03-28T01:00:00Z', 'Europe/London')).toBe('02:00');
+  });
+
+  it('shows the repeated hour twice when London clocks go back', () => {
+    expect(formatTime('2026-10-25T00:30:00Z', 'Europe/London')).toBe('01:30');
+    expect(formatTime('2026-10-25T01:30:00Z', 'Europe/London')).toBe('01:30');
+    expect(formatTime('2026-10-25T02:00:00Z', 'Europe/London')).toBe('02:00');
+  });
+
+  it('is one hour apart from UTC only in summer, in both directions of the change', () => {
+    const offset = (instant: string) =>
+      Number(formatTime(instant, 'Europe/London').slice(0, 2)) -
+      Number(formatTime(instant, 'UTC').slice(0, 2));
+
+    expect(offset('2026-03-28T12:00:00Z')).toBe(0);
+    expect(offset('2026-03-30T12:00:00Z')).toBe(1);
+    expect(offset('2026-10-24T12:00:00Z')).toBe(1);
+    expect(offset('2026-10-26T12:00:00Z')).toBe(0);
+  });
+
+  it('shows zones with a half-hour or a 45-minute offset', () => {
+    expect(formatTime('2026-12-05T04:30:00Z', 'Asia/Kolkata')).toBe('10:00');
+    expect(formatTime('2026-12-05T04:15:00Z', 'Asia/Kathmandu')).toBe('10:00');
+  });
+
+  it('shows the same instant on three different clocks', () => {
+    const instant = '2026-07-01T09:30:00Z';
+
+    expect(formatTime(instant, 'UTC')).toBe('09:30');
+    expect(formatTime(instant, 'Europe/London')).toBe('10:30');
+    expect(formatTime(instant, 'Europe/Warsaw')).toBe('11:30');
+  });
+
+  it('changes the day of a date and time together with the clock', () => {
+    const instant = '2026-12-05T23:30:00Z';
+
+    expect(formatDateTime(instant, 'UTC')).toMatch(/sob/i);
+    expect(formatDateTime(instant, 'Europe/Warsaw')).toMatch(/niedz/i);
+    expect(formatDateTime(instant, 'America/New_York')).toMatch(/sob/i);
+  });
+
+  it('writes a range over the clock change with the clock on each side', () => {
+    // 00:30-03:00 UTC on the day London clocks go forward is 00:30-04:00 London time.
+    const range = formatWindowRange('2027-03-28T00:30:00Z', '2027-03-28T03:00:00Z', 'Europe/London');
+
+    expect(range).toContain('00:30');
+    expect(range).toContain('04:00');
+  });
+});
