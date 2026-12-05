@@ -1,4 +1,6 @@
 import { addUkDays, ukDateOf, ukDayStart, type UkDate } from '../../shared/time.js';
+import { IntegrationError } from '../../shared/errors/IntegrationError.js';
+import { logger } from '../../shared/logger.js';
 import type { SingleFlightCache } from '../../shared/cache/SingleFlightCache.js';
 import type { CarbonClient } from './carbon.client.js';
 import { computeDataVersion } from './energy.dataVersion.js';
@@ -18,8 +20,12 @@ export interface Forecast {
 }
 
 const FORECAST_KEY = 'forecast';
+// How soon the provider is asked again while its older data is being served.
+const STALE_RETRY_MS = 60_000;
 
 export class EnergyService {
+  private lastLoaded?: Forecast;
+
   constructor(
     private readonly carbon: Pick<CarbonClient, 'fetchGeneration'>,
     private readonly now: () => Date = () => new Date(),
@@ -63,7 +69,24 @@ export class EnergyService {
     const from = ukDayStart(today);
     const to = ukDayStart(addUkDays(today, FORECAST_DAYS));
 
-    const slots: Slot[] = await this.carbon.fetchGeneration(from, to);
-    return { dates, slots, dataVersion: computeDataVersion(dates, slots), validUntil: nextRefreshAt(now) };
+    let slots: Slot[];
+    try {
+      slots = await this.carbon.fetchGeneration(from, to);
+    } catch (error) {
+      return this.staleForecast(error, today, now);
+    }
+    const forecast = { dates, slots, dataVersion: computeDataVersion(dates, slots), validUntil: nextRefreshAt(now) };
+    this.lastLoaded = forecast;
+    return forecast;
+  }
+
+  // When the provider cannot be reached, the forecast loaded earlier is better than an error, as
+  // long as it still covers today. It is served for a minute at a time, then the provider is asked
+  // again.
+  private staleForecast(error: unknown, today: UkDate, now: Date): Forecast {
+    const last = this.lastLoaded;
+    if (!(error instanceof IntegrationError) || !last?.dates.includes(today)) throw error;
+    logger.error('Carbon Intensity API failed, serving the forecast loaded earlier', error);
+    return { ...last, validUntil: new Date(now.getTime() + STALE_RETRY_MS) };
   }
 }

@@ -66,4 +66,48 @@ describe('mapGenerationResponse', () => {
 
     expect(() => mapGenerationResponse(payload)).toThrow(IntegrationError);
   });
+
+  describe('damaged slots', () => {
+    const good = apiSlot('2026-12-03T00:30Z', '2026-12-03T01:00Z', { wind: 7 });
+    const [first, ...rest] = validSlot.generationmix;
+
+    it.each([
+      ['an invalid timestamp', { ...validSlot, from: 'yesterday-ish' }],
+      ['a missing fuel', { ...validSlot, generationmix: rest }],
+      ['a duplicated fuel', { ...validSlot, generationmix: [first, first, ...rest.slice(1)] }],
+      ['a share below 0', { ...validSlot, generationmix: [{ ...first, perc: -1 }, ...rest] }],
+      ['a share above 100', { ...validSlot, generationmix: [{ ...first, perc: 101 }, ...rest] }],
+      ['no mix at all', { from: validSlot.from, to: validSlot.to }],
+      ['not an object', 'oops'],
+    ])('leaves out a slot with %s and keeps the others', (_name, damaged) => {
+      const slots = mapGenerationResponse({ data: [damaged, good] });
+
+      expect(slots).toHaveLength(1);
+      expect(slots[0]!.from.toISOString()).toBe('2026-12-03T00:30:00.000Z');
+      expect(slots[0]!.fuels.wind).toBe(7);
+    });
+
+    it('is an error when not a single slot is usable', () => {
+      const payload = { data: [{ ...validSlot, from: 'x' }, { ...validSlot, generationmix: rest }] };
+
+      expect(() => mapGenerationResponse(payload)).toThrow(IntegrationError);
+    });
+  });
+
+  it('ignores a fuel it does not know, as long as the known ones are all there', () => {
+    const payload = {
+      data: [{ ...validSlot, generationmix: [...validSlot.generationmix, { fuel: 'fusion', perc: 3 }] }],
+    };
+
+    const [slot] = mapGenerationResponse(payload);
+
+    expect(slot!.fuels.wind).toBe(12.5);
+    expect(Object.keys(slot!.fuels)).not.toContain('fusion');
+  });
+
+  it('does not need the end of the slot', () => {
+    const withoutEnd = { from: validSlot.from, generationmix: validSlot.generationmix };
+
+    expect(mapGenerationResponse({ data: [withoutEnd] })).toHaveLength(1);
+  });
 });

@@ -1,20 +1,16 @@
 import { z } from 'zod';
-import { FUELS } from './energy.constants.js';
 
 const timestamp = z
   .string()
   .refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid timestamp');
 
-const slotSchema = z.object({
+// The envelope is strict: without a `data` array there is nothing to work with. A slot is checked
+// on its own (see the mapper), so that one damaged slot does not cost the whole forecast.
+export const generationResponseSchema = z.object({ data: z.array(z.unknown()) });
+
+// What is read from a slot: the start and the share of each fuel. The end (`to`) is not needed,
+// as every slot is half an hour long. Fuels the provider adds later are ignored.
+export const slotSchema = z.object({
   from: timestamp,
-  to: timestamp,
-  generationmix: z
-    .array(z.object({ fuel: z.enum(FUELS), perc: z.number().min(0).max(100) }))
-    .refine((mix) => new Set(mix.map((entry) => entry.fuel)).size === FUELS.length, {
-      message: 'Generation mix must contain every fuel exactly once',
-    }),
+  generationmix: z.array(z.object({ fuel: z.string(), perc: z.number() })),
 });
-
-export const generationResponseSchema = z.object({ data: z.array(slotSchema) });
-
-export type GenerationResponse = z.infer<typeof generationResponseSchema>;

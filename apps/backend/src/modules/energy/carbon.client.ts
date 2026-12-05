@@ -8,21 +8,36 @@ export interface HttpGet {
   get(url: string): Promise<{ data: unknown }>;
 }
 
+const ATTEMPTS = 2;
+const RETRY_DELAY_MS = 500;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export class CarbonClient {
   constructor(
     baseUrl: string,
     private readonly http: HttpGet = axios.create({ baseURL: baseUrl, timeout: CARBON_TIMEOUT_MS }),
+    private readonly retryDelayMs = RETRY_DELAY_MS,
   ) {}
 
   async fetchGeneration(from: Date, to: Date): Promise<Slot[]> {
-    let data: unknown;
-    try {
-      const response = await this.http.get(`/generation/${formatTime(from)}/${formatTime(to)}`);
-      data = response.data;
-    } catch (error) {
-      throw new IntegrationError('Carbon Intensity API request failed', { cause: error });
-    }
+    const data = await this.get(`/generation/${formatTime(from)}/${formatTime(to)}`);
     return mapGenerationResponse(data);
+  }
+
+  // One more try after a short pause: a failed request is often a passing hiccup of the provider.
+  // A response that arrived but is damaged is not asked for again.
+  private async get(url: string): Promise<unknown> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return (await this.http.get(url)).data;
+      } catch (error) {
+        if (attempt >= ATTEMPTS) {
+          throw new IntegrationError('Carbon Intensity API request failed', { cause: error });
+        }
+        await wait(this.retryDelayMs);
+      }
+    }
   }
 }
 

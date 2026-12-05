@@ -86,3 +86,59 @@ describe('EnergyService.getIntervals', () => {
     await expect(service.getIntervals()).rejects.toBeInstanceOf(IntegrationError);
   });
 });
+
+describe('EnergyService when the provider fails', () => {
+  const slots = [makeSlot('2026-12-03T00:00:00Z', { wind: 40 })];
+
+  function setup(failWith: unknown = new IntegrationError('down')) {
+    let time = new Date('2026-12-03T10:00:00Z');
+    const fetchGeneration = vi.fn().mockResolvedValueOnce(slots).mockRejectedValue(failWith);
+    const service = new EnergyService({ fetchGeneration }, () => time);
+    return { service, setTime: (value: string) => (time = new Date(value)) };
+  }
+
+  it('serves the forecast loaded earlier while it still covers today', async () => {
+    const { service, setTime } = setup();
+    const loaded = await service.getForecast();
+
+    setTime('2026-12-04T09:00:00Z');
+    const served = await service.getForecast();
+
+    expect(served.slots).toEqual(slots);
+    expect(served.dataVersion).toBe(loaded.dataVersion);
+  });
+
+  it('asks the provider again in a minute, not at the next half hour', async () => {
+    const { service, setTime } = setup();
+    await service.getForecast();
+
+    setTime('2026-12-03T10:20:00Z');
+    const served = await service.getForecast();
+
+    expect(served.validUntil).toEqual(new Date('2026-12-03T10:21:00Z'));
+  });
+
+  it('gives the error once the earlier forecast no longer covers today', async () => {
+    const { service, setTime } = setup();
+    await service.getForecast();
+
+    setTime('2026-12-06T00:30:00Z');
+
+    await expect(service.getForecast()).rejects.toBeInstanceOf(IntegrationError);
+  });
+
+  it('gives the error when there was nothing loaded before', async () => {
+    const service = new EnergyService({
+      fetchGeneration: vi.fn().mockRejectedValue(new IntegrationError('down')),
+    });
+
+    await expect(service.getForecast()).rejects.toBeInstanceOf(IntegrationError);
+  });
+
+  it('does not hide a failure that is not the provider', async () => {
+    const { service } = setup(new TypeError('a bug'));
+    await service.getForecast();
+
+    await expect(service.getForecast()).rejects.toBeInstanceOf(TypeError);
+  });
+});
