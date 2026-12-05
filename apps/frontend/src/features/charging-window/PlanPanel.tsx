@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ApiError } from '../../api/client';
 import { usePlan } from '../../api/chargingPlan';
 import { useChargers, useCreateReservationPlan } from '../../api/reservations';
-import type { BookingRequest, PlanVariant, WindowParams } from '../../api/types';
+import type { BookingRequest, Charger, ChargingPlanResult, PlanVariant, WindowParams } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
@@ -12,6 +12,46 @@ import { useTimeZone } from '../../lib/timeZoneContext';
 
 const MAX_PARTS = 3;
 const PART_CHOICES = Array.from({ length: MAX_PARTS }, (_, index) => index + 1);
+
+// TEMPORARY DEMO (to be reverted): fake variants, so that all three kinds can be seen on screen.
+// Booking is switched off while it is on, so that no real reservation is made from invented data.
+function demoPlan(chargers: Charger[]): ChargingPlanResult | null {
+  const id = (code: string) => chargers.find((charger) => charger.code === code)?.id;
+  const [a, b, c] = [id('LON-01'), id('LON-02'), id('LON-03')];
+  if (!a || !b || !c) return null;
+  const tomorrow = new Date();
+  tomorrow.setUTCHours(0, 0, 0, 0);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const part = (hour: number, hours: number, chargerId: string, cleanShare: number) => ({
+    start: new Date(tomorrow.getTime() + hour * 3_600_000).toISOString(),
+    end: new Date(tomorrow.getTime() + (hour + hours) * 3_600_000).toISOString(),
+    hours,
+    chargerId,
+    cleanShare,
+  });
+  return {
+    hours: 3,
+    sources: ['biomass', 'nuclear', 'hydro', 'wind', 'solar'],
+    maxParts: 3,
+    readyBy: new Date(tomorrow.getTime() + 24 * 3_600_000).toISOString(),
+    searchRange: { until: new Date(tomorrow.getTime() + 24 * 3_600_000).toISOString(), complete: true },
+    variants: [
+      { kind: 'CONTINUOUS', cleanShare: 60, city: 'London', parts: [part(3, 3, a, 60)] },
+      {
+        kind: 'WITH_BREAKS',
+        cleanShare: 66.5,
+        city: 'London',
+        parts: [part(1, 2, a, 64), part(12, 1, a, 71)],
+      },
+      {
+        kind: 'WITH_CHARGER_CHANGE',
+        cleanShare: 71.3,
+        city: 'London',
+        parts: [part(1, 1, a, 66), part(5, 1, b, 70), part(13, 1, c, 78)],
+      },
+    ],
+  };
+}
 
 interface PlanPanelProps {
   params: WindowParams;
@@ -45,6 +85,8 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
   const plan = usePlan('iso' in ready ? { ...params, readyBy: ready.iso, maxParts } : null);
   const chargers = useChargers();
   const book = useCreateReservationPlan();
+  const demo = chargers.data ? demoPlan(chargers.data) : null;
+  const data = demo ?? plan.data;
   const codeOf = (id: string) => chargers.data?.find((charger) => charger.id === id)?.code ?? '?';
 
   const reserve = (variant: PlanVariant) => {
@@ -59,11 +101,12 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
     });
   };
 
-  const baseline = plan.data?.variants[0]?.kind === 'CONTINUOUS' ? plan.data.variants[0].cleanShare : null;
+  const baseline = data?.variants[0]?.kind === 'CONTINUOUS' ? data.variants[0].cleanShare : null;
 
   return (
     <div className="plan">
       <h3>{t('plan.title')}</h3>
+      {demo && <p className="warning">DEMO: wymyślone dane, rezerwacja wyłączona.</p>}
       <p className="hint">{t('plan.intro')}</p>
 
       <div className="plan__controls">
@@ -108,16 +151,16 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
         </div>
       )}
 
-      {plan.data && !plan.data.searchRange.complete && (
+      {data && !data.searchRange.complete && (
         <p className="warning" role="note">
           {t('plan.partialForecast', {
-            until: formatDateTime(plan.data.searchRange.until, timeZone, locale),
+            until: formatDateTime(data.searchRange.until, timeZone, locale),
           })}
         </p>
       )}
 
       <div className="plan__variants">
-        {plan.data?.variants.map((variant) => (
+        {data?.variants.map((variant) => (
           <article key={variant.kind} className="plan-variant">
             <h4>{t(`plan.kind.${variant.kind}`)}</h4>
             <p className="plan-variant__value">
@@ -148,7 +191,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
               <button
                 type="button"
                 className="secondary"
-                disabled={book.isPending}
+                disabled={book.isPending || demo !== null}
                 onClick={() => reserve(variant)}
               >
                 {variant.parts.length > 1
