@@ -1,3 +1,4 @@
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaClient } from '../../db/client.js';
 import type { NewReservation, ReservationRecord } from './reservations.types.js';
 
@@ -15,13 +16,28 @@ export interface ReservationsRepository {
   deleteOwned(id: string, userId: string): Promise<boolean>;
 }
 
+// Two transactions that insert overlapping reservations at the same moment each find the other's
+// row while checking the exclusion constraint and wait for it: Postgres breaks that deadlock after
+// a second by aborting one of them, which would reach the user as a server error instead of
+// "this charger is taken". Taking a lock per charger first makes the second one wait before it
+// inserts anything, and then the constraint answers it in the usual way. The locks are taken in
+// a fixed order, so transactions with several chargers cannot wait for each other in a circle.
+async function lockChargers(tx: Prisma.TransactionClient, chargerIds: string[]): Promise<void> {
+  for (const id of [...new Set(chargerIds)].sort()) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`;
+  }
+}
+
 const withCharger = { charger: { select: { code: true, name: true, location: true } } } as const;
 
 export class PrismaReservationsRepository implements ReservationsRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   create(reservation: NewReservation): Promise<ReservationRecord> {
-    return this.prisma.reservation.create({ data: reservation, include: withCharger });
+    return this.prisma.$transaction(async (tx) => {
+      await lockChargers(tx, [reservation.chargerId]);
+      return tx.reservation.create({ data: reservation, include: withCharger });
+    });
   }
 
   findByUser(userId: string): Promise<ReservationRecord[]> {
@@ -48,15 +64,20 @@ export class PrismaReservationsRepository implements ReservationsRepository {
     });
   }
 
-  // The parts are saved one after another in the order given, which the service makes the order
-  // of time. Two plans that wait for each other would need to hold what the other wants later,
-  // and that is impossible when both go through their parts from the earliest to the latest.
+  // All the chargers of the plan are locked first (see lockChargers), then the parts are saved one
+  // after another in the order given, which the service makes the order of time.
   createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]> {
-    return this.prisma.$transaction(
-      parts.map((part) =>
-        this.prisma.reservation.create({ data: { ...part, planId }, include: withCharger }),
-      ),
-    );
+    return this.prisma.$transaction(async (tx) => {
+      await lockChargers(
+        tx,
+        parts.map((part) => part.chargerId),
+      );
+      const created: ReservationRecord[] = [];
+      for (const part of parts) {
+        created.push(await tx.reservation.create({ data: { ...part, planId }, include: withCharger }));
+      }
+      return created;
+    });
   }
 
   async deleteOwned(id: string, userId: string): Promise<boolean> {

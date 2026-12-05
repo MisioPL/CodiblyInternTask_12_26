@@ -137,6 +137,24 @@ describe('plans on a real database', () => {
     expect(await rows()).toHaveLength(2);
   });
 
+  it('never answers with a server error when many overlapping reservations arrive at once', async () => {
+    const book = (user: string, hour: number) =>
+      request(app)
+        .post('/api/reservations')
+        .set('X-User-Id', user)
+        .send({ chargerId: ids['LON-01'], start: at(hour), hours: 3 });
+
+    // Twenty overlapping reservations of one charger, started together, at three different times.
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, index) => book(randomUUID(), 10 + (index % 3))),
+    );
+
+    const statuses = results.map((res) => res.status);
+    expect(statuses.every((status) => status === 201 || status === 409)).toBe(true);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(1);
+    expect(await rows()).toHaveLength(1);
+  });
+
   it('never leaves half a plan when two plans fight over the chargers in opposite order', async () => {
     // A takes LON-01 first and LON-02 second, B the other way round: the classic deadlock.
     const a = [part('LON-01', 10), part('LON-02', 14)];
