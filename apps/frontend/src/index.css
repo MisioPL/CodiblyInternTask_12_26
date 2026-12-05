@@ -423,3 +423,21 @@ button:disabled {
   border: 1px solid var(--accent);
   border-radius: 12px;
 }
+
+.forecast-warning {
+  padding: 12px 16px;
+  border: 1px solid var(--warning);
+  border-radius: 12px;
+  color: var(--warning);
+  display: grid;
+  gap: 8px;
+}
+
+.forecast-warning p {
+  margin: 0;
+}
+
+.forecast-warning label {
+  color: var(--text);
+  cursor: pointer;
+}

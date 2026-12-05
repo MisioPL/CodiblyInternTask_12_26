@@ -76,3 +76,9 @@ export function prefillFromWindow(
     rounded: roundedMs !== startMs,
   };
 }
+
+// True when the reservation reaches past the last moment the forecast covers. Without a
+// forecast to compare with, nothing is flagged.
+export function exceedsForecast(slotEnd: Date, forecastEnd: Date | null | undefined): boolean {
+  return forecastEnd != null && slotEnd.getTime() > forecastEnd.getTime();
+}

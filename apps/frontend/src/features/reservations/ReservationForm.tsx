@@ -2,13 +2,15 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { useCalendar, useChargers, useCreateReservation } from '../../api/reservations';
 import type { Suggestion } from '../../api/types';
+import { useForecastEnd } from '../../api/energy';
 import { getErrorMessage } from '../../lib/errorMessages';
-import { formatWindowRange } from '../../lib/format';
+import { formatDateTime, formatWindowRange } from '../../lib/format';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../lib/sources';
 import { DEFAULT_TIME_ZONE, dateInZone } from '../../lib/timeZone';
 import { SuggestionList } from './SuggestionList';
 import {
   MAX_RESERVATION_AHEAD_DAYS,
+  exceedsForecast,
   readSuggestions,
   resolveSlot,
   suggestionToFields,
@@ -46,15 +48,22 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
 
   const resolved = resolveSlot(date, hour, hours, timeZone, now);
   const slot = 'slot' in resolved ? resolved.slot : null;
+  const forecastEnd = useForecastEnd().data;
   const calendar = useCalendar(slot ? { from: slot.start, to: slot.end } : null);
 
   // Chargers that are taken for any part of the chosen slot are greyed out.
   const busy = new Set(calendar.data?.map((entry) => entry.chargerId));
   const selectedIsBusy = busy.has(chargerId);
 
+  // Beyond the forecast the user has to confirm; changing the slot withdraws the confirmation.
+  const beyondForecast = slot !== null && exceedsForecast(slot.end, forecastEnd);
+  const slotKey = slot ? `${slot.start.toISOString()}/${hours}` : null;
+  const [confirmedSlot, setConfirmedSlot] = useState<string | null>(null);
+  const confirmed = slotKey !== null && confirmedSlot === slotKey;
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!slot || !chargerId || selectedIsBusy) return;
+    if (!slot || !chargerId || selectedIsBusy || (beyondForecast && !confirmed)) return;
     create.mutate({ chargerId, start: slot.start.toISOString(), hours });
   };
 
@@ -68,7 +77,12 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
 
   const error = create.error;
   const suggestions = error instanceof ApiError ? readSuggestions(error.details) : [];
-  const canSubmit = slot !== null && chargerId !== '' && !selectedIsBusy && !create.isPending;
+  const canSubmit =
+    slot !== null &&
+    chargerId !== '' &&
+    !selectedIsBusy &&
+    (!beyondForecast || confirmed) &&
+    !create.isPending;
 
   return (
     <form className="window-form" onSubmit={handleSubmit}>
@@ -169,6 +183,24 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
           </p>
         )}
       </fieldset>
+
+      {beyondForecast && forecastEnd && (
+        <div className="forecast-warning" role="note">
+          <p>
+            Dla tego terminu nie mamy prognozy miksu energetycznego (dane sięgają do{' '}
+            {formatDateTime(forecastEnd.toISOString())}). Rezerwacja jest możliwa, ale nie wiemy, jak
+            czysta będzie wtedy energia.
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(event) => setConfirmedSlot(event.target.checked ? slotKey : null)}
+            />{' '}
+            Rozumiem i chcę zarezerwować mimo to
+          </label>
+        </div>
+      )}
 
       <button type="submit" disabled={!canSubmit}>
         {create.isPending ? 'Rezerwuję…' : 'Zarezerwuj'}
