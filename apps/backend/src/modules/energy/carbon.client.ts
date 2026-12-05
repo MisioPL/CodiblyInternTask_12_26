@@ -32,13 +32,20 @@ export class CarbonClient {
       try {
         return (await this.http.get(url)).data;
       } catch (error) {
-        if (attempt >= ATTEMPTS) {
+        if (attempt >= ATTEMPTS || !worthRepeating(error)) {
           throw new IntegrationError('Carbon Intensity API request failed', { cause: error });
         }
         await wait(this.retryDelayMs);
       }
     }
   }
+}
+
+// A request that did not get through (network, timeout) or met a failing server may work the next
+// time. One the provider refused as wrong (4xx) will be refused again.
+function worthRepeating(error: unknown): boolean {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return status === undefined || status >= 500;
 }
 
 function formatTime(instant: Date): string {

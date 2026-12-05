@@ -1,3 +1,5 @@
+import { MINUTE_MS } from '../../shared/time.js';
+
 export const FUELS = [
   'biomass',
   'nuclear',
@@ -15,8 +17,6 @@ export type Fuel = (typeof FUELS)[number];
 export const CLEAN_SOURCES = ['biomass', 'nuclear', 'hydro', 'wind', 'solar'] as const satisfies readonly Fuel[];
 
 export type CleanSource = (typeof CLEAN_SOURCES)[number];
-
-import { MINUTE_MS } from '../../shared/time.js';
 
 export const SLOT_MINUTES = 30;
 export const SLOTS_PER_HOUR = 60 / SLOT_MINUTES;

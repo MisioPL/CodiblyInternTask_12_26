@@ -145,7 +145,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
 - **CI (GitHub Actions)** uruchamia lint, typy, testy i build obu aplikacji.
 
-Stan: backend 2273 testy w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 712 testów w 42 plikach.
+Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 712 testów w 42 plikach.
 
 ## Dodatki ponad wymagania
 
@@ -168,4 +168,4 @@ Stan: backend 2273 testy w 46 plikach (w tym 1500 przypadków generowanych z ust
 - Start co 30 minut może zostawić nierezerwowalną lukę 30 minut.
 - Plan z przerwami używa siatki godzinowej (części zaczynają się o pełnych godzinach) i działa tylko w obrębie jednego miasta.
 - Gantt pokazuje jeden dzień naraz; dłuższy zakres jest w kalendarzu FullCalendar.
-- Dane prognozy pochodzą z zewnętrznego API; gdy zapytanie się nie powiedzie, serwer ponawia je raz po 0,5 s. Jeśli API nadal nie odpowiada, serwer podaje wcześniej pobraną prognozę (dopóki obejmuje dzisiejszy dzień) i próbuje ponownie po minucie; bez takiej prognozy aplikacja pokazuje błąd 502 z przyciskiem ponowienia.
+- Dane prognozy pochodzą z zewnętrznego API; gdy zapytanie się nie powiedzie, serwer ponawia je raz po 0,5 s (tylko przy błędzie sieci, przekroczeniu czasu albo błędzie 5xx dostawcy; odmowy 4xx nie). Jeśli API nadal nie odpowiada, serwer podaje wcześniej pobraną prognozę (dopóki obejmuje dzisiejszy dzień) i próbuje ponownie po minucie; bez takiej prognozy aplikacja pokazuje błąd 502 z przyciskiem ponowienia.

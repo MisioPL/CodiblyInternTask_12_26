@@ -127,6 +127,24 @@ describe('EnergyService when the provider fails', () => {
     await expect(service.getForecast()).rejects.toBeInstanceOf(IntegrationError);
   });
 
+  it('does not replace a forecast that has data with an empty answer', async () => {
+    let time = new Date('2026-12-03T10:00:00Z');
+    const fetchGeneration = vi
+      .fn()
+      .mockResolvedValueOnce(slots)
+      .mockResolvedValueOnce([])
+      .mockRejectedValue(new IntegrationError('down'));
+    const service = new EnergyService({ fetchGeneration }, () => time);
+    await service.getForecast();
+    time = new Date('2026-12-03T10:40:00Z');
+    expect((await service.getForecast()).slots).toEqual([]);
+
+    time = new Date('2026-12-03T11:10:00Z');
+    const served = await service.getForecast();
+
+    expect(served.slots).toEqual(slots);
+  });
+
   it('gives the error when there was nothing loaded before', async () => {
     const service = new EnergyService({
       fetchGeneration: vi.fn().mockRejectedValue(new IntegrationError('down')),

@@ -1,5 +1,7 @@
+import { HOUR_MS } from '../../shared/time.js';
+
 export const MAX_FAILED_LOGINS = 8;
-export const FAILED_LOGIN_WINDOW_MS = 60 * 60 * 1000;
+export const FAILED_LOGIN_WINDOW_MS = HOUR_MS;
 
 interface Failures {
   count: number;

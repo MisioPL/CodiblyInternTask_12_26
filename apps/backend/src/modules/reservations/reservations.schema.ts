@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HOUR_MS } from '../../shared/time.js';
+import { DAY_MS } from '../../shared/time.js';
 import {
   MAX_CALENDAR_DAYS,
   MAX_CHARGING_HOURS,
@@ -36,7 +36,7 @@ export const calendarQuerySchema = z
       .object({ from: z.date(), to: z.date() })
       .refine(({ from, to }) => to > from, { message: 'to must be after from', path: ['to'] })
       .refine(
-        ({ from, to }) => to.getTime() - from.getTime() <= MAX_CALENDAR_DAYS * 24 * HOUR_MS,
+        ({ from, to }) => to.getTime() - from.getTime() <= MAX_CALENDAR_DAYS * DAY_MS,
         { message: `the range cannot be longer than ${MAX_CALENDAR_DAYS} days`, path: ['to'] },
       ),
   );

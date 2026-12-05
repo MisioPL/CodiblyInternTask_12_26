@@ -73,6 +73,30 @@ describe('CarbonClient', () => {
       expect(get).toHaveBeenCalledTimes(2);
     });
 
+    const refusedWith = (status: number) =>
+      Object.assign(new Error(`status ${status}`), { isAxiosError: true, response: { status } });
+
+    it('is not repeated when the provider refuses it as wrong', async () => {
+      const get = vi.fn().mockRejectedValue(refusedWith(404));
+      const client = new CarbonClient('https://example.test', { get }, 0);
+
+      await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(
+        IntegrationError,
+      );
+      expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it('is tried again when the provider itself fails', async () => {
+      const get = vi
+        .fn()
+        .mockRejectedValueOnce(refusedWith(503))
+        .mockResolvedValueOnce({ data: { data: [slot] } });
+      const client = new CarbonClient('https://example.test', { get }, 0);
+
+      expect(await client.fetchGeneration(new Date(), new Date())).toHaveLength(1);
+      expect(get).toHaveBeenCalledTimes(2);
+    });
+
     it('is not repeated when the answer came but is damaged', async () => {
       const get = vi.fn().mockResolvedValue({ data: { unexpected: true } });
       const client = new CarbonClient('https://example.test', { get }, 0);

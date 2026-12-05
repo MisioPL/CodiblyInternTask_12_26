@@ -76,7 +76,8 @@ export class EnergyService {
       return this.staleForecast(error, today, now);
     }
     const forecast = { dates, slots, dataVersion: computeDataVersion(dates, slots), validUntil: nextRefreshAt(now) };
-    this.lastLoaded = forecast;
+    // An empty answer is not worth keeping in place of a forecast that has data.
+    if (slots.length > 0) this.lastLoaded = forecast;
     return forecast;
   }
 
