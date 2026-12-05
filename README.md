@@ -1,6 +1,6 @@
 # EV Charging Planner
 
-Aplikacja dla kierowcy auta elektrycznego (zadanie rekrutacyjne Codibly IT Academy 26/27). Pokazuje miks energetyczny Wielkiej Brytanii na trzy dni, wskazuje najczystsze okno ładowania (1–6 h) i pozwala rezerwować ładowarki (też plan z przerwami) bez ryzyka podwójnej rezerwacji. Przykładowe ładowarki stoją w trzech miastach UK (po 4 w Londynie, Manchesterze i Edynburgu), bo dane o energii dotyczą Wielkiej Brytanii.
+Aplikacja dla kierowcy auta elektrycznego (zadanie rekrutacyjne Codibly IT Academy 26/27). Pokazuje miks energetyczny Wielkiej Brytanii na trzy dni, wskazuje najczystsze okno ładowania (1–6 h) i pozwala rezerwować ładowarki (też plan z przerwami) bez ryzyka podwójnej rezerwacji, anonimowo albo z kontem. Przykładowe ładowarki stoją w trzech miastach UK (po 4 w Londynie, Manchesterze i Edynburgu), bo dane o energii dotyczą Wielkiej Brytanii.
 
 ## Wdrożenie
 
@@ -11,7 +11,7 @@ Obie części działają na darmowych planach (Render, Neon), które usypiają s
 
 ## Użycie narzędzi AI
 
-Aplikację zbudowałem z pomocą Claude Code (Anthropic). Specyfikację, kolejność prac i wszystkie decyzje produktowe (opisane niżej) ustalałem sam. Asystent pisał kod i testy według tej specyfikacji, krok po kroku, a każdy krok przeglądałem, uruchamiałem i commitowałem sam. Plan prac jest w [`docs/PLAN.md`](docs/PLAN.md), a historia git pokazuje parę `feat` + `test` na każdy krok.
+Aplikację zbudowałem z pomocą Claude Code (Anthropic). Specyfikację, kolejność prac i wszystkie decyzje produktowe (opisane niżej) ustalałem sam. Asystent pisał kod i testy według tej specyfikacji, krok po kroku, a każdy krok przeglądałem, uruchamiałem i commitowałem sam. Plan prac jest w [`docs/PLAN.md`](docs/PLAN.md), a historia git pokazuje kolejne kroki, każdy z kodem i testami.
 
 ## Uruchomienie lokalne
 
@@ -44,6 +44,8 @@ npm run dev                 # http://localhost:5173
 | `TRUST_PROXY` | backend | liczba proxy przed aplikacją; na Render `1`, lokalnie `0` |
 | `RATE_LIMIT_PER_MINUTE` | backend | limit zapytań na `/api` (domyślnie 120) |
 | `RESERVATION_RATE_LIMIT_PER_MINUTE` | backend | ostrzejszy limit na tworzenie rezerwacji, wspólny dla `POST /api/reservations` i `POST /api/reservation-plans` (domyślnie 10) |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | backend | limit prób rejestracji i logowania na klienta (domyślnie 10) |
+| `SESSION_SECRET` | backend | co najmniej 32 losowe znaki, podpisują sesje kont. **Wymagany w produkcji** (na Render generowany przez `render.yaml`); lokalnie jest wartość deweloperska |
 | `VITE_API_URL` | frontend | adres API, wstawiany podczas budowania |
 | `TEST_DATABASE_URL` | testy backendu | lokalny Postgres z `docker-compose.yml` |
 
@@ -70,6 +72,7 @@ apps/backend    Node 22, TypeScript, Express 5, Zod, Prisma (adapter pg), Neon
   src/modules/plans         plan z przerwami: warianty ciągły / z przerwami / ze zmianą ładowarki
   src/modules/reservations  rezerwacje i plany rezerwacji, kalendarz zajętości, podpowiedzi przy kolizji
   src/modules/chargers      lista ładowarek (kod, nazwa, miasto, lokalizacja)
+  src/modules/accounts      konta: login i hasło, podpisane sesje
   src/shared                cache z single-flight, czas, błędy
   prisma/                   schema i migracje (część constraintów w SQL)
 apps/frontend   React 19, Vite, TanStack Query, Recharts, FullCalendar
@@ -85,17 +88,20 @@ Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszuk
 | `GET /health` | health check |
 | `GET /api/energy/mix` | 3 dni (dziś, jutro, pojutrze wg daty UK): miks, udział czystej energii, `complete` |
 | `GET /api/energy/intervals` | sloty 30-minutowe z udziałem każdego źródła |
-| `GET /api/charging-window?hours=3&sources=wind,solar` | najlepsze okno + kontekst ±6 h + porównanie |
+| `GET /api/charging-window?hours=3&sources=wind,solar` | najlepsze okno + kontekst ±6 h + porównanie + `ties` (pozostałe okna o takim samym udziale, do 5) |
 | `GET /api/charging-window/available?hours=3&sources=…` | okno z dostępnością: idealne, najlepsze wolne, krótszy wolny fragment |
 | `GET /api/charging-plan?hours=4&readyBy=…&maxParts=3&sources=…` | plan z przerwami: do 3 wariantów (ciągły, z przerwami na jednej ładowarce, z przerwami i zmianą ładowarki w obrębie miasta), każdy tylko jeśli czystszy od prostszych |
 | `GET /api/chargers` | ładowarki |
-| `GET /api/reservations` | moje rezerwacje (nagłówek `X-User-Id`) |
+| `POST /api/accounts` | `{ login, password }`: zakłada konto i przejmuje rezerwacje tej przeglądarki (nagłówek `X-User-Id`), zwraca sesję |
+| `POST /api/accounts/login` | `{ login, password }`: zwraca sesję (`token`) |
+| `GET /api/accounts/me` | konto, na które działa to żądanie, albo `null` |
+| `GET /api/reservations` | moje rezerwacje (nagłówek `Authorization: Bearer …` albo, bez konta, `X-User-Id`) |
 | `GET /api/reservations/calendar?from&to` | zajęte terminy wszystkich ładowarek (cudze anonimowe, moje z `mine: true`) |
 | `POST /api/reservations` | `{ chargerId, start, hours }` |
 | `POST /api/reservation-plans` | `{ parts: [{ chargerId, start, hours }, …] }` (2–3 części): wszystkie części w jednej transakcji albo żadna |
 | `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji; część planu usuwa cały plan |
 
-Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części), 422 `IN_PAST` / `TOO_FAR` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
+Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 401 `INVALID_CREDENTIALS` / `INVALID_SESSION`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części) / `LOGIN_TAKEN` / `BROWSER_ALREADY_LINKED`, 422 `IN_PAST` / `TOO_FAR` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
 
 ## Decyzje projektowe
 
@@ -107,6 +113,10 @@ Nie miałem możliwości dopytać klienta, więc część decyzji podjąłem sam
 - **Limit 31 dni do przodu** (`TOO_FAR`, 422). Chroni bazę przed bezsensownymi rezerwacjami na odległe daty.
 - **Rezerwacja poza zakresem prognozy jest możliwa, ale wymaga potwierdzenia.** Prognoza obejmuje ok. 3 dni. Dalszy termin da się zarezerwować po zaznaczeniu pola „Rozumiem i chcę zarezerwować mimo to” i przeczytaniu ostrzeżenia, że nie wiemy, jak czysta będzie wtedy energia. To wymaganie interfejsu; API przyjmuje taką rezerwację (do limitu 31 dni).
 - **„Dwa kolejne dni”** rozumiem jako jutro i pojutrze wg daty UK. Dzisiejsze sloty służą tylko do porównania „start od teraz” i do kontekstu wykresu.
+- **Najlepsze okno maksymalizuje łączny udział wybranych źródeł.** Domyślnie zaznaczone są wszystkie czyste źródła; formularz mówi to wprost i ma przyciski „Zaznacz wszystkie” i „Wyczyść”. Gdy kilka okien daje dokładnie taki sam udział (równa suma co do 0,1 pkt proc.), pokazuję je wszystkie (do 5, od najwcześniejszego), każde z własnym przyciskiem rezerwacji. Okna przesunięte o pół godziny w płaskim fragmencie prognozy też liczą się jako remis.
+- **Rezerwacja z podglądem i bez nakładania.** W formularzu pod każdą ładowarką jest jej wykres wybranego dnia, a wybrany termin rysuje się na nim jako podgląd, na czerwono tam, gdzie nachodzi na inną rezerwację. Zajętą ładowarkę da się wybrać, żeby to zobaczyć, ale przycisk „Zarezerwuj” jest wtedy zablokowany. To samo dotyczy części planu: plan z nakładającą się częścią nie da się zarezerwować.
+- **Potwierdzenie każdej zmiany rezerwacji.** Rezerwacja (pojedyncza i plan) oraz anulowanie (z listy i z kalendarza, także całego planu) pytają o zgodę w oknie modalnym dostępnym z klawiatury i dla czytników ekranu: fokus na bezpiecznej odpowiedzi, `Escape` znaczy „nie”.
+- **Zakres widoku: od 30.11.26 do dziś + 31 dni** (wykres Gantta i kalendarz). Dni minione są dozwolone, ale z komunikatem, że to zapis przeszłości; minione godziny w kalendarzu mają szare tło, a minione rezerwacje (moje i cudze) mają osobne, przygaszone kolory. Trwająca rezerwacja ma animowany pasek ładowania (sam CSS, wyłączany przy `prefers-reduced-motion`). Daty wszędzie w formacie `dd.mm.rr`, w polu wpisywanym z klawiatury z przyciskiem kalendarza.
 
 **Decyzje techniczne:**
 
@@ -118,7 +128,7 @@ Nie miałem możliwości dopytać klienta, więc część decyzji podjąłem sam
 - **Plan rezerwuje się atomowo.** `POST /api/reservation-plans` zapisuje wszystkie części w jednej transakcji: jeśli choć jedna koliduje, nie powstaje żadna, a odpowiedź 409 mówi, które części są zajęte. Części mają wspólny `plan_id`, a anulowanie jednej usuwa cały plan. Jednoczesne rezerwacje tej samej ładowarki mogły się zakleszczyć: ograniczenie wykluczające sprawdza kolizję dopiero po wstawieniu wiersza, więc dwie nachodzące na siebie transakcje czekają na siebie, a Postgres po sekundzie przerywa jedną z nich (użytkownik dostałby 500 zamiast 409). Przed zapisem transakcja zakłada więc blokadę na każdą z ładowarek (`pg_advisory_xact_lock`, zawsze w tej samej kolejności), a druga czeka i dostaje zwykłą odpowiedź „zajęte”. Ten błąd wykrył test równoległych planów na prawdziwej bazie, a rozumowanie, że do niego nie dojdzie, było błędne.
 - **Ładowarki w UK, po trzy miasta.** Dane o energii dotyczą Wielkiej Brytanii, więc przykładowe ładowarki to LON-01…04, MAN-01…04 i EDI-01…04. Dawne ładowarki z Polski zostały przemianowane migracją w miejscu (rezerwacje zachowane), a seed dodaje resztę. Podpowiedzi „inne wolne ładowarki” zaczynają od tego samego miasta.
 - **Dostępność liczona bez cache.** Zależy od rezerwacji, więc wynik byłby nieaktualny po każdej zmianie; odpowiedź ma `Cache-Control: no-store`. Algorytm działa w O(T·C + T): siatka slotów 30-minutowych, długości wolnych odcinków na każdej ładowarce, sumy prefiksowe dla średniej okna w O(1).
-- **Anonimowy użytkownik zamiast logowania.** Przeglądarka generuje UUID (w `localStorage`) i wysyła go w `X-User-Id`. **Ograniczenie:** to nie jest uwierzytelnienie; kto zna cudzy UUID, może anulować jego rezerwacje, a wyczyszczenie danych przeglądarki odcina od własnych rezerwacji. Przy tej skali zadania uznałem to za rozsądny kompromis; produkcyjnie potrzebne byłoby logowanie.
+- **Rezerwuje się anonimowo albo z kontem.** Bez konta przeglądarka generuje UUID (w `localStorage`) i wysyła go w `X-User-Id`: to nie jest uwierzytelnienie, kto zna cudzy UUID, może anulować jego rezerwacje, a wyczyszczenie danych przeglądarki odcina od własnych rezerwacji. Dlatego jest też konto z loginem i hasłem. Zakładane w przeglądarce **przejmuje jej UUID**, więc rezerwacje zrobione wcześniej od razu należą do konta i nic nie trzeba przenosić. Hasła są hashowane algorytmem scrypt z losową solą, a nieistniejący login i złe hasło dają tę samą odpowiedź i podobny czas. Logowanie zwraca podpisany (HMAC, `SESSION_SECRET`) token ważny 30 dni; serwer niczego o sesjach nie przechowuje, a wylogowanie to zapomnienie tokenu przez przeglądarkę, która dostaje wtedy nowy anonimowy UUID, żeby kolejne rezerwacje nie trafiały na konto. Rejestracja i logowanie mają ostry limit prób na klienta. Hasło może mieć same cyfry (min. 6 znaków), a formularz prosi, żeby nie używać danych osobowych. **Ograniczenia:** bez e-maila nie ma resetu hasła ani weryfikacji właściciela konta, a token nie da się unieważnić przed końcem ważności. Naturalnym krokiem produkcyjnym byłoby potwierdzanie e-mailem jednorazowym kodem (OTP, jak przy BLIK-u) wraz z resetem hasła; świadomie go tu nie dodałem, bo wymaga serwera pocztowego. Logowanie na innym urządzeniu pokazuje rezerwacje konta, ale rezerwacje zrobione tam wcześniej anonimowo się z nim nie łączą.
 - **Własny, lekki mechanizm i18n (PL/EN) zamiast `react-i18next`.** Aplikacja ma ok. 140 krótkich tekstów z prostymi podstawieniami (`{nazwa}`), więc słownik z typowanymi kluczami wystarcza: brak klucza w angielskim to błąd kompilacji, a test sprawdza zgodność placeholderów.
 - **Przełącznik strefy czasowej.** Domyślnie `Europe/London`, bo to czas danych; można przełączyć na strefę przeglądarki lub UTC. Zmiana strefy dotyczy tylko wyświetlania i wprowadzania godzin; daty dni miksu zawsze są datami UK. W kalendarzu FullCalendar pracuje w UTC i dostaje „zegarową” godzinę wybranej strefy.
 
@@ -145,13 +155,15 @@ Stan: backend 2245 testów w 45 plikach (w tym 1500 przypadków generowanych z u
 - Plan z przerwami: porównanie wariantów z różnicą w punktach procentowych i rezerwacja całego planu jednym przyciskiem; część planu na liście rezerwacji („część 1 z 2”), „Anuluj plan” usuwa wszystkie części.
 - Wykres Gantta (jeden dzień, wiersz na ładowarkę, grupy po mieście, moje rezerwacje wyróżnione, godziny w wybranej strefie, także w dni zmiany czasu). Zrobiony w CSS, bez biblioteki.
 - Podpowiedzi przy kolizji (najbliższy wolny termin i inne wolne ładowarki, najpierw z tego samego miasta), klikalne.
-- Wybór strefy czasowej, tryb jasny/ciemny, PL/EN, układ responsywny, szkielety ładowania.
+- Konta z loginem i hasłem (opcjonalne), przejmujące dotychczasowe rezerwacje przeglądarki.
+- Wybór wielu źródeł energii w statystykach (suma, z wykresem każdego) i w oknie ładowania.
+- Wybór strefy czasowej (z przesunięciem UTC), tryb jasny/ciemny, PL/EN, układ responsywny, szkielety ładowania.
 - Ograniczanie zapytań, `ETag`/`304`, single-flight cache.
 
 ## Znane ograniczenia
 
 - Darmowy Render i Neon usypiają się; pierwsze zapytanie po przerwie jest wolne (opisane wyżej).
-- Brak prawdziwego logowania (patrz „Anonimowy użytkownik”).
+- Konta nie mają e-maila, więc nie ma resetu hasła ani weryfikacji właściciela, a sesji nie da się unieważnić przed końcem ważności (patrz „Rezerwuje się anonimowo albo z kontem”).
 - Cache jest w pamięci jednej instancji.
 - Start co 30 minut może zostawić nierezerwowalną lukę 30 minut.
 - Plan z przerwami używa siatki godzinowej (części zaczynają się o pełnych godzinach) i działa tylko w obrębie jednego miasta.
