@@ -85,6 +85,7 @@ export const en: Messages = {
   'plan.intro':
     'The charge can be split into parts (whole hours) and, when a charger is taken, moved to another charger in the same city.',
   'plan.readyBy': 'Ready by',
+  'plan.readyByTime': 'Time',
   'plan.readyByHint': 'Empty: as late as the forecast reaches. Times in {zone}.',
   'plan.maxParts': 'Most parts',
   'plan.checking': 'Looking for plans…',
@@ -142,6 +143,10 @@ export const en: Messages = {
   'gantt.title': 'Charger occupancy through the day',
   'gantt.hint': 'Each row is one charger. Times in {zone}.',
   'gantt.date': 'Day',
+  'date.placeholder': 'dd.mm.yy',
+  'date.pick': 'Pick from the calendar',
+  'date.invalid': 'Enter a date as dd.mm.yy.',
+  'date.outOfRange': 'Date out of range: from {min} to {max}.',
   'gantt.prevDay': 'Previous day',
   'gantt.nextDay': 'Next day',
   'gantt.loading': 'Loading occupancy…',

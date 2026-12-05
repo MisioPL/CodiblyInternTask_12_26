@@ -52,7 +52,7 @@ export function SourceStatsChart({ fuel, points, days }: SourceStatsChartProps) 
           <YAxis domain={domain} unit="%" width={48} />
           <Tooltip
             {...TOOLTIP_STYLES}
-            labelFormatter={(value) => formatDateTime(Number(value), timeZone, locale)}
+            labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
             formatter={(value) => formatPercent(Number(value))}
           />
           <Legend />

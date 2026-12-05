@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useCalendar, useChargers } from '../../api/reservations';
 import type { Charger } from '../../api/types';
+import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
@@ -41,14 +42,10 @@ export function ReservationsGantt() {
         <button type="button" className="secondary" onClick={() => setPicked(shiftDate(date, -1))}>
           {t('gantt.prevDay')}
         </button>
-        <label>
-          {t('gantt.date')}{' '}
-          <input
-            type="date"
-            value={date}
-            onChange={(event) => event.target.value && setPicked(event.target.value)}
-          />
-        </label>
+        <div className="field">
+          <label htmlFor="gantt-date">{t('gantt.date')}</label>
+          <DateField id="gantt-date" value={date} onChange={setPicked} />
+        </div>
         <button type="button" className="secondary" onClick={() => setPicked(shiftDate(date, 1))}>
           {t('gantt.nextDay')}
         </button>
@@ -106,7 +103,7 @@ export function ReservationsGantt() {
                         if (!place) return null;
                         const description = t(entry.mine ? 'gantt.barMine' : 'gantt.barBusy', {
                           code: charger.code,
-                          range: formatWindowRange(entry.start, entry.end, timeZone, locale),
+                          range: formatWindowRange(entry.start, entry.end, timeZone),
                         });
                         return (
                           <div

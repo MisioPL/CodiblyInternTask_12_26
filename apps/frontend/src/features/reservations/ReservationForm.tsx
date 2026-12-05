@@ -3,6 +3,7 @@ import { ApiError } from '../../api/client';
 import { useCalendar, useChargers, useCreateReservation } from '../../api/reservations';
 import type { Charger, Suggestion } from '../../api/types';
 import { useForecastEnd } from '../../api/energy';
+import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
@@ -46,7 +47,7 @@ function groupByCity(chargers: Charger[]): Map<string, Charger[]> {
 
 export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }) {
   const { timeZone } = useTimeZone();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const now = new Date();
 
   const [chargerId, setChargerId] = useState(prefill?.chargerId ?? '');
@@ -112,13 +113,12 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
       <div className="reservation-fields">
         <div className="field">
           <label htmlFor="reservation-date">{t('reservation.date')}</label>
-          <input
+          <DateField
             id="reservation-date"
-            type="date"
             value={date}
             min={dateInZone(now, timeZone)}
             max={dateInZone(new Date(now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS), timeZone)}
-            onChange={(event) => setDate(event.target.value)}
+            onChange={setDate}
             required
           />
         </div>
@@ -198,7 +198,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         <div className="forecast-warning" role="note">
           <p>
             {t('reservation.beyondForecast', {
-              until: formatDateTime(forecastEnd.toISOString(), timeZone, locale),
+              until: formatDateTime(forecastEnd.toISOString(), timeZone),
             })}
           </p>
           <label>
@@ -220,7 +220,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         <p role="status" className="success">
           {t('reservation.success', {
             code: create.data.charger.code,
-            range: formatWindowRange(create.data.start, create.data.end, timeZone, locale),
+            range: formatWindowRange(create.data.start, create.data.end, timeZone),
           })}
         </p>
       )}

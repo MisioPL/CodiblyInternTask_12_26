@@ -3,6 +3,7 @@ import { ApiError } from '../../api/client';
 import { usePlan } from '../../api/chargingPlan';
 import { useChargers, useCreateReservationPlan } from '../../api/reservations';
 import type { BookingRequest, PlanVariant, WindowParams } from '../../api/types';
+import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
@@ -19,11 +20,10 @@ interface PlanPanelProps {
   onBook?: (booking: BookingRequest) => void;
 }
 
-// "2026-12-05T14:30" as typed in the field is a time on the wall clock of the chosen zone.
-function readyByInstant(value: string, timeZone: string): { iso: string | null } | { invalid: true } {
-  if (value === '') return { iso: null };
-  const [date = '', time = ''] = value.split('T');
-  const [hour, minute] = time.split(':').map(Number);
+// A date and a time as typed in the fields are a time on the wall clock of the chosen zone.
+function readyByInstant(date: string, time: string, timeZone: string): { iso: string | null } | { invalid: true } {
+  if (date === '') return { iso: null };
+  const [hour, minute] = (time || '00:00').split(':').map(Number);
   const instant = zonedToUtc(date, hour ?? 0, timeZone, minute ?? 0);
   return instant ? { iso: instant.toISOString() } : { invalid: true };
 }
@@ -36,12 +36,13 @@ function takenParts(error: unknown): number[] {
 }
 
 export function PlanPanel({ params, onBook }: PlanPanelProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { timeZone } = useTimeZone();
-  const [readyBy, setReadyBy] = useState('');
+  const [readyByDate, setReadyByDate] = useState('');
+  const [readyByTime, setReadyByTime] = useState('00:00');
   const [maxParts, setMaxParts] = useState(MAX_PARTS);
 
-  const ready = readyByInstant(readyBy, timeZone);
+  const ready = readyByInstant(readyByDate, readyByTime, timeZone);
   const plan = usePlan('iso' in ready ? { ...params, readyBy: ready.iso, maxParts } : null);
   const chargers = useChargers();
   const book = useCreateReservationPlan();
@@ -69,12 +70,15 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
       <div className="plan__controls">
         <div className="field">
           <label htmlFor="plan-ready-by">{t('plan.readyBy')}</label>
-          <input
-            id="plan-ready-by"
-            type="datetime-local"
-            value={readyBy}
-            onChange={(event) => setReadyBy(event.target.value)}
-          />
+          <div className="plan__ready-by">
+            <DateField id="plan-ready-by" value={readyByDate} onChange={setReadyByDate} />
+            <input
+              type="time"
+              aria-label={t('plan.readyByTime')}
+              value={readyByTime}
+              onChange={(event) => setReadyByTime(event.target.value)}
+            />
+          </div>
         </div>
         <div className="field">
           <label htmlFor="plan-max-parts">{t('plan.maxParts')}</label>
@@ -111,7 +115,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
       {plan.data && !plan.data.searchRange.complete && (
         <p className="warning" role="note">
           {t('plan.partialForecast', {
-            until: formatDateTime(plan.data.searchRange.until, timeZone, locale),
+            until: formatDateTime(plan.data.searchRange.until, timeZone),
           })}
         </p>
       )}
@@ -136,7 +140,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
               {variant.parts.map((part) => (
                 <li key={part.start}>
                   {t('plan.part', {
-                    range: formatWindowRange(part.start, part.end, timeZone, locale),
+                    range: formatWindowRange(part.start, part.end, timeZone),
                     hours: part.hours,
                     code: codeOf(part.chargerId),
                     share: formatPercent(part.cleanShare),

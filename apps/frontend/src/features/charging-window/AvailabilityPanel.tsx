@@ -64,10 +64,10 @@ interface BodyProps {
 
 function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
   const { timeZone } = useTimeZone();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { ideal, bestAvailable, idealShorter, hours } = availability;
   const range = (window: { start: string; end: string }) =>
-    formatWindowRange(window.start, window.end, timeZone, locale);
+    formatWindowRange(window.start, window.end, timeZone);
   const idealParams = { range: range(ideal), share: formatPercent(ideal.cleanShare) };
 
   if (ideal.available) {

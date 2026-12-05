@@ -85,6 +85,7 @@ export const pl = {
   'plan.intro':
     'Ładowanie można podzielić na części (pełne godziny), a gdy ładowarka jest zajęta, przesiąść się na inną w tym samym mieście.',
   'plan.readyBy': 'Gotowe do',
+  'plan.readyByTime': 'Godzina',
   'plan.readyByHint': 'Puste: do końca prognozy. Godziny w czasie {zone}.',
   'plan.maxParts': 'Najwięcej części',
   'plan.checking': 'Szukam planów…',
@@ -143,6 +144,10 @@ export const pl = {
   'gantt.title': 'Zajętość ładowarek w ciągu dnia',
   'gantt.hint': 'Każdy wiersz to jedna ładowarka. Godziny w czasie {zone}.',
   'gantt.date': 'Dzień',
+  'date.placeholder': 'dd.mm.rr',
+  'date.pick': 'Wybierz z kalendarza',
+  'date.invalid': 'Wpisz datę w formacie dd.mm.rr.',
+  'date.outOfRange': 'Data poza zakresem: od {min} do {max}.',
   'gantt.prevDay': 'Poprzedni dzień',
   'gantt.nextDay': 'Następny dzień',
   'gantt.loading': 'Ładowanie zajętości…',

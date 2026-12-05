@@ -64,7 +64,7 @@ describe('book this window', () => {
 
     await userEvent.click(await findWindow());
 
-    expect(screen.getByLabelText('Data')).toHaveValue('2026-12-05');
+    expect(screen.getByLabelText('Data')).toHaveValue('05.12.26');
     expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('240');
     expect(screen.getByLabelText('Czas ładowania')).toHaveValue('4');
   });
@@ -127,7 +127,7 @@ describe('book from the availability panel', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Zarezerwuj EV-02' }));
 
-    expect(screen.getByLabelText('Data')).toHaveValue('2026-12-05');
+    expect(screen.getByLabelText('Data')).toHaveValue('05.12.26');
     expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveDisplayValue('04:30');
     expect(screen.getByLabelText('Czas ładowania')).toHaveValue('2');
     expect(await screen.findByRole('radio', { name: /EV-02/ })).toBeChecked();

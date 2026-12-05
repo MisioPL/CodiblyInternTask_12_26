@@ -10,7 +10,7 @@ interface SuggestionListProps {
 }
 
 function describe(suggestion: Suggestion, timeZone: string, locale: string, t: Translate): string {
-  const range = formatWindowRange(suggestion.start, suggestion.end, timeZone, locale);
+  const range = formatWindowRange(suggestion.start, suggestion.end, timeZone);
   const { code, location } = suggestion.charger;
   return suggestion.kind === 'NEAREST_FREE_SLOT'
     ? t('reservation.suggestionNearest', { code, range })

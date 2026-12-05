@@ -40,9 +40,9 @@ function ReservationItem({
   disabled: boolean;
 }) {
   const { timeZone } = useTimeZone();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const over = new Date(reservation.end).getTime() <= new Date().getTime();
-  const range = formatWindowRange(reservation.start, reservation.end, timeZone, locale);
+  const range = formatWindowRange(reservation.start, reservation.end, timeZone);
   const { charger } = reservation;
 
   return (

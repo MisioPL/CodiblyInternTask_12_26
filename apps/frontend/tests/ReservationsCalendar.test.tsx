@@ -54,6 +54,18 @@ afterEach(() => {
 });
 
 describe('ReservationsCalendar', () => {
+  it('writes the dates as dd.mm.rr in the title and over the days', async () => {
+    stubBackend();
+    const { container } = renderWithProviders(<ReservationsCalendar />);
+
+    await waitFor(() =>
+      expect(container.querySelector('.fc-toolbar-title')).toHaveTextContent('30.11.26 – 06.12.26'),
+    );
+    const headers = [...container.querySelectorAll('.fc-col-header-cell')].map((cell) => cell.textContent);
+    expect(headers[0]).toBe('pon., 30.11');
+    expect(headers[6]).toBe('niedz., 06.12');
+  });
+
   it('asks for the visible week, converted from London time', async () => {
     const fetchMock = stubBackend();
     renderWithProviders(<ReservationsCalendar />);

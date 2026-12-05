@@ -84,7 +84,7 @@ describe('ReservationsSection: form', () => {
     stubBackend();
     renderWithProviders(<ReservationsSection />);
 
-    expect(screen.getByLabelText('Data')).toHaveValue('2026-07-02');
+    expect(screen.getByLabelText('Data')).toHaveValue('02.07.26');
     expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('600');
     expect(screen.getByLabelText('Czas ładowania')).toHaveValue('2');
     await charger('EV-01');
@@ -138,7 +138,7 @@ describe('ReservationsSection: form', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.clear(screen.getByLabelText('Data'));
-    await userEvent.type(screen.getByLabelText('Data'), '2026-07-01');
+    await userEvent.type(screen.getByLabelText('Data'), '010726');
     await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '750');
     await userEvent.click(await charger('EV-01'));
 
@@ -179,7 +179,7 @@ describe('ReservationsSection: form', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.clear(screen.getByLabelText('Data'));
-    await userEvent.type(screen.getByLabelText('Data'), '2026-07-01');
+    await userEvent.type(screen.getByLabelText('Data'), '010726');
     await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '300');
     await userEvent.click(await charger('EV-01'));
 
@@ -188,13 +188,26 @@ describe('ReservationsSection: form', () => {
     expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
   });
 
-  it('limits the date picker to 31 days ahead', async () => {
+  it('limits the calendar to 31 days ahead', async () => {
+    stubBackend();
+    const { container } = renderWithProviders(<ReservationsSection />);
+
+    const picker = container.querySelector('.reservation-fields input[type="date"]');
+    expect(picker).toHaveAttribute('min', '2026-07-01');
+    expect(picker).toHaveAttribute('max', '2026-08-01');
+    await charger('EV-01');
+  });
+
+  it('points out a typed date that is outside the allowed range', async () => {
     stubBackend();
     renderWithProviders(<ReservationsSection />);
-
-    expect(screen.getByLabelText('Data')).toHaveAttribute('min', '2026-07-01');
-    expect(screen.getByLabelText('Data')).toHaveAttribute('max', '2026-08-01');
     await charger('EV-01');
+
+    await userEvent.clear(screen.getByLabelText('Data'));
+    await userEvent.type(screen.getByLabelText('Data'), '020826');
+
+    expect(screen.getByText('Data poza zakresem: od 01.07.26 do 01.08.26.')).toBeVisible();
+    expect(screen.getByLabelText('Data')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('refuses a start more than 31 days ahead without calling the server', async () => {
@@ -202,7 +215,7 @@ describe('ReservationsSection: form', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.clear(screen.getByLabelText('Data'));
-    await userEvent.type(screen.getByLabelText('Data'), '2026-08-01');
+    await userEvent.type(screen.getByLabelText('Data'), '010826');
     await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '1200');
     await userEvent.click(await charger('EV-01'));
 
@@ -228,7 +241,7 @@ describe('ReservationsSection: form', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.clear(screen.getByLabelText('Data'));
-    await userEvent.type(screen.getByLabelText('Data'), '2027-03-28');
+    await userEvent.type(screen.getByLabelText('Data'), '280327');
     await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '60');
 
     expect(screen.getByRole('alert')).toHaveTextContent('zmiana czasu');
@@ -366,7 +379,7 @@ describe('ReservationsSection: conflict', () => {
     await userEvent.click(await screen.findByRole('button', { name: /EV-01, najbliższy wolny termin/ }));
 
     expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('720');
-    expect(screen.getByLabelText('Data')).toHaveValue('2026-07-02');
+    expect(screen.getByLabelText('Data')).toHaveValue('02.07.26');
     expect(await charger('EV-01')).toBeChecked();
     expect(screen.queryByText(/Ta ładowarka jest już zajęta/)).not.toBeInTheDocument();
     expect(callsTo(fetchMock, 'POST')).toHaveLength(1);

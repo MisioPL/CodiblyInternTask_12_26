@@ -27,7 +27,7 @@ interface WallRange {
 
 export default function ReservationsCalendar() {
   const { timeZone } = useTimeZone();
-  const { t, locale, language } = useI18n();
+  const { t, language } = useI18n();
   const [wallRange, setWallRange] = useState<WallRange | null>(null);
   // Converted with the zone in use, so switching the zone refetches the right instants.
   const range = useMemo(
@@ -93,6 +93,8 @@ export default function ReservationsCalendar() {
         height="auto"
         allDaySlot={false}
         slotDuration="01:00:00"
+        titleFormat={{ day: '2-digit', month: '2-digit', year: '2-digit' }}
+        dayHeaderFormat={{ weekday: 'short', day: '2-digit', month: '2-digit' }}
         slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
@@ -106,7 +108,7 @@ export default function ReservationsCalendar() {
           <div>
             <strong>{selected.charger.code}</strong> · {selected.charger.location}
             <div>
-              {formatWindowRange(selected.start, selected.end, timeZone, locale)} ·{' '}
+              {formatWindowRange(selected.start, selected.end, timeZone)} ·{' '}
               {t('common.hours', { n: selected.hours })}
             </div>
           </div>

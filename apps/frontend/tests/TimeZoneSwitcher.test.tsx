@@ -32,7 +32,7 @@ function Page() {
 }
 
 const selector = () => screen.getByRole('combobox', { name: 'Strefa czasowa' });
-const range = () => screen.getByText(/lip/, { selector: '.window-result__range' });
+const range = () => screen.getByText(/01\.07\.26/, { selector: '.window-result__range' });
 
 describe('TimeZoneSwitcher', () => {
   it('offers London, the browser zone and UTC, with London selected', () => {

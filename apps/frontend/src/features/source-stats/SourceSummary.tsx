@@ -5,7 +5,7 @@ import type { SourceSummary as Summary } from '../../lib/stats';
 
 export function SourceSummary({ summary }: { summary: Summary }) {
   const { timeZone } = useTimeZone();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   return (
     <dl className="summary">
       <div>
@@ -15,13 +15,13 @@ export function SourceSummary({ summary }: { summary: Summary }) {
       <div>
         <dt>{t('stats.max')}</dt>
         <dd>
-          {formatPercent(summary.max.value)} <small>{formatDateTime(summary.max.t, timeZone, locale)}</small>
+          {formatPercent(summary.max.value)} <small>{formatDateTime(summary.max.t, timeZone)}</small>
         </dd>
       </div>
       <div>
         <dt>{t('stats.min')}</dt>
         <dd>
-          {formatPercent(summary.min.value)} <small>{formatDateTime(summary.min.t, timeZone, locale)}</small>
+          {formatPercent(summary.min.value)} <small>{formatDateTime(summary.min.t, timeZone)}</small>
         </dd>
       </div>
     </dl>

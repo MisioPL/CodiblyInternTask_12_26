@@ -104,14 +104,14 @@ describe('ReservationsGantt', () => {
     await waitFor(() =>
       expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('from')).toBe('2026-07-01T23:00:00.000Z'),
     );
-    expect(screen.getByLabelText('Dzień')).toHaveValue('2026-07-02');
+    expect(screen.getByLabelText('Dzień')).toHaveValue('02.07.26');
 
     await userEvent.click(screen.getByRole('button', { name: 'Poprzedni dzień' }));
     await userEvent.click(screen.getByRole('button', { name: 'Poprzedni dzień' }));
-    expect(screen.getByLabelText('Dzień')).toHaveValue('2026-06-30');
+    expect(screen.getByLabelText('Dzień')).toHaveValue('30.06.26');
 
     await userEvent.click(screen.getByRole('button', { name: 'Dziś' }));
-    expect(screen.getByLabelText('Dzień')).toHaveValue('2026-07-01');
+    expect(screen.getByLabelText('Dzień')).toHaveValue('01.07.26');
   });
 
   it('shows empty rows on a day with no reservations', async () => {

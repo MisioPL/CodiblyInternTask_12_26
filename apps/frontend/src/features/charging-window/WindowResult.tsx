@@ -9,13 +9,13 @@ function difference(best: number, other: number): string {
 
 function Comparison({ label, window, best }: { label: string; window: WindowDto; best: number }) {
   const { timeZone } = useTimeZone();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   return (
     <li>
       <span className="comparison__label">{label}</span>
       <span className="comparison__value">{formatPercent(window.cleanShare)}</span>
       <span className="comparison__hint">
-        {formatWindowRange(window.start, window.end, timeZone, locale)}
+        {formatWindowRange(window.start, window.end, timeZone)}
         {window.cleanShare < best && ` · ${t('window.lessBy', { diff: difference(best, window.cleanShare) })}`}
       </span>
     </li>
@@ -29,13 +29,13 @@ interface WindowResultProps {
 
 export function WindowResult({ result, onBook }: WindowResultProps) {
   const { timeZone } = useTimeZone();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { comparison } = result;
 
   return (
     <div className="window-result">
       <p className="window-result__title">{t('window.resultTitle', { n: result.hours })}</p>
-      <p className="window-result__range">{formatWindowRange(result.start, result.end, timeZone, locale)}</p>
+      <p className="window-result__range">{formatWindowRange(result.start, result.end, timeZone)}</p>
       <p className="window-result__value">{formatPercent(result.cleanShare)}</p>
       <p className="day-card__label">{t('window.averageShare')}</p>
 
@@ -47,7 +47,7 @@ export function WindowResult({ result, onBook }: WindowResultProps) {
 
       {!result.searchRange.complete && (
         <p className="warning" role="note">
-          {t('window.partialForecast', { until: formatDateTime(result.searchRange.until, timeZone, locale) })}
+          {t('window.partialForecast', { until: formatDateTime(result.searchRange.until, timeZone) })}
         </p>
       )}
 

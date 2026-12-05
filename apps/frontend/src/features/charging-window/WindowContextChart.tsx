@@ -25,7 +25,7 @@ interface WindowContextChartProps {
 
 export function WindowContextChart({ context, start, end, outline }: WindowContextChartProps) {
   const { timeZone } = useTimeZone();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const points = toContextPoints(context);
   const startMs = new Date(start).getTime();
   const endMs = new Date(end).getTime();
@@ -47,7 +47,7 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
           <YAxis domain={percentDomain(context.map((slot) => slot.cleanShare))} unit="%" width={48} />
           <Tooltip
             {...TOOLTIP_STYLES}
-            labelFormatter={(value) => formatDateTime(Number(value), timeZone, locale)}
+            labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
             formatter={(value) => [`${Number(value).toFixed(1)}%`, t('window.chartCleanEnergy')]}
           />
           <ReferenceArea x1={startMs} x2={endMs} fill="#2f9e44" fillOpacity={0.25} />

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatDate,
   formatDateTime,
   formatDayLabel,
   formatPercent,
@@ -7,17 +8,36 @@ import {
   formatWindowRange,
 } from '../src/lib/format';
 
-describe('formatDayLabel', () => {
-  it('formats a calendar date in Polish', () => {
-    const label = formatDayLabel('2026-12-03');
+describe('formatDate', () => {
+  it('writes day, month and two digits of the year with dots', () => {
+    expect(formatDate('2026-12-05T12:00:00Z', 'UTC')).toBe('05.12.26');
+    expect(formatDate('2027-01-09T12:00:00Z', 'UTC')).toBe('09.01.27');
+  });
 
-    expect(label).toContain('3');
-    expect(label.toLowerCase()).toContain('czw');
+  it('is never in the American order, whatever the date', () => {
+    // 03.04 is the 3rd of April here, not the 4th of March.
+    expect(formatDate('2026-04-03T12:00:00Z', 'UTC')).toBe('03.04.26');
+  });
+
+  it('uses the day of the chosen zone', () => {
+    expect(formatDate('2026-12-05T23:30:00Z', 'UTC')).toBe('05.12.26');
+    expect(formatDate('2026-12-05T23:30:00Z', 'Europe/Warsaw')).toBe('06.12.26');
+  });
+});
+
+describe('formatDayLabel', () => {
+  it('writes the weekday and the date of a calendar day', () => {
+    expect(formatDayLabel('2026-12-03')).toBe('czw. 03.12.26');
   });
 
   it('does not shift the day around midnight', () => {
-    expect(formatDayLabel('2026-01-01')).toContain('1');
-    expect(formatDayLabel('2026-12-31')).toContain('31');
+    expect(formatDayLabel('2026-01-01')).toContain('01.01.26');
+    expect(formatDayLabel('2026-12-31')).toContain('31.12.26');
+  });
+
+  it('names the weekday in the chosen language but writes the date the same way', () => {
+    expect(formatDayLabel('2026-12-05', 'pl-PL')).toBe('sob. 05.12.26');
+    expect(formatDayLabel('2026-12-05', 'en-GB')).toBe('Sat 05.12.26');
   });
 });
 
@@ -58,46 +78,38 @@ describe('formatTime', () => {
 });
 
 describe('formatDateTime', () => {
-  it('includes the day and the time', () => {
-    const label = formatDateTime('2026-12-05T03:30:00Z');
-
-    expect(label).toContain('5');
-    expect(label).toContain('03:30');
-    expect(label.toLowerCase()).toContain('sob');
+  it('writes the date and the time', () => {
+    expect(formatDateTime('2026-12-05T03:30:00Z', 'UTC')).toBe('05.12.26, 03:30');
   });
 
   it('moves to the next day when the zone is ahead of UTC', () => {
-    const label = formatDateTime('2026-12-05T23:30:00Z', 'Europe/Warsaw');
+    expect(formatDateTime('2026-12-05T23:30:00Z', 'Europe/Warsaw')).toBe('06.12.26, 00:30');
+  });
 
-    expect(label).toContain('6');
-    expect(label).toContain('00:30');
+  it('is the same in every language', () => {
+    expect(formatDateTime('2026-07-01T09:30:00Z', 'Europe/London')).toBe('01.07.26, 10:30');
   });
 });
 
 describe('formatWindowRange', () => {
   it('writes the day once when the window stays within one day', () => {
-    const range = formatWindowRange('2026-12-05T03:30:00Z', '2026-12-05T06:30:00Z');
-
-    expect(range).toContain('03:30');
-    expect(range).toContain('06:30');
-    expect(range.match(/sob/gi)).toHaveLength(1);
+    expect(formatWindowRange('2026-12-05T03:30:00Z', '2026-12-05T06:30:00Z', 'UTC')).toBe(
+      '05.12.26, 03:30 – 06:30',
+    );
   });
 
   it('writes both days when the window crosses midnight', () => {
-    const range = formatWindowRange('2026-12-05T23:00:00Z', '2026-12-06T01:00:00Z');
-
-    expect(range).toMatch(/sob/i);
-    expect(range).toMatch(/niedz/i);
-    expect(range).toContain('23:00');
-    expect(range).toContain('01:00');
+    expect(formatWindowRange('2026-12-05T23:00:00Z', '2026-12-06T01:00:00Z', 'UTC')).toBe(
+      '05.12.26, 23:00 – 06.12.26, 01:00',
+    );
   });
 
   it('depends on the zone: a window inside one UTC day can cross midnight in London summer', () => {
     const start = '2026-07-01T22:30:00Z';
     const end = '2026-07-01T23:30:00Z';
 
-    expect(formatWindowRange(start, end, 'UTC').match(/śr|czw/gi)).toHaveLength(1);
-    expect(formatWindowRange(start, end, 'Europe/London').match(/śr|czw/gi)).toHaveLength(2);
+    expect(formatWindowRange(start, end, 'UTC')).toBe('01.07.26, 22:30 – 23:30');
+    expect(formatWindowRange(start, end, 'Europe/London')).toBe('01.07.26, 23:30 – 02.07.26, 00:30');
   });
 });
 
@@ -140,9 +152,9 @@ describe('times across clock changes and unusual zones', () => {
   it('changes the day of a date and time together with the clock', () => {
     const instant = '2026-12-05T23:30:00Z';
 
-    expect(formatDateTime(instant, 'UTC')).toMatch(/sob/i);
-    expect(formatDateTime(instant, 'Europe/Warsaw')).toMatch(/niedz/i);
-    expect(formatDateTime(instant, 'America/New_York')).toMatch(/sob/i);
+    expect(formatDateTime(instant, 'UTC')).toBe('05.12.26, 23:30');
+    expect(formatDateTime(instant, 'Europe/Warsaw')).toBe('06.12.26, 00:30');
+    expect(formatDateTime(instant, 'America/New_York')).toBe('05.12.26, 18:30');
   });
 
   it('writes a range over the clock change with the clock on each side', () => {
@@ -151,31 +163,5 @@ describe('times across clock changes and unusual zones', () => {
 
     expect(range).toContain('00:30');
     expect(range).toContain('04:00');
-  });
-});
-
-describe('names of days and months follow the locale', () => {
-  it('writes a day label in Polish by default and in English on request', () => {
-    expect(formatDayLabel('2026-12-05')).toMatch(/sob/i);
-    expect(formatDayLabel('2026-12-05', 'en-GB')).toMatch(/Sat/);
-    expect(formatDayLabel('2026-12-05', 'en-GB')).toMatch(/Dec/);
-  });
-
-  it('writes a date and time in English on request, with the same clock', () => {
-    const polish = formatDateTime('2026-07-01T09:30:00Z', 'Europe/London');
-    const english = formatDateTime('2026-07-01T09:30:00Z', 'Europe/London', 'en-GB');
-
-    expect(polish).toContain('10:30');
-    expect(english).toContain('10:30');
-    expect(english).toMatch(/Wed/);
-    expect(polish).not.toBe(english);
-  });
-
-  it('passes the locale through a window range', () => {
-    const range = formatWindowRange('2026-07-01T09:00:00Z', '2026-07-01T12:00:00Z', 'UTC', 'en-GB');
-
-    expect(range).toMatch(/Wed/);
-    expect(range).toContain('09:00');
-    expect(range).toContain('12:00');
   });
 });

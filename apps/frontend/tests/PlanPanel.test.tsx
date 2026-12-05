@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChargingPlanResult, PlanVariant } from '../src/api/types';
@@ -130,7 +130,8 @@ describe('PlanPanel', () => {
     await screen.findByText('Ciągłe ładowanie');
 
     // London in December is UTC.
-    await userEvent.type(screen.getByLabelText('Gotowe do'), '2026-12-06T07:30');
+    await userEvent.type(screen.getByLabelText('Gotowe do'), '061226');
+    fireEvent.change(screen.getByLabelText('Godzina'), { target: { value: '07:30' } });
 
     await waitFor(() =>
       expect(planUrls(fetchMock).some((url) => url.includes('readyBy=2026-12-06T07%3A30%3A00.000Z'))).toBe(true),
@@ -144,7 +145,9 @@ describe('PlanPanel', () => {
     const before = planUrls(fetchMock).length;
 
     // The clocks in London skip 01:00-02:00 on 2027-03-28.
-    await userEvent.type(screen.getByLabelText('Gotowe do'), '2027-03-28T01:30');
+    // The time comes first: with the date alone (and midnight) the search would be legitimate.
+    fireEvent.change(screen.getByLabelText('Godzina'), { target: { value: '01:30' } });
+    await userEvent.type(screen.getByLabelText('Gotowe do'), '280327');
 
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(planUrls(fetchMock)).toHaveLength(before);

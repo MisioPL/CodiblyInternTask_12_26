@@ -662,7 +662,7 @@ button:disabled {
 .gantt__controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
 }
 
@@ -771,4 +771,50 @@ button:disabled {
 .gantt__swatch--mine {
   background: var(--accent);
   opacity: 1;
+}
+
+.date-field {
+  display: grid;
+  gap: 4px;
+}
+
+.date-field__row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  position: relative;
+}
+
+.date-field__row > input[type='text'] {
+  min-width: 0;
+  flex: 1;
+}
+
+.date-field__pick {
+  padding: 0 10px;
+}
+
+/* The browser's calendar needs a real element to open from, but it must not be seen. */
+.date-field__native {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.date-field__problem {
+  color: var(--warning);
+}
+
+.plan__ready-by {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.plan__ready-by .date-field {
+  flex: 1;
 }
