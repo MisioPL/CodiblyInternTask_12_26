@@ -21,6 +21,32 @@ export function toSourcePoints(intervals: Interval[], fuel: Fuel): SourcePoint[]
   return insertGaps(points, (t) => ({ t, perc: null, shareOfClean: null }));
 }
 
+// One row of the chart for the chosen sources: the share of each of them in the mix, the sum of
+// those shares and the sum of their shares of the clean energy. A source with no data in a slot
+// adds nothing; a slot with data for none of them is empty.
+export type StatsRow = { t: number; total: number | null; clean: number | null } & Partial<
+  Record<Fuel, number | null>
+>;
+
+export function toStatsRows(intervals: Interval[], fuels: Fuel[]): StatsRow[] {
+  const rows = intervals.map((interval): StatsRow => {
+    const row: StatsRow = { t: new Date(interval.from).getTime(), total: null, clean: null };
+    for (const fuel of fuels) {
+      const entry = interval.fuels.find((item) => item.fuel === fuel);
+      row[fuel] = entry?.perc ?? null;
+      if (entry?.perc != null) row.total = (row.total ?? 0) + entry.perc;
+      if (entry?.shareOfClean != null) row.clean = (row.clean ?? 0) + entry.shareOfClean;
+    }
+    return row;
+  });
+  return insertGaps(rows, (t) => ({ t, total: null, clean: null }));
+}
+
+// The sum of the chosen sources, in the form the summary is calculated from.
+export function toCombinedPoints(rows: StatsRow[]): SourcePoint[] {
+  return rows.map((row) => ({ t: row.t, perc: row.total, shareOfClean: row.clean }));
+}
+
 export interface DayStart {
   date: string;
   t: number;
@@ -48,7 +74,7 @@ export function axisTicks(starts: DayStart[], endMs: number): number[] {
   return ticks;
 }
 
-export function domainEnd(points: SourcePoint[]): number {
+export function domainEnd(points: { t: number }[]): number {
   return (points.at(-1)?.t ?? 0) + SLOT_MS;
 }
 

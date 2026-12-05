@@ -159,6 +159,12 @@ export const en: Messages = {
 
   'stats.title': 'Energy source statistics',
   'stats.source': 'Energy source',
+  'stats.chartLabelMany': 'Share of {fuel} in the following hours',
+  'stats.seriesTotal': 'Total: {fuel}',
+  'stats.summaryOfMany': 'The summary is for the sum of the selected sources.',
+  'sources.selectAll': 'Select all',
+  'sources.clear': 'Clear (keeps one)',
+  'window.sourcesHint': 'I look for the window in which the combined share of the selected sources is the highest.',
   'stats.noData': 'No data to show.',
   'stats.average': 'Average',
   'stats.max': 'Maximum',

@@ -4,25 +4,25 @@ import type { Fuel } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
-import { dayStarts, summarize, toSourcePoints } from '../../lib/stats';
+import { dayStarts, summarize, toCombinedPoints, toStatsRows } from '../../lib/stats';
 import { SourceSelector } from './SourceSelector';
 import { SourceStatsChart } from './SourceStatsChart';
 import { SourceSummary } from './SourceSummary';
 
-const DEFAULT_FUEL: Fuel = 'wind';
+const DEFAULT_FUELS: Fuel[] = ['wind'];
 
 export function SourceStatsSection() {
   const { t } = useI18n();
-  const [fuel, setFuel] = useState<Fuel>(DEFAULT_FUEL);
+  const [fuels, setFuels] = useState<Fuel[]>(DEFAULT_FUELS);
   const { data, error, isPending, isError, isFetching, refetch } = useEnergyIntervals();
 
-  const points = data ? toSourcePoints(data.intervals, fuel) : [];
-  const summary = summarize(points);
+  const rows = data ? toStatsRows(data.intervals, fuels) : [];
+  const summary = summarize(toCombinedPoints(rows));
 
   return (
     <section aria-labelledby="source-stats-title">
       <h2 id="source-stats-title">{t('stats.title')}</h2>
-      <SourceSelector value={fuel} onChange={setFuel} />
+      <SourceSelector value={fuels} onChange={setFuels} />
 
       {isPending && <Skeleton label={t('common.loadingData')} height={340} />}
       {isError && (
@@ -35,8 +35,9 @@ export function SourceStatsSection() {
       )}
       {data && summary && (
         <>
+          {fuels.length > 1 && <p className="hint">{t('stats.summaryOfMany')}</p>}
           <SourceSummary summary={summary} />
-          <SourceStatsChart fuel={fuel} points={points} days={dayStarts(data.intervals)} />
+          <SourceStatsChart fuels={fuels} rows={rows} days={dayStarts(data.intervals)} />
         </>
       )}
       {data && !summary && <p role="status">{t('stats.noData')}</p>}

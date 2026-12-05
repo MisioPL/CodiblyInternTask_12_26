@@ -15,31 +15,41 @@ import { formatDateTime, formatDayLabel, formatPercent, formatTime } from '../..
 import { useI18n } from '../../i18n/I18nContext';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { SOURCES } from '../../lib/sources';
-import { axisTicks, domainEnd, type DayStart, type SourcePoint } from '../../lib/stats';
+import { axisTicks, domainEnd, type DayStart, type StatsRow } from '../../lib/stats';
 import { TOOLTIP_STYLES } from '../../lib/chartTooltip';
 
 interface SourceStatsChartProps {
-  fuel: Fuel;
-  points: SourcePoint[];
+  fuels: Fuel[];
+  rows: StatsRow[];
   days: DayStart[];
 }
 
-export function SourceStatsChart({ fuel, points, days }: SourceStatsChartProps) {
+export function SourceStatsChart({ fuels, rows, days }: SourceStatsChartProps) {
   const { timeZone } = useTimeZone();
   const { t, locale } = useI18n();
-  const meta = SOURCES[fuel];
-  const fuelName = t(`fuel.${fuel}`);
-  const start = points[0]?.t ?? 0;
-  const end = domainEnd(points);
-  const values = points.flatMap((point) => (point.perc === null ? [] : [point.perc]));
-  const cleanValues = points.flatMap((point) => (point.shareOfClean === null ? [] : [point.shareOfClean]));
-  const showClean = meta.clean && cleanValues.length > 0;
-  const domain = percentDomain([...values, ...cleanValues], true);
+  const single = fuels.length === 1 ? fuels[0]! : null;
+  const names = fuels.map((fuel) => t(`fuel.${fuel}`)).join(', ');
+  const meta = single ? SOURCES[single] : null;
+  const start = rows[0]?.t ?? 0;
+  const end = domainEnd(rows);
+  const numbers = (key: 'total' | 'clean' | Fuel) =>
+    rows.flatMap((row) => (row[key] == null ? [] : [row[key] as number]));
+  const cleanValues = numbers('clean');
+  // Shares of the clean energy are shown for one clean source; for several they would only crowd the chart.
+  const showClean = meta?.clean === true && cleanValues.length > 0;
+  const domain = percentDomain(
+    [...numbers('total'), ...(single ? cleanValues : []), ...fuels.flatMap((fuel) => numbers(fuel))],
+    true,
+  );
 
   return (
-    <div className="chart" role="img" aria-label={t('stats.chartLabel', { fuel: fuelName })}>
+    <div
+      className="chart"
+      role="img"
+      aria-label={t(single ? 'stats.chartLabel' : 'stats.chartLabelMany', { fuel: names })}
+    >
       <ResponsiveContainer width="100%" height={300}>
-        <LineChart data={points} margin={{ left: 0, right: 16, top: 16 }}>
+        <LineChart data={rows} margin={{ left: 0, right: 16, top: 16 }}>
           <CartesianGrid strokeOpacity={0.3} />
           <XAxis
             dataKey="t"
@@ -65,21 +75,36 @@ export function SourceStatsChart({ fuel, points, days }: SourceStatsChartProps) 
               label={{ value: formatDayLabel(day.date, locale), position: 'insideTopRight', fontSize: 12 }}
             />
           ))}
-          <Line
-            type="monotone"
-            dataKey="perc"
-            name={t('stats.seriesMix', { fuel: fuelName })}
-            stroke={meta.color}
-            strokeWidth={2}
-            dot={false}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-          {showClean && (
+          {fuels.map((fuel) => (
+            <Line
+              key={fuel}
+              type="monotone"
+              dataKey={fuel}
+              name={t('stats.seriesMix', { fuel: t(`fuel.${fuel}`) })}
+              stroke={SOURCES[fuel].color}
+              strokeWidth={2}
+              dot={false}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          ))}
+          {!single && (
             <Line
               type="monotone"
-              dataKey="shareOfClean"
-              name={t('stats.seriesClean', { fuel: fuelName })}
+              dataKey="total"
+              name={t('stats.seriesTotal', { fuel: names })}
+              stroke="currentColor"
+              strokeWidth={3}
+              dot={false}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          )}
+          {showClean && single && meta && (
+            <Line
+              type="monotone"
+              dataKey="clean"
+              name={t('stats.seriesClean', { fuel: names })}
               stroke={meta.color}
               strokeWidth={2}
               strokeDasharray="6 4"

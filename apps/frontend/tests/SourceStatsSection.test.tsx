@@ -23,8 +23,9 @@ describe('SourceStatsSection', () => {
 
     renderWithProviders(<SourceStatsSection />);
 
-    expect(screen.getAllByRole('radio')).toHaveLength(9);
-    expect(screen.getByRole('radio', { name: 'Wiatr' })).toBeChecked();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(9);
+    expect(screen.getByRole('checkbox', { name: 'Wiatr' })).toBeChecked();
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
   });
 
   it('shows the summary and chart for the selected source', async () => {
@@ -40,18 +41,47 @@ describe('SourceStatsSection', () => {
     ).toBeInTheDocument();
   });
 
-  it('recalculates the summary after choosing another source', async () => {
+  it('recalculates the summary after swapping the source', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
     const user = userEvent.setup();
 
     renderWithProviders(<SourceStatsSection />);
     await screen.findByText('20.0%');
-    await user.click(screen.getByRole('radio', { name: 'Gaz' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Gaz' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Wiatr' }));
 
-    expect(screen.getByRole('radio', { name: 'Gaz' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Gaz' })).toBeChecked();
     expect(screen.getByRole('img', { name: /Gaz/ })).toBeInTheDocument();
     const average = screen.getByText('Średnia').closest('div')!;
     expect(within(average).getByText('76.7%')).toBeInTheDocument();
+  });
+
+  it('adds up several sources and says so', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+    const user = userEvent.setup();
+
+    renderWithProviders(<SourceStatsSection />);
+    await screen.findByText('20.0%');
+    await user.click(screen.getByRole('checkbox', { name: 'Gaz' }));
+
+    // Wind plus gas is everything but solar: 100, 100 and 90 per cent.
+    const average = screen.getByText('Średnia').closest('div')!;
+    expect(within(average).getByText('96.7%')).toBeInTheDocument();
+    expect(screen.getByText(/sumy zaznaczonych/)).toBeInTheDocument();
+  });
+
+  it('clears down to one source and selects all again', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+    const user = userEvent.setup();
+
+    renderWithProviders(<SourceStatsSection />);
+    await screen.findByText('20.0%');
+    await user.click(screen.getByRole('button', { name: 'Zaznacz wszystkie' }));
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(9);
+
+    await user.click(screen.getByRole('button', { name: /Wyczyść/ }));
+
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
   });
 
   it('requests the data only once when switching sources', async () => {
@@ -61,7 +91,7 @@ describe('SourceStatsSection', () => {
 
     renderWithProviders(<SourceStatsSection />);
     await screen.findByText('20.0%');
-    await user.click(screen.getByRole('radio', { name: 'Słońce' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Słońce' }));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

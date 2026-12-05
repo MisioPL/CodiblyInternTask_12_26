@@ -67,6 +67,24 @@ describe('ChargingWindowForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({ hours: 2, sources: ['wind', 'solar'] });
   });
 
+  it('says what the best window maximises', () => {
+    setup();
+
+    expect(screen.getByText(/udział/i, { selector: '.hint' })).toBeInTheDocument();
+  });
+
+  it('selects all sources again, and clears down to one', async () => {
+    const { onSubmit, submit } = setup();
+
+    await userEvent.click(screen.getByRole('button', { name: /Wyczyść/ }));
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Zaznacz wszystkie' }));
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(5);
+    await userEvent.click(submit);
+
+    expect(onSubmit.mock.calls[0]![0].sources).toHaveLength(5);
+  });
+
   it('keeps the sources in a stable order regardless of the click order', async () => {
     const { onSubmit, submit } = setup();
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { axisTicks, dayStarts, summarize, toSourcePoints, type SourcePoint } from '../src/lib/stats';
+import {
+  axisTicks,
+  dayStarts,
+  summarize,
+  toCombinedPoints,
+  toSourcePoints,
+  toStatsRows,
+  type SourcePoint,
+} from '../src/lib/stats';
 import { makeInterval, makeIntervals } from './fixtures';
 
 const HALF_HOUR = 30 * 60_000;
@@ -121,5 +129,50 @@ describe('summarize', () => {
   it('returns null when there are no values', () => {
     expect(summarize([])).toBeNull();
     expect(summarize([point(0, null)])).toBeNull();
+  });
+});
+
+describe('toStatsRows and toCombinedPoints', () => {
+  it('keeps the share of every chosen source and their sum', () => {
+    const rows = toStatsRows(makeIntervals().intervals, ['wind', 'gas']);
+
+    expect(rows.map((row) => [row.wind, row.gas, row.total])).toEqual([
+      [10, 90, 100],
+      [30, 70, 100],
+      [20, 70, 90],
+    ]);
+  });
+
+  it('adds up the share of clean energy of the clean sources only', () => {
+    const rows = toStatsRows(makeIntervals().intervals, ['wind', 'solar', 'gas']);
+
+    expect(rows[2]!.clean).toBeCloseTo(100, 5);
+    expect(toStatsRows(makeIntervals().intervals, ['gas'])[0]!.clean).toBeNull();
+  });
+
+  it('counts a source that is missing as nothing, and no source as no data', () => {
+    const rows = toStatsRows(makeIntervals().intervals, ['wind', 'coal']);
+
+    expect(rows[0]).toMatchObject({ wind: 10, coal: null, total: 10 });
+    expect(toStatsRows(makeIntervals().intervals, ['coal'])[0]!.total).toBeNull();
+  });
+
+  it('inserts an empty row where slots are missing', () => {
+    const rows = toStatsRows(
+      [
+        makeInterval('2026-12-05T00:00:00.000Z', '2026-12-05'),
+        makeInterval('2026-12-05T02:00:00.000Z', '2026-12-05'),
+      ],
+      ['wind'],
+    );
+
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toMatchObject({ total: null, clean: null });
+  });
+
+  it('turns rows into the points the summary is made from', () => {
+    const rows = toStatsRows(makeIntervals().intervals, ['wind', 'gas']);
+
+    expect(toCombinedPoints(rows).map((point) => point.perc)).toEqual([100, 100, 90]);
   });
 });

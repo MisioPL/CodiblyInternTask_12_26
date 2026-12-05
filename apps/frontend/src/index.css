@@ -903,3 +903,10 @@ button:disabled {
 .plan__ready-by .date-field {
   flex: 1;
 }
+
+.chips__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

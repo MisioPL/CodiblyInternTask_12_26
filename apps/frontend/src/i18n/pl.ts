@@ -160,6 +160,12 @@ export const pl = {
 
   'stats.title': 'Statystyki źródła energii',
   'stats.source': 'Źródło energii',
+  'stats.chartLabelMany': 'Udział źródeł {fuel} w kolejnych godzinach',
+  'stats.seriesTotal': 'Razem: {fuel}',
+  'stats.summaryOfMany': 'Podsumowanie dotyczy sumy zaznaczonych źródeł.',
+  'sources.selectAll': 'Zaznacz wszystkie',
+  'sources.clear': 'Wyczyść (zostaje jedno)',
+  'window.sourcesHint': 'Szukam okna, w którym łączny udział zaznaczonych źródeł jest jak największy.',
   'stats.noData': 'Brak danych do wyświetlenia.',
   'stats.average': 'Średnia',
   'stats.max': 'Maksimum',
