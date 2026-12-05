@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEntry, Charger, Reservation, Suggestion } from '../src/api/types';
 import { ReservationsSection } from '../src/features/reservations/ReservationsSection';
-import { jsonResponse } from './fixtures';
+import { jsonResponse, makeInterval } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
 const CHARGERS: Charger[] = [
@@ -32,6 +32,8 @@ interface Backend {
   busy: CalendarEntry[];
   createResponse: () => Response;
   deleteResponse: () => Response;
+  // The last moment the forecast covers; null means no forecast data, 'fail' a failing request.
+  forecastEnd: string | null | 'fail';
 }
 
 function stubBackend(overrides: Partial<Backend> = {}) {
@@ -40,10 +42,18 @@ function stubBackend(overrides: Partial<Backend> = {}) {
     busy: [],
     createResponse: () => jsonResponse(reservation({ start: DEFAULT_START, end: '2026-07-02T11:00:00.000Z' }), 201),
     deleteResponse: () => new Response(null, { status: 204 }),
+    forecastEnd: null,
     ...overrides,
   };
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
+    if (url.endsWith('/api/energy/intervals')) {
+      if (backend.forecastEnd === 'fail') return jsonResponse({ code: 'UPSTREAM_ERROR', message: 'x' }, 502);
+      const intervals = backend.forecastEnd
+        ? [makeInterval(new Date(Date.parse(backend.forecastEnd) - 30 * 60_000).toISOString(), '2026-07-02')]
+        : [];
+      return jsonResponse({ dates: [], intervals });
+    }
     if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
     if (url.includes('/api/reservations/calendar')) return jsonResponse({ reservations: backend.busy });
     if (method === 'POST') return backend.createResponse();
@@ -181,6 +191,92 @@ describe('ReservationsSection: form', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('zmiana czasu');
     expect(submit()).toBeDisabled();
+  });
+});
+
+describe('ReservationsSection: beyond the forecast', () => {
+  // The default slot ends at 11:00 UTC on 2026-07-02.
+  const warning = () => screen.queryByText(/nie mamy prognozy miksu energetycznego/);
+  const confirmBox = () => screen.getByRole('checkbox', { name: /Rozumiem i chcę zarezerwować mimo to/ });
+
+  it('shows no warning when the slot is inside the forecast', async () => {
+    stubBackend({ forecastEnd: '2026-07-03T00:00:00.000Z' });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    expect(warning()).not.toBeInTheDocument();
+    expect(submit()).toBeEnabled();
+  });
+
+  it('shows no warning when the slot ends exactly at the end of the forecast', async () => {
+    stubBackend({ forecastEnd: '2026-07-02T11:00:00.000Z' });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    expect(warning()).not.toBeInTheDocument();
+    expect(submit()).toBeEnabled();
+  });
+
+  it('warns and blocks booking until the user confirms', async () => {
+    const { fetchMock } = stubBackend({ forecastEnd: '2026-07-02T10:00:00.000Z' });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    expect(await screen.findByText(/nie mamy prognozy miksu energetycznego/)).toBeVisible();
+    expect(confirmBox()).not.toBeChecked();
+    expect(submit()).toBeDisabled();
+
+    await userEvent.click(confirmBox());
+    expect(submit()).toBeEnabled();
+    await userEvent.click(submit());
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST')).toHaveLength(1));
+  });
+
+  it('withdraws the confirmation when the slot changes', async () => {
+    stubBackend({ forecastEnd: '2026-07-02T10:00:00.000Z' });
+    renderWithProviders(<ReservationsSection />);
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Rozumiem/ }));
+    expect(submit()).toBeEnabled();
+
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '12');
+
+    expect(confirmBox()).not.toBeChecked();
+    expect(submit()).toBeDisabled();
+  });
+
+  it('warns when only part of the slot is beyond the forecast', async () => {
+    stubBackend({ forecastEnd: '2026-07-02T10:00:00.000Z' });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    // The slot starts at 09:00 UTC, inside the forecast, but ends at 11:00 UTC.
+    expect(await screen.findByText(/nie mamy prognozy miksu energetycznego/)).toBeVisible();
+  });
+
+  it('does not block booking when there is no forecast data', async () => {
+    stubBackend({ forecastEnd: null });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    expect(warning()).not.toBeInTheDocument();
+    expect(submit()).toBeEnabled();
+  });
+
+  it('does not block booking when the forecast cannot be loaded', async () => {
+    stubBackend({ forecastEnd: 'fail' });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    expect(warning()).not.toBeInTheDocument();
+    expect(submit()).toBeEnabled();
   });
 });
 

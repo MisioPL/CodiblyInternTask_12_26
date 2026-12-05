@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Suggestion } from '../src/api/types';
 import {
+  exceedsForecast,
   prefillFromWindow,
   readSuggestions,
   resolveSlot,
@@ -98,5 +99,20 @@ describe('prefillFromWindow', () => {
   it('reads the date and hour in the given zone', () => {
     const prefill = prefillFromWindow({ start: '2026-07-01T09:00:00.000Z' }, 4, LONDON, 1);
     expect(prefill).toMatchObject({ date: '2026-07-01', hour: 10, hours: 4, rounded: false });
+  });
+});
+
+describe('exceedsForecast', () => {
+  const end = new Date('2026-12-05T12:00:00.000Z');
+
+  it('is true only when the slot ends after the forecast does', () => {
+    expect(exceedsForecast(new Date('2026-12-05T12:00:00.001Z'), end)).toBe(true);
+    expect(exceedsForecast(new Date('2026-12-05T12:00:00.000Z'), end)).toBe(false);
+    expect(exceedsForecast(new Date('2026-12-05T11:00:00.000Z'), end)).toBe(false);
+  });
+
+  it('flags nothing without a forecast to compare with', () => {
+    expect(exceedsForecast(new Date('2099-01-01T00:00:00.000Z'), null)).toBe(false);
+    expect(exceedsForecast(new Date('2099-01-01T00:00:00.000Z'), undefined)).toBe(false);
   });
 });
