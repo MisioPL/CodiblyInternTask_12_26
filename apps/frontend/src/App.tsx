@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ChargingWindowResult } from './api/types';
+import type { BookingRequest } from './api/types';
 import { ChargingWindowSection } from './features/charging-window/ChargingWindowSection';
 import { EnergyMixSection } from './features/energy-mix/EnergyMixSection';
 import { ReservationsSection } from './features/reservations/ReservationsSection';
@@ -10,16 +10,16 @@ import { DEFAULT_TIME_ZONE } from './lib/timeZone';
 export function App() {
   const [prefill, setPrefill] = useState<Prefill | null>(null);
 
-  const bookWindow = (result: ChargingWindowResult) =>
+  const book = ({ start, hours, chargerId }: BookingRequest) =>
     setPrefill((current) =>
-      prefillFromWindow(result, result.hours, DEFAULT_TIME_ZONE, (current?.id ?? 0) + 1),
+      prefillFromWindow({ start }, hours, DEFAULT_TIME_ZONE, (current?.id ?? 0) + 1, chargerId),
     );
 
   return (
     <main className="page">
       <h1>EV Charging Planner</h1>
       <EnergyMixSection />
-      <ChargingWindowSection onBook={bookWindow} />
+      <ChargingWindowSection onBook={book} />
       <ReservationsSection prefill={prefill} />
       <SourceStatsSection />
     </main>

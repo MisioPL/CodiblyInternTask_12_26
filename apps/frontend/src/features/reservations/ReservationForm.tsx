@@ -38,7 +38,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const timeZone = DEFAULT_TIME_ZONE;
   const now = new Date();
 
-  const [chargerId, setChargerId] = useState('');
+  const [chargerId, setChargerId] = useState(prefill?.chargerId ?? '');
   const [date, setDate] = useState(
     () => prefill?.date ?? dateInZone(new Date(now.getTime() + DAY_MS), timeZone),
   );

@@ -441,3 +441,31 @@ button:disabled {
   color: var(--text);
   cursor: pointer;
 }
+
+.availability {
+  display: grid;
+  gap: 8px;
+}
+
+.availability h3 {
+  margin: 8px 0 0;
+}
+
+.availability p {
+  margin: 0;
+}
+
+.availability__option {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.book-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

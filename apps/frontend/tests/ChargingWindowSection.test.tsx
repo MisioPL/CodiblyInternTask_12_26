@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChargingWindowSection } from '../src/features/charging-window/ChargingWindowSection';
-import { jsonResponse, makeWindowResult } from './fixtures';
+import { jsonResponse, makeWindowResult, withAvailability } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
 afterEach(() => {
@@ -14,7 +14,7 @@ const submitButton = () => screen.getByRole('button', { name: 'Znajdź najlepsze
 describe('ChargingWindowSection', () => {
   it('does not call the API until the form is submitted', () => {
     const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withAvailability(fetchMock));
 
     renderWithProviders(<ChargingWindowSection />);
 
@@ -24,7 +24,7 @@ describe('ChargingWindowSection', () => {
 
   it('requests the window for the chosen hours', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withAvailability(fetchMock));
     renderWithProviders(<ChargingWindowSection />);
 
     fireEvent.change(screen.getByLabelText(/Czas ładowania/), { target: { value: '4' } });
@@ -39,7 +39,7 @@ describe('ChargingWindowSection', () => {
 
   it('sends the selected sources', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withAvailability(fetchMock));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Woda' }));
@@ -64,19 +64,19 @@ describe('ChargingWindowSection', () => {
   });
 
   it('shows the start, end and clean share of the best window', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeWindowResult())));
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
 
     expect(await screen.findByText('66.0%')).toBeInTheDocument();
-    expect(screen.getByText(/03:30 – 06:30/)).toBeInTheDocument();
+    expect(screen.getByText(/03:30 – 06:30/, { selector: '.window-result__range' })).toBeInTheDocument();
     expect(screen.getByText('Najlepsze okno ładowania (3 h)')).toBeInTheDocument();
     expect(screen.getByText('średni udział czystej energii')).toBeInTheDocument();
   });
 
   it('compares with starting now and with the worst window', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeWindowResult())));
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
@@ -92,7 +92,7 @@ describe('ChargingWindowSection', () => {
   it('says so when there is no forecast data for starting now', async () => {
     const result = makeWindowResult();
     result.comparison.fromNow = null;
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(result)));
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(result))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
@@ -105,7 +105,7 @@ describe('ChargingWindowSection', () => {
     const result = makeWindowResult({
       searchRange: { until: '2026-12-05T03:00:00.000Z', complete: false },
     });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(result)));
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(result))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
@@ -116,7 +116,7 @@ describe('ChargingWindowSection', () => {
   });
 
   it('shows no data-range warning when the forecast is complete', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeWindowResult())));
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
@@ -128,7 +128,7 @@ describe('ChargingWindowSection', () => {
   it('does not claim the window is worse when it is just as good', async () => {
     const result = makeWindowResult();
     result.comparison.worst = { ...result.comparison.worst, cleanShare: 66 };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(result)));
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(result))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
@@ -138,7 +138,7 @@ describe('ChargingWindowSection', () => {
   });
 
   it('draws the context chart next to the result', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeWindowResult())));
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
@@ -199,7 +199,7 @@ describe('ChargingWindowSection', () => {
       .fn()
       .mockResolvedValueOnce(jsonResponse({ code: 'INTERNAL_ERROR', message: 'x' }, 500))
       .mockResolvedValueOnce(jsonResponse(makeWindowResult()));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withAvailability(fetchMock));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
@@ -215,7 +215,7 @@ describe('ChargingWindowSection', () => {
       .fn()
       .mockResolvedValueOnce(jsonResponse(makeWindowResult()))
       .mockResolvedValueOnce(jsonResponse(makeWindowResult({ hours: 5, cleanShare: 58 })));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withAvailability(fetchMock));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());

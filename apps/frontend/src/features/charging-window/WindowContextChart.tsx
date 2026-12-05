@@ -16,9 +16,11 @@ interface WindowContextChartProps {
   context: ContextSlot[];
   start: string;
   end: string;
+  // A second window drawn as a dashed outline, e.g. the ideal one when it is not free.
+  outline?: { start: string; end: string };
 }
 
-export function WindowContextChart({ context, start, end }: WindowContextChartProps) {
+export function WindowContextChart({ context, start, end, outline }: WindowContextChartProps) {
   const points = toContextPoints(context);
   const startMs = new Date(start).getTime();
   const endMs = new Date(end).getTime();
@@ -43,6 +45,15 @@ export function WindowContextChart({ context, start, end }: WindowContextChartPr
             formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Czysta energia']}
           />
           <ReferenceArea x1={startMs} x2={endMs} fill="#2f9e44" fillOpacity={0.25} />
+          {outline && (
+            <ReferenceArea
+              x1={new Date(outline.start).getTime()}
+              x2={new Date(outline.end).getTime()}
+              fill="none"
+              stroke="#2f9e44"
+              strokeDasharray="6 4"
+            />
+          )}
           <Area
             type="stepAfter"
             dataKey="cleanShare"

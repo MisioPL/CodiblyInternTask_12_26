@@ -53,6 +53,7 @@ export interface Prefill {
   // Start as minutes since midnight on the wall clock of the zone.
   minutes: number;
   hours: number;
+  chargerId?: string;
 }
 
 // The best window starts on a slot boundary (full or half hour), which is exactly what a
@@ -62,12 +63,14 @@ export function prefillFromWindow(
   hours: number,
   timeZone: string,
   id: number,
+  chargerId?: string,
 ): Prefill {
   return {
     id,
     date: dateInZone(window.start, timeZone),
     minutes: minuteOfDayInZone(window.start, timeZone),
     hours,
+    ...(chargerId && { chargerId }),
   };
 }
 

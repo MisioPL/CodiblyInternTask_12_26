@@ -1,4 +1,4 @@
-import type { ChargingWindowResult, WindowDto } from '../../api/types';
+import type { BookingRequest, ChargingWindowResult, WindowDto } from '../../api/types';
 import { formatDateTime, formatPercent, formatWindowRange } from '../../lib/format';
 
 function difference(best: number, other: number): string {
@@ -20,7 +20,7 @@ function Comparison({ label, window, best }: { label: string; window: WindowDto;
 
 interface WindowResultProps {
   result: ChargingWindowResult;
-  onBook?: (result: ChargingWindowResult) => void;
+  onBook?: (booking: BookingRequest) => void;
 }
 
 export function WindowResult({ result, onBook }: WindowResultProps) {
@@ -34,7 +34,7 @@ export function WindowResult({ result, onBook }: WindowResultProps) {
       <p className="day-card__label">średni udział czystej energii</p>
 
       {onBook && (
-        <button type="button" onClick={() => onBook(result)}>
+        <button type="button" onClick={() => onBook({ start: result.start, hours: result.hours })}>
           Zarezerwuj to okno
         </button>
       )}

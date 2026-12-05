@@ -1,4 +1,5 @@
 import type {
+  AvailableWindowResult,
   ChargingWindowResult,
   DayMix,
   EnergyIntervals,
@@ -92,5 +93,41 @@ export function makeIntervals(): EnergyIntervals {
       makeInterval('2026-12-04T23:30:00.000Z', '2026-12-04', { wind: 30, solar: 0 }),
       makeInterval('2026-12-05T00:00:00.000Z', '2026-12-05', { wind: 20, solar: 10 }),
     ],
+  };
+}
+
+// The ideal window is free on both chargers unless a test says otherwise.
+export function makeAvailability(overrides: Partial<AvailableWindowResult> = {}): AvailableWindowResult {
+  const window = { start: '2026-12-05T03:30:00.000Z', end: '2026-12-05T06:30:00.000Z', cleanShare: 66 };
+  return {
+    hours: 3,
+    sources: ['wind', 'solar', 'hydro', 'nuclear', 'biomass'],
+    searchRange: { until: '2026-12-06T00:00:00.000Z', complete: true },
+    ideal: { ...window, available: true, chargerIds: ['c1', 'c2'] },
+    bestAvailable: { ...window, chargerIds: ['c1', 'c2'] },
+    idealShorter: null,
+    ...overrides,
+  };
+}
+
+// Wraps a fetch mock for the charging-window endpoint: the availability and charger requests
+// that the section makes next to it are answered here, so the mock only sees the window calls.
+export function withAvailability(
+  windowFetch: (url: string, init?: RequestInit) => Promise<Response>,
+  availability: AvailableWindowResult = makeAvailability(),
+) {
+  return (url: string, init?: RequestInit): Promise<Response> => {
+    if (url.includes('/api/charging-window/available')) return Promise.resolve(jsonResponse(availability));
+    if (url.endsWith('/api/chargers')) {
+      return Promise.resolve(
+        jsonResponse({
+          chargers: [
+            { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+            { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+          ],
+        }),
+      );
+    }
+    return windowFetch(url, init);
   };
 }

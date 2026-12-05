@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { WindowResult } from '../src/features/charging-window/WindowResult';
-import { jsonResponse, makeWindowResult } from './fixtures';
+import { jsonResponse, makeAvailability, makeWindowResult } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
 const CHARGERS = [{ id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' }];
@@ -12,6 +12,7 @@ function stubBackend(window = makeWindowResult()) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
+      if (url.includes('/api/charging-window/available')) return jsonResponse(makeAvailability());
       if (url.includes('/api/charging-window')) return jsonResponse(window);
       if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
       if (url.includes('/api/reservations')) return jsonResponse({ reservations: [] });
@@ -47,7 +48,7 @@ describe('WindowResult', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Zarezerwuj to okno' }));
 
-    expect(onBook).toHaveBeenCalledExactlyOnceWith(result);
+    expect(onBook).toHaveBeenCalledExactlyOnceWith({ start: result.start, hours: result.hours });
   });
 });
 

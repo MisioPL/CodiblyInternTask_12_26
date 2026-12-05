@@ -1,8 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { AVAILABLE_WINDOW_KEY } from './chargingWindow';
 import { apiDelete, apiGet, apiPost } from './client';
 import type { CalendarEntry, Charger, NewReservation, Reservation } from './types';
 
 const MINE_KEY = ['reservations', 'mine'] as const;
+
+// A reservation changes the lists, the calendar and which chargers a window can use.
+function invalidateAfterChange(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['reservations'] }),
+    queryClient.invalidateQueries({ queryKey: AVAILABLE_WINDOW_KEY }),
+  ]);
+}
 
 export function useChargers() {
   return useQuery({
@@ -48,7 +57,7 @@ export function useCreateReservation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (reservation: NewReservation) => apiPost<Reservation>('/api/reservations', reservation),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['reservations'] }),
+    onSettled: () => invalidateAfterChange(queryClient),
   });
 }
 
@@ -68,6 +77,6 @@ export function useCancelReservation() {
     onError: (_error, _id, context) => {
       if (context?.previous) queryClient.setQueryData(MINE_KEY, context.previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['reservations'] }),
+    onSettled: () => invalidateAfterChange(queryClient),
   });
 }

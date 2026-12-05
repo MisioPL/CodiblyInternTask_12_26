@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CLEAN_SOURCES } from '../lib/sources';
 import { apiGet } from './client';
-import type { ChargingWindowResult, WindowParams } from './types';
+import type { AvailableWindowResult, ChargingWindowResult, WindowParams } from './types';
 
 const FIVE_MINUTES_MS = 5 * 60_000;
 
@@ -11,6 +11,25 @@ export function buildWindowPath({ hours, sources }: WindowParams): string {
     query.set('sources', sources.join(','));
   }
   return `/api/charging-window?${query.toString()}`;
+}
+
+export function buildAvailablePath(params: WindowParams): string {
+  return buildWindowPath(params).replace('/api/charging-window?', '/api/charging-window/available?');
+}
+
+export const AVAILABLE_WINDOW_KEY = ['charging-window', 'available'] as const;
+
+// Depends on reservations, which anybody can change, so it goes stale quickly.
+export function useAvailableWindow(params: WindowParams | null) {
+  return useQuery({
+    queryKey: [...AVAILABLE_WINDOW_KEY, params],
+    queryFn: ({ signal }) => {
+      if (!params) throw new Error('Charging window params are required');
+      return apiGet<AvailableWindowResult>(buildAvailablePath(params), signal);
+    },
+    enabled: params !== null,
+    staleTime: 15_000,
+  });
 }
 
 export function useChargingWindow(params: WindowParams | null) {
