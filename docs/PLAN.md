@@ -3,6 +3,8 @@
 Ten plik to specyfikacja projektu dla Claude Code. Treść zadania leży obok, w `docs/` (PDF).
 Pracuj krok po kroku według sekcji **Kolejność prac i commitów**. Każdy krok to jeden commit.
 
+> **To jest plan początkowy, spisany przed pracą.** W trakcie prac część decyzji się zmieniła (m.in. rezerwacje z kontem zamiast samego anonimowego `userId`, rozpoczynanie rezerwacji co 30 minut i limit 31 dni do przodu). **Aktualny stan opisuje `README.md`**, a gdy oba dokumenty się różnią, obowiązuje README.
+
 ---
 
 ## 1. Cel

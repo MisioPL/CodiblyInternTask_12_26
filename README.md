@@ -76,7 +76,7 @@ apps/backend    Node 22, TypeScript, Express 5, Zod, Prisma (adapter pg), Neon
   src/shared                cache z single-flight, czas, błędy
   prisma/                   schema i migracje (część constraintów w SQL)
 apps/frontend   React 19, Vite, TanStack Query, Recharts, FullCalendar
-docs/PLAN.md    specyfikacja i kolejność prac
+docs/PLAN.md    początkowa specyfikacja i kolejność prac (aktualny opis jest w tym README)
 ```
 
 Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszukiwania okien to czyste funkcje, bez dostępu do bazy i zegara, więc da się je sprawdzić testami własności.
