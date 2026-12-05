@@ -31,22 +31,22 @@ afterAll(async () => {
 
 describe('PrismaReservationsRepository', () => {
   it('creates a reservation and returns it with the charger details', async () => {
-    const created = await book(USER_A, 'KRK-01', at(10), at(12));
+    const created = await book(USER_A, 'LON-01', at(10), at(12));
 
     expect(created).toMatchObject({
       userId: USER_A,
       planId: null,
       startsAt: at(10),
       endsAt: at(12),
-      charger: { code: 'KRK-01', name: 'Ładowarka 1', location: 'Kraków, Galeria Krakowska' },
+      charger: { code: 'LON-01', name: 'Charger 1', location: "London, King's Cross" },
     });
     expect(created.createdAt).toBeInstanceOf(Date);
   });
 
   it('finds only the user’s reservations, earliest first', async () => {
-    await book(USER_A, 'KRK-01', at(14), at(15));
-    await book(USER_B, 'KRK-02', at(9), at(10));
-    await book(USER_A, 'WAW-01', at(8), at(10));
+    await book(USER_A, 'LON-01', at(14), at(15));
+    await book(USER_B, 'LON-02', at(9), at(10));
+    await book(USER_A, 'MAN-01', at(8), at(10));
 
     const mine = await repository.findByUser(USER_A);
 
@@ -60,7 +60,7 @@ describe('PrismaReservationsRepository', () => {
 
   describe('findOverlapping', () => {
     beforeEach(async () => {
-      await book(USER_A, 'KRK-01', at(10), at(12));
+      await book(USER_A, 'LON-01', at(10), at(12));
     });
 
     it.each([
@@ -82,7 +82,7 @@ describe('PrismaReservationsRepository', () => {
     });
 
     it('returns everyone’s reservations, earliest first', async () => {
-      await book(USER_B, 'KRK-02', at(8), at(11));
+      await book(USER_B, 'LON-02', at(8), at(11));
 
       const found = await repository.findOverlapping(at(0), at(23));
 
@@ -92,14 +92,14 @@ describe('PrismaReservationsRepository', () => {
 
   describe('deleteOwned', () => {
     it('deletes the user’s reservation and says so', async () => {
-      const created = await book(USER_A, 'KRK-01', at(10), at(12));
+      const created = await book(USER_A, 'LON-01', at(10), at(12));
 
       expect(await repository.deleteOwned(created.id, USER_A)).toBe(true);
       expect(await prisma.reservation.count()).toBe(0);
     });
 
     it('does not delete somebody else’s reservation', async () => {
-      const created = await book(USER_A, 'KRK-01', at(10), at(12));
+      const created = await book(USER_A, 'LON-01', at(10), at(12));
 
       expect(await repository.deleteOwned(created.id, USER_B)).toBe(false);
       expect(await prisma.reservation.count()).toBe(1);
@@ -110,8 +110,8 @@ describe('PrismaReservationsRepository', () => {
     });
 
     it('deletes only the chosen reservation', async () => {
-      const first = await book(USER_A, 'KRK-01', at(10), at(12));
-      await book(USER_A, 'KRK-01', at(14), at(16));
+      const first = await book(USER_A, 'LON-01', at(10), at(12));
+      await book(USER_A, 'LON-01', at(14), at(16));
 
       await repository.deleteOwned(first.id, USER_A);
 

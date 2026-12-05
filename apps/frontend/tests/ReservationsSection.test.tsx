@@ -562,3 +562,17 @@ describe('reservations of a plan', () => {
     expect(await screen.findAllByRole('button', { name: /Anuluj cały plan/ })).toHaveLength(2);
   });
 });
+
+describe('chargers grouped by city', () => {
+  it('shows the chargers of each city together under the name of the city', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    const london = await screen.findByRole('group', { name: 'Londyn' });
+    const leeds = screen.getByRole('group', { name: 'Leeds' });
+
+    expect(within(london).getByRole('radio', { name: /EV-01/ })).toBeVisible();
+    expect(within(london).queryByRole('radio', { name: /EV-02/ })).not.toBeInTheDocument();
+    expect(within(leeds).getByRole('radio', { name: /EV-02/ })).toBeVisible();
+  });
+});

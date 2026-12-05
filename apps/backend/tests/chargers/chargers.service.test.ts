@@ -5,14 +5,14 @@ import type { ChargerDto } from '../../src/modules/chargers/chargers.types.js';
 const charger = (code: string): ChargerDto => ({
   id: `id-${code}`,
   code,
-  name: 'Ładowarka',
-  city: 'Kraków',
-  location: 'Kraków',
+  name: 'Charger',
+  city: 'London',
+  location: 'London',
 });
 
 describe('ChargersService', () => {
   it('returns what the repository finds, in the same order', async () => {
-    const chargers = [charger('KRK-01'), charger('WAW-01')];
+    const chargers = [charger('LON-01'), charger('MAN-01')];
     const findAll = vi.fn().mockResolvedValue(chargers);
 
     const result = await new ChargersService({ findAll }).list();

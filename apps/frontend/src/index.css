@@ -300,6 +300,16 @@ button:disabled {
   gap: 8px;
 }
 
+.chargers + .chargers {
+  margin-top: 12px;
+}
+
+.chargers__city {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
 .charger {
   display: flex;
   align-items: center;

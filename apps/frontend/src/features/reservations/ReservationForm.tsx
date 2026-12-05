@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { useCalendar, useChargers, useCreateReservation } from '../../api/reservations';
-import type { Suggestion } from '../../api/types';
+import type { Charger, Suggestion } from '../../api/types';
 import { useForecastEnd } from '../../api/energy';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
@@ -36,6 +36,13 @@ const PROBLEM_KEYS = {
 
 const formatTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+// Chargers of one city together, in the order the server sends them.
+function groupByCity(chargers: Charger[]): Map<string, Charger[]> {
+  const groups = new Map<string, Charger[]>();
+  for (const charger of chargers) groups.set(charger.city, [...(groups.get(charger.city) ?? []), charger]);
+  return groups;
+}
 
 export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }) {
   const { timeZone } = useTimeZone();
@@ -156,27 +163,30 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
 
       <fieldset className="field">
         <legend>{t('reservation.charger')}</legend>
-        <div className="chargers">
-          {chargers.data?.map((charger) => {
-            const taken = busy.has(charger.id);
-            return (
-              <label key={charger.id} className={taken ? 'charger charger--busy' : 'charger'}>
-                <input
-                  type="radio"
-                  name="charger"
-                  value={charger.id}
-                  checked={chargerId === charger.id}
-                  disabled={taken}
-                  onChange={() => setChargerId(charger.id)}
-                />
-                <span>
-                  <strong>{charger.code}</strong> {charger.name}, {charger.location}
-                  {taken && t('reservation.busySuffix')}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        {[...groupByCity(chargers.data ?? [])].map(([city, inCity]) => (
+          <div key={city} className="chargers" role="group" aria-label={city}>
+            <h4 className="chargers__city">{city}</h4>
+            {inCity.map((charger) => {
+              const taken = busy.has(charger.id);
+              return (
+                <label key={charger.id} className={taken ? 'charger charger--busy' : 'charger'}>
+                  <input
+                    type="radio"
+                    name="charger"
+                    value={charger.id}
+                    checked={chargerId === charger.id}
+                    disabled={taken}
+                    onChange={() => setChargerId(charger.id)}
+                  />
+                  <span>
+                    <strong>{charger.code}</strong> {charger.name}, {charger.location}
+                    {taken && t('reservation.busySuffix')}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        ))}
         {selectedIsBusy && (
           <p role="alert" className="warning">
             {t('reservation.selectedBusy')}

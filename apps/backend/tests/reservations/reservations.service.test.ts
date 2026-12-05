@@ -30,7 +30,7 @@ describe('ReservationsService.create', () => {
 
     expect(created).toMatchObject({
       chargerId: CHARGER_1,
-      charger: { code: 'KRK-01' },
+      charger: { code: 'LON-01' },
       start: '2026-12-10T10:00:00.000Z',
       end: '2026-12-10T13:00:00.000Z',
       hours: 3,

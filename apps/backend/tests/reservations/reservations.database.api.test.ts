@@ -27,8 +27,9 @@ beforeAll(async () => {
     reservations: new PrismaReservationsRepository(prisma),
   });
   const chargers = (await request(app).get('/api/chargers')).body.chargers;
-  chargerId = chargers[0].id;
-  otherChargerId = chargers[1].id;
+  const idOf = (code: string) => chargers.find((charger: { code: string }) => charger.code === code).id;
+  chargerId = idOf('LON-01');
+  otherChargerId = idOf('LON-02');
 });
 
 beforeEach(async () => {
@@ -50,7 +51,7 @@ describe('reservations on a real database', () => {
 
     expect(created.status).toBe(201);
     expect(mine.body.reservations).toHaveLength(1);
-    expect(mine.body.reservations[0].charger.code).toBe('KRK-01');
+    expect(mine.body.reservations[0].charger.code).toBe('LON-01');
     expect(calendar.body.reservations).toEqual([
       {
         chargerId,
@@ -148,12 +149,13 @@ describe('reservations on a real database', () => {
     }[];
     expect(suggestions[0]).toMatchObject({
       kind: 'NEAREST_FREE_SLOT',
-      charger: { code: 'KRK-01' },
+      charger: { code: 'LON-01' },
       start: '2026-12-10T08:00:00.000Z',
     });
     const others = suggestions.filter((item) => item.kind === 'OTHER_CHARGER');
-    // KRK-02 is busy at 11:00, so only the two Warsaw chargers are free for 10-12.
-    expect(others.map((item) => item.charger.code)).toEqual(['WAW-01', 'WAW-02']);
+    // LON-02 is busy at 11:00, so the two other London chargers come first, then the first
+    // charger of another city.
+    expect(others.map((item) => item.charger.code)).toEqual(['LON-03', 'LON-04', 'EDI-01']);
   });
 
   it('lets the user book a suggested slot', async () => {

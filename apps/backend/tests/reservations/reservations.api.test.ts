@@ -42,7 +42,7 @@ describe('POST /api/reservations', () => {
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       chargerId: CHARGER_1,
-      charger: { code: 'KRK-01', name: 'Ładowarka 1', location: 'Kraków' },
+      charger: { code: 'LON-01', name: 'Charger 1', location: 'London' },
       start: '2026-12-10T10:00:00.000Z',
       end: '2026-12-10T12:00:00.000Z',
       hours: 2,

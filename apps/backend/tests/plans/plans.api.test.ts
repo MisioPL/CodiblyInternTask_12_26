@@ -38,12 +38,12 @@ const charger = (id: string, code: string, city: string): ChargerDto => ({
   city,
 });
 const SAME_CITY: ChargersRepository = { findAll: async () => [
-  charger(CHARGER_1, 'KRK-01', 'Kraków'),
-  charger(CHARGER_2, 'KRK-02', 'Kraków'),
+  charger(CHARGER_1, 'LON-01', 'London'),
+  charger(CHARGER_2, 'LON-02', 'London'),
 ] };
 const TWO_CITIES: ChargersRepository = { findAll: async () => [
-  charger(CHARGER_1, 'KRK-01', 'Kraków'),
-  charger(CHARGER_2, 'WAW-01', 'Warszawa'),
+  charger(CHARGER_1, 'LON-01', 'London'),
+  charger(CHARGER_2, 'MAN-01', 'Manchester'),
 ] };
 
 function setup(options: { fetch?: FetchGeneration; chargers?: ChargersRepository; now?: () => Date } = {}) {
@@ -88,7 +88,7 @@ describe('GET /api/charging-plan', () => {
     expect(continuous.cleanShare).toBe(50);
     expect(continuous.parts).toHaveLength(1);
     expect(continuous.parts[0]).toMatchObject({ hours: 4, chargerId: CHARGER_1, cleanShare: 50 });
-    expect(withBreaks).toMatchObject({ cleanShare: 80, city: 'Kraków' });
+    expect(withBreaks).toMatchObject({ cleanShare: 80, city: 'London' });
     expect(withBreaks.parts).toEqual([
       { start: FIRST_PEAK[0], end: FIRST_PEAK[1], hours: 2, chargerId: CHARGER_1, cleanShare: 80 },
       { start: SECOND_PEAK[0], end: SECOND_PEAK[1], hours: 2, chargerId: CHARGER_1, cleanShare: 80 },
@@ -159,7 +159,7 @@ describe('GET /api/charging-plan', () => {
     it('names the city of the plan', async () => {
       const res = await setup({ chargers: TWO_CITIES }).plan('hours=2');
 
-      expect(res.body.variants[0].city).toBe('Kraków');
+      expect(res.body.variants[0].city).toBe('London');
     });
 
     it('does not offer a charger that is taken', async () => {
@@ -176,7 +176,7 @@ describe('GET /api/charging-plan', () => {
     });
 
     it('treats a reservation on the half hour as taking both hours it touches', async () => {
-      const { plan, reserve } = setup({ chargers: { findAll: async () => [charger(CHARGER_1, 'KRK-01', 'Kraków')] } });
+      const { plan, reserve } = setup({ chargers: { findAll: async () => [charger(CHARGER_1, 'LON-01', 'London')] } });
       // 02:30-03:30 touches the hours 02:00 and 03:00, which spoils the first peak.
       await reserve(CHARGER_1, '2026-12-05T02:30:00Z', '2026-12-05T03:30:00Z');
 

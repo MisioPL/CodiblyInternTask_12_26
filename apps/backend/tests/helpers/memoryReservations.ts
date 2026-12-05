@@ -14,14 +14,14 @@ export const CHARGER_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export const UNKNOWN_CHARGER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 const CHARGERS: Record<string, ChargerSummary> = {
-  [CHARGER_1]: { code: 'KRK-01', name: 'Ładowarka 1', location: 'Kraków' },
-  [CHARGER_2]: { code: 'KRK-02', name: 'Ładowarka 2', location: 'Kraków' },
+  [CHARGER_1]: { code: 'LON-01', name: 'Charger 1', location: 'London' },
+  [CHARGER_2]: { code: 'LON-02', name: 'Charger 2', location: 'London' },
 };
 
 // The chargers the in-memory reservations know about, as the chargers repository returns them.
 export const MEMORY_CHARGERS: ChargersRepository = {
   findAll: async () =>
-    Object.entries(CHARGERS).map(([id, summary]) => ({ id, city: 'Kraków', ...summary })),
+    Object.entries(CHARGERS).map(([id, summary]) => ({ id, city: 'London', ...summary })),
 };
 
 // Error shaped like the one Prisma raises for a failed Postgres constraint.

@@ -87,7 +87,7 @@ to czyste funkcje w plikach `*.helpers.ts`, testowane bez bazy i HTTP.
 ```
 chargers
   id          uuid PK
-  code        text UNIQUE        -- np. "KRK-01"
+  code        text UNIQUE        -- np. "LON-01"
   name        text
   location    text
   city        text               -- zmiana ładowarki w planie tylko w obrębie jednego miasta
@@ -112,7 +112,7 @@ Ograniczenia (część trzeba dopisać ręcznie w SQL migracji, bo Prisma ich ni
 - „Nie w przeszłości” sprawdza serwis (CHECK z `now()` nie jest możliwy).
 - Anulowanie = usunięcie wiersza (prościej, constraint działa bez warunku).
 
-Seed: co najmniej 3 ładowarki z kodem, nazwą i lokalizacją (np. 4 ładowarki w 2 lokalizacjach).
+Seed: co najmniej 3 ładowarki z kodem, nazwą i lokalizacją. Zrobiono 12: po 4 w Londynie, Manchesterze i Edynburgu (LON-01…04, MAN-01…04, EDI-01…04), bo dane o energii dotyczą Wielkiej Brytanii. Migracja `uk_chargers` zmienia nazwy dawnych ładowarek KRK/WAW w miejscu, więc ich rezerwacje zostają. Podpowiedzi przy kolizji najpierw wskazują ładowarki z tego samego miasta.
 
 ---
 

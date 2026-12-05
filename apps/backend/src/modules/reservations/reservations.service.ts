@@ -182,8 +182,11 @@ export class ReservationsService {
       }
 
       const busyChargers = new Set(busyNow.map((record) => record.chargerId));
+      // Chargers in the same city come first: those are the ones the driver can actually reach.
+      const city = allChargers.find((charger) => charger.id === chargerId)?.city;
       allChargers
         .filter((charger) => charger.id !== chargerId && !busyChargers.has(charger.id))
+        .sort((a, b) => Number(b.city === city) - Number(a.city === city))
         .slice(0, MAX_OTHER_CHARGER_SUGGESTIONS)
         .forEach((charger) =>
           suggestions.push({

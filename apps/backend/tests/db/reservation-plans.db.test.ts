@@ -47,7 +47,7 @@ afterAll(async () => {
 
 describe('plans on a real database', () => {
   it('stores every part with the same plan id', async () => {
-    const res = await bookPlan(USER_A, [part('KRK-01', 10), part('KRK-02', 14)]);
+    const res = await bookPlan(USER_A, [part('LON-01', 10), part('LON-02', 14)]);
 
     expect(res.status).toBe(201);
     const stored = await rows();
@@ -58,7 +58,7 @@ describe('plans on a real database', () => {
   });
 
   it('shows the plan in the list of the user and in the calendar', async () => {
-    await bookPlan(USER_A, [part('KRK-01', 10), part('KRK-02', 14)]);
+    await bookPlan(USER_A, [part('LON-01', 10), part('LON-02', 14)]);
 
     const list = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
     const calendar = await request(app)
@@ -66,7 +66,7 @@ describe('plans on a real database', () => {
       .set('X-User-Id', USER_A);
 
     expect(list.body.reservations).toHaveLength(2);
-    expect(list.body.reservations[0].charger.code).toBe('KRK-01');
+    expect(list.body.reservations[0].charger.code).toBe('LON-01');
     expect(calendar.body.reservations.map((entry: { mine: boolean }) => entry.mine)).toEqual([true, true]);
   });
 
@@ -74,9 +74,9 @@ describe('plans on a real database', () => {
     await request(app)
       .post('/api/reservations')
       .set('X-User-Id', USER_B)
-      .send({ chargerId: ids['KRK-02'], start: at(13), hours: 2 });
+      .send({ chargerId: ids['LON-02'], start: at(13), hours: 2 });
 
-    const res = await bookPlan(USER_A, [part('KRK-01', 10), part('KRK-02', 14)]);
+    const res = await bookPlan(USER_A, [part('LON-01', 10), part('LON-02', 14)]);
 
     expect(res.status).toBe(409);
     expect(res.body.details.parts).toEqual([1]);
@@ -87,9 +87,9 @@ describe('plans on a real database', () => {
     await request(app)
       .post('/api/reservations')
       .set('X-User-Id', USER_B)
-      .send({ chargerId: ids['KRK-01'], start: at(9), hours: 2 });
+      .send({ chargerId: ids['LON-01'], start: at(9), hours: 2 });
 
-    const res = await bookPlan(USER_A, [part('KRK-01', 10), part('KRK-02', 14)]);
+    const res = await bookPlan(USER_A, [part('LON-01', 10), part('LON-02', 14)]);
 
     expect(res.status).toBe(409);
     expect(res.body.details.parts).toEqual([0]);
@@ -100,15 +100,15 @@ describe('plans on a real database', () => {
     await request(app)
       .post('/api/reservations')
       .set('X-User-Id', USER_B)
-      .send({ chargerId: ids['KRK-01'], start: at(8), hours: 2 });
+      .send({ chargerId: ids['LON-01'], start: at(8), hours: 2 });
 
-    const res = await bookPlan(USER_A, [part('KRK-01', 10), part('KRK-01', 14)]);
+    const res = await bookPlan(USER_A, [part('LON-01', 10), part('LON-01', 14)]);
 
     expect(res.status).toBe(201);
   });
 
   it('refuses chargers of different cities without touching the database', async () => {
-    const res = await bookPlan(USER_A, [part('KRK-01', 10), part('WAW-01', 14)]);
+    const res = await bookPlan(USER_A, [part('LON-01', 10), part('MAN-01', 14)]);
 
     expect(res.status).toBe(422);
     expect(res.body.code).toBe('INVALID_PLAN');
@@ -116,7 +116,7 @@ describe('plans on a real database', () => {
   });
 
   it('only one of two identical plans sent at the same time gets through', async () => {
-    const parts = [part('KRK-01', 10), part('KRK-02', 14)];
+    const parts = [part('LON-01', 10), part('LON-02', 14)];
 
     const results = await Promise.all([bookPlan(USER_A, parts), bookPlan(USER_B, parts)]);
 
@@ -125,7 +125,7 @@ describe('plans on a real database', () => {
   });
 
   it('answers every one of ten simultaneous identical plans with 201 or 409, and keeps one', async () => {
-    const parts = [part('KRK-01', 10), part('KRK-02', 14)];
+    const parts = [part('LON-01', 10), part('LON-02', 14)];
 
     const results = await Promise.all(
       Array.from({ length: 10 }, () => bookPlan(randomUUID(), parts)),
@@ -138,9 +138,9 @@ describe('plans on a real database', () => {
   });
 
   it('never leaves half a plan when two plans fight over the chargers in opposite order', async () => {
-    // A takes KRK-01 first and KRK-02 second, B the other way round: the classic deadlock.
-    const a = [part('KRK-01', 10), part('KRK-02', 14)];
-    const b = [part('KRK-02', 10), part('KRK-01', 14)];
+    // A takes LON-01 first and LON-02 second, B the other way round: the classic deadlock.
+    const a = [part('LON-01', 10), part('LON-02', 14)];
+    const b = [part('LON-02', 10), part('LON-01', 14)];
 
     for (let round = 0; round < 15; round++) {
       await resetReservations(prisma);
@@ -154,15 +154,15 @@ describe('plans on a real database', () => {
 
   it('never leaves half a plan when two plans that do collide are sent in opposite order', async () => {
     // The parts are saved in time order, so two plans can never wait for each other in a circle.
-    const a = [part('KRK-01', 10), part('KRK-02', 14)];
-    const c = [part('KRK-02', 9, 2), part('KRK-01', 11, 2)];
+    const a = [part('LON-01', 10), part('LON-02', 14)];
+    const c = [part('LON-02', 9, 2), part('LON-01', 11, 2)];
 
     for (let round = 0; round < 15; round++) {
       await resetReservations(prisma);
       const results = await Promise.all([bookPlan(USER_A, a), bookPlan(USER_B, c)]);
 
       const statuses = results.map((res) => res.status).sort();
-      // A and C collide on KRK-01 (10-12 and 11-13): one gets through, the other is refused.
+      // A and C collide on LON-01 (10-12 and 11-13): one gets through, the other is refused.
       expect(statuses, `round ${round}`).toEqual([201, 409]);
       const stored = await rows();
       expect(stored, `round ${round}`).toHaveLength(2);
@@ -180,38 +180,38 @@ describe('repository on a real database', () => {
   });
 
   it('rolls back the parts already saved when a later one breaks a CHECK constraint', async () => {
-    const tooLong = row('KRK-02', 14, 21);
+    const tooLong = row('LON-02', 14, 21);
 
-    await expect(repository.createPlan(randomUUID(), [row('KRK-01', 10, 12), tooLong])).rejects.toBeTruthy();
+    await expect(repository.createPlan(randomUUID(), [row('LON-01', 10, 12), tooLong])).rejects.toBeTruthy();
 
     expect(await rows()).toHaveLength(0);
   });
 
   it('rolls back when a later part starts at a quarter past', async () => {
     const quarter = {
-      chargerId: ids['KRK-02']!,
+      chargerId: ids['LON-02']!,
       userId: USER_A,
       startsAt: new Date('2026-12-10T14:15:00Z'),
       endsAt: new Date('2026-12-10T16:15:00Z'),
     };
 
-    await expect(repository.createPlan(randomUUID(), [row('KRK-01', 10, 12), quarter])).rejects.toBeTruthy();
+    await expect(repository.createPlan(randomUUID(), [row('LON-01', 10, 12), quarter])).rejects.toBeTruthy();
 
     expect(await rows()).toHaveLength(0);
   });
 
   it('rolls back when two parts of the plan itself collide', async () => {
     await expect(
-      repository.createPlan(randomUUID(), [row('KRK-01', 10, 12), row('KRK-01', 11, 13)]),
+      repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-01', 11, 13)]),
     ).rejects.toBeTruthy();
 
     expect(await rows()).toHaveLength(0);
   });
 
   it('rolls back when a charger does not exist', async () => {
-    const unknown = { ...row('KRK-02', 14, 16), chargerId: randomUUID() };
+    const unknown = { ...row('LON-02', 14, 16), chargerId: randomUUID() };
 
-    await expect(repository.createPlan(randomUUID(), [row('KRK-01', 10, 12), unknown])).rejects.toBeTruthy();
+    await expect(repository.createPlan(randomUUID(), [row('LON-01', 10, 12), unknown])).rejects.toBeTruthy();
 
     expect(await rows()).toHaveLength(0);
   });
@@ -219,17 +219,17 @@ describe('repository on a real database', () => {
   it('returns the saved parts with their chargers', async () => {
     const planId = randomUUID();
 
-    const saved = await repository.createPlan(planId, [row('KRK-01', 10, 12), row('KRK-02', 14, 16)]);
+    const saved = await repository.createPlan(planId, [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
 
     expect(saved.map((record) => [record.planId, record.charger.code])).toEqual([
-      [planId, 'KRK-01'],
-      [planId, 'KRK-02'],
+      [planId, 'LON-01'],
+      [planId, 'LON-02'],
     ]);
   });
 
   describe('deleteOwned', () => {
     it('removes every part of the plan of the owner', async () => {
-      const saved = await repository.createPlan(randomUUID(), [row('KRK-01', 10, 12), row('KRK-02', 14, 16)]);
+      const saved = await repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
 
       expect(await repository.deleteOwned(saved[1]!.id, USER_A)).toBe(true);
 
@@ -237,7 +237,7 @@ describe('repository on a real database', () => {
     });
 
     it('removes nothing for somebody else', async () => {
-      const saved = await repository.createPlan(randomUUID(), [row('KRK-01', 10, 12), row('KRK-02', 14, 16)]);
+      const saved = await repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
 
       expect(await repository.deleteOwned(saved[0]!.id, USER_B)).toBe(false);
 
@@ -246,9 +246,9 @@ describe('repository on a real database', () => {
 
     it('does not touch a part with the same plan id that belongs to another user', async () => {
       const planId = randomUUID();
-      const saved = await repository.createPlan(planId, [row('KRK-01', 10, 12), row('KRK-02', 14, 16)]);
+      const saved = await repository.createPlan(planId, [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
       await prisma.reservation.create({
-        data: { ...row('KRK-01', 18, 20, USER_B), planId },
+        data: { ...row('LON-01', 18, 20, USER_B), planId },
       });
 
       await repository.deleteOwned(saved[0]!.id, USER_A);
@@ -259,8 +259,8 @@ describe('repository on a real database', () => {
     });
 
     it('removes only one reservation that is not part of a plan', async () => {
-      const single = await repository.create(row('KRK-01', 10, 12));
-      await repository.create(row('KRK-02', 14, 16));
+      const single = await repository.create(row('LON-01', 10, 12));
+      await repository.create(row('LON-02', 14, 16));
 
       expect(await repository.deleteOwned(single.id, USER_A)).toBe(true);
 

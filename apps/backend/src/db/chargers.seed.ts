@@ -1,11 +1,22 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 
-export const CHARGERS = [
-  { code: 'KRK-01', name: 'Ładowarka 1', city: 'Kraków', location: 'Kraków, Galeria Krakowska' },
-  { code: 'KRK-02', name: 'Ładowarka 2', city: 'Kraków', location: 'Kraków, Galeria Krakowska' },
-  { code: 'WAW-01', name: 'Ładowarka 1', city: 'Warszawa', location: 'Warszawa, Centrum Konferencyjne' },
-  { code: 'WAW-02', name: 'Ładowarka 2', city: 'Warszawa', location: 'Warszawa, Centrum Konferencyjne' },
+const SITES = [
+  { prefix: 'LON', city: 'London', location: "London, King's Cross" },
+  { prefix: 'MAN', city: 'Manchester', location: 'Manchester, Piccadilly' },
+  { prefix: 'EDI', city: 'Edinburgh', location: 'Edinburgh, Waverley' },
 ] as const;
+
+const CHARGERS_PER_SITE = 4;
+
+// Three cities with four chargers each: LON-01 … LON-04, MAN-01 … MAN-04, EDI-01 … EDI-04.
+export const CHARGERS = SITES.flatMap(({ prefix, city, location }) =>
+  Array.from({ length: CHARGERS_PER_SITE }, (_, index) => ({
+    code: `${prefix}-${String(index + 1).padStart(2, '0')}`,
+    name: `Charger ${index + 1}`,
+    city,
+    location,
+  })),
+);
 
 // Idempotent: safe to run on every deploy, matches chargers by their unique code.
 export async function seedChargers(prisma: PrismaClient): Promise<number> {

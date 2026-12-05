@@ -22,10 +22,18 @@ describe('PrismaChargersRepository', () => {
     const chargers = await repository.findAll();
 
     expect(chargers.map((charger) => charger.code)).toEqual([
-      'KRK-01',
-      'KRK-02',
-      'WAW-01',
-      'WAW-02',
+      'EDI-01',
+      'EDI-02',
+      'EDI-03',
+      'EDI-04',
+      'LON-01',
+      'LON-02',
+      'LON-03',
+      'LON-04',
+      'MAN-01',
+      'MAN-02',
+      'MAN-03',
+      'MAN-04',
     ]);
   });
 
@@ -51,7 +59,7 @@ describe('PrismaChargersRepository', () => {
 
   it('does not allow two chargers with the same code', async () => {
     await expect(
-      prisma.charger.create({ data: { code: 'KRK-01', name: 'Duplikat', city: 'x', location: 'x' } }),
+      prisma.charger.create({ data: { code: 'LON-01', name: 'Duplikat', city: 'x', location: 'x' } }),
     ).rejects.toBeDefined();
   });
 });

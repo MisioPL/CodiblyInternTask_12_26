@@ -27,7 +27,7 @@ const charger = (id: string, code: string, city: string): ChargerDto => ({
   city,
 });
 const TWO_CITIES: ChargersRepository = {
-  findAll: async () => [charger(CHARGER_1, 'KRK-01', 'Kraków'), charger(CHARGER_2, 'WAW-01', 'Warszawa')],
+  findAll: async () => [charger(CHARGER_1, 'LON-01', 'London'), charger(CHARGER_2, 'MAN-01', 'Manchester')],
 };
 
 function setup(options: BuildAppOptions = {}) {
@@ -68,7 +68,7 @@ describe('POST /api/reservation-plans', () => {
     expect(res.body.reservations).toHaveLength(2);
     expect(res.body.reservations[0]).toMatchObject({
       chargerId: CHARGER_1,
-      charger: { code: 'KRK-01' },
+      charger: { code: 'LON-01' },
       start: '2026-12-10T10:00:00.000Z',
       end: '2026-12-10T12:00:00.000Z',
       hours: 2,

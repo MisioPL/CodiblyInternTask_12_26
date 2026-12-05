@@ -40,9 +40,9 @@ const manyChargers = (count: number): ChargersRepository => ({
     Array.from({ length: count }, (_, index) => ({
       id: index === 0 ? CHARGER_1 : `00000000-0000-4000-8000-00000000000${index}`,
       code: `C-0${index}`,
-      name: `Ładowarka ${index}`,
-      city: 'Kraków',
-      location: 'Kraków',
+      name: `Charger ${index}`,
+      city: 'London',
+      location: 'London',
     })),
 });
 
@@ -61,14 +61,14 @@ describe('suggestions on a conflict', () => {
       {
         kind: 'NEAREST_FREE_SLOT',
         chargerId: CHARGER_1,
-        charger: { code: 'KRK-01', name: 'Ładowarka 1', location: 'Kraków' },
+        charger: { code: 'LON-01', name: 'Charger 1', location: 'London' },
         start: iso(at(8)),
         end: iso(at(10)),
       },
       {
         kind: 'OTHER_CHARGER',
         chargerId: CHARGER_2,
-        charger: { code: 'KRK-02', name: 'Ładowarka 2', location: 'Kraków' },
+        charger: { code: 'LON-02', name: 'Charger 2', location: 'London' },
         start: iso(at(10)),
         end: iso(at(12)),
       },

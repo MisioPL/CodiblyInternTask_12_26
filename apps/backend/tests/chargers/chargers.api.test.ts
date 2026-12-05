@@ -6,8 +6,8 @@ import { logger } from '../../src/shared/logger.js';
 import { buildApp } from '../helpers/app.js';
 
 const CHARGERS: ChargerDto[] = [
-  { id: 'a1', code: 'KRK-01', name: 'Ładowarka 1', city: 'Kraków', location: 'Kraków, Galeria Krakowska' },
-  { id: 'a2', code: 'WAW-01', name: 'Ładowarka 1', city: 'Warszawa', location: 'Warszawa, Centrum Konferencyjne' },
+  { id: 'a1', code: 'LON-01', name: 'Charger 1', city: 'London', location: "London, King's Cross" },
+  { id: 'a2', code: 'MAN-01', name: 'Charger 1', city: 'Manchester', location: 'Manchester, Piccadilly' },
 ];
 
 const appWith = (findAll: ChargersRepository['findAll']) =>
@@ -39,8 +39,8 @@ describe('GET /api/chargers', () => {
     const res = await request(appWith(async () => reversed)).get('/api/chargers');
 
     expect(res.body.chargers.map((charger: ChargerDto) => charger.code)).toEqual([
-      'WAW-01',
-      'KRK-01',
+      'MAN-01',
+      'LON-01',
     ]);
   });
 
