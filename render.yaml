@@ -32,6 +32,17 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+    # The app is never shown inside another page, and it does not tell other sites where the user came from.
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
     envVars:
       - key: NODE_VERSION
         value: "22"
