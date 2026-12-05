@@ -35,3 +35,26 @@ export interface ChargingWindowResult extends WindowDto {
     worst: WindowDto;
   };
 }
+
+export interface AvailableWindowDto extends WindowDto {
+  // Chargers that are free for the whole window.
+  chargerIds: string[];
+}
+
+export interface IdealWindowDto extends AvailableWindowDto {
+  // True when at least one charger is free for the ideal window.
+  available: boolean;
+}
+
+export interface FreeFragmentDto extends AvailableWindowDto {
+  hours: number;
+}
+
+export interface AvailableWindowResult {
+  hours: number;
+  sources: CleanSource[];
+  searchRange: SearchRange;
+  ideal: IdealWindowDto;
+  bestAvailable: AvailableWindowDto | null;
+  idealShorter: FreeFragmentDto | null;
+}

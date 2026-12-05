@@ -8,7 +8,8 @@ import { createEnergyRouter } from './modules/energy/energy.router.js';
 import type { EnergyService } from './modules/energy/energy.service.js';
 import { createReservationsRouter } from './modules/reservations/reservations.router.js';
 import type { ReservationsService } from './modules/reservations/reservations.service.js';
-import { createWindowsRouter } from './modules/windows/windows.router.js';
+import type { AvailabilityService } from './modules/windows/windows.availability.service.js';
+import { createAvailabilityRouter, createWindowsRouter } from './modules/windows/windows.router.js';
 import type { WindowsService } from './modules/windows/windows.service.js';
 import { errorHandler, notFoundHandler, type ApiErrorBody } from './shared/errors/errorHandler.js';
 
@@ -17,6 +18,7 @@ export interface AppDependencies {
   reservationsService: ReservationsService;
   energyService: EnergyService;
   windowsService: WindowsService;
+  availabilityService: AvailabilityService;
 }
 
 export type AppConfig = Pick<
@@ -47,6 +49,7 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   );
   app.use('/api/chargers', createChargersRouter(deps.chargersService));
   app.use('/api/energy', createEnergyRouter(deps.energyService));
+  app.use('/api/charging-window/available', createAvailabilityRouter(deps.availabilityService));
   app.use('/api/charging-window', createWindowsRouter(deps.windowsService));
 
   app.use(notFoundHandler);

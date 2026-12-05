@@ -4,9 +4,12 @@ import {
   SLOTS_PER_HOUR,
   type Fuel,
 } from '../energy/energy.constants.js';
+import { ukDateOf, type UkDate } from '../../shared/time.js';
+import { countSlotsInDay } from '../energy/energy.helpers.js';
+import type { Forecast } from '../energy/energy.service.js';
 import type { Slot } from '../energy/energy.types.js';
 import { CONTEXT_HOURS } from './windows.constants.js';
-import type { ChargingWindow, ContextSlot } from './windows.types.js';
+import type { ChargingWindow, ContextSlot, SearchRange } from './windows.types.js';
 
 const MINUTE_MS = 60_000;
 export const SLOT_MS = SLOT_MINUTES * MINUTE_MS;
@@ -70,6 +73,32 @@ export function contextAround(
     }));
 }
 
+// The slots a window is searched in: tomorrow and the day after tomorrow (UK dates). Today's
+// slots are only used for the "start now" comparison and the chart context.
+export function searchSlotsOf({ dates, slots }: Pick<Forecast, 'dates' | 'slots'>): {
+  dates: UkDate[];
+  slots: Slot[];
+} {
+  const searchDates = dates.slice(1);
+  return { dates: searchDates, slots: slots.filter((slot) => searchDates.includes(ukDateOf(slot.from))) };
+}
+
+export function describeSearchRange(dates: UkDate[], slots: Slot[]): SearchRange {
+  const lastSlot = slots.at(-1);
+  const complete = dates.every(
+    (date) => slots.filter((slot) => ukDateOf(slot.from) === date).length === countSlotsInDay(date),
+  );
+  return {
+    until: new Date((lastSlot?.from.getTime() ?? 0) + SLOT_MS).toISOString(),
+    complete,
+  };
+}
+
+// Average share over `slots` slots whose scores add up to `totalInTenths`.
+export function averageShare(totalInTenths: number, slots: number): number {
+  return round(totalInTenths / (TENTHS * slots));
+}
+
 export function ceilToSlot(instant: Date): Date {
   return new Date(Math.ceil(instant.getTime() / SLOT_MS) * SLOT_MS);
 }
@@ -118,7 +147,7 @@ function toWindow(start: Date, length: number, totalInTenths: number): ChargingW
   };
 }
 
-function scoreInTenths(slot: Slot, sources: readonly Fuel[]): number {
+export function scoreInTenths(slot: Slot, sources: readonly Fuel[]): number {
   return sources.reduce((sum, fuel) => sum + Math.round(slot.fuels[fuel] * TENTHS), 0);
 }
 

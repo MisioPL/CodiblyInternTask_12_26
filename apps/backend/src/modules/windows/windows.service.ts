@@ -1,15 +1,14 @@
 import { DomainError } from '../../shared/errors/DomainError.js';
-import { ukDateOf, type UkDate } from '../../shared/time.js';
-import { CLEAN_SOURCES, SLOT_MINUTES, type CleanSource } from '../energy/energy.constants.js';
-import { countSlotsInDay } from '../energy/energy.helpers.js';
+import { CLEAN_SOURCES, type CleanSource } from '../energy/energy.constants.js';
 import type { EnergyService, Forecast } from '../energy/energy.service.js';
-import type { Slot } from '../energy/energy.types.js';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from './windows.constants.js';
 import {
   ceilToSlot,
   contextAround,
+  describeSearchRange,
   findBestWindow,
   findWorstWindow,
+  searchSlotsOf,
   windowStartingAt,
 } from './windows.helpers.js';
 import type {
@@ -94,10 +93,7 @@ function search(
   hours: number,
   sources: readonly CleanSource[],
 ): SearchOutcome | null {
-  // The search covers tomorrow and the day after tomorrow (UK dates); today's slots
-  // are only used for the "start now" comparison and the chart context.
-  const searchDates = dates.slice(1);
-  const searchSlots = slots.filter((slot) => searchDates.includes(ukDateOf(slot.from)));
+  const { dates: searchDates, slots: searchSlots } = searchSlotsOf({ dates, slots });
 
   const best = findBestWindow(searchSlots, hours, sources);
   const worst = findWorstWindow(searchSlots, hours, sources);
@@ -119,13 +115,3 @@ function toDto(window: ChargingWindow): WindowDto {
   };
 }
 
-function describeSearchRange(dates: UkDate[], slots: Slot[]): SearchRange {
-  const lastSlot = slots.at(-1);
-  const complete = dates.every(
-    (date) => slots.filter((slot) => ukDateOf(slot.from) === date).length === countSlotsInDay(date),
-  );
-  return {
-    until: new Date((lastSlot?.from.getTime() ?? 0) + SLOT_MINUTES * 60_000).toISOString(),
-    complete,
-  };
-}
