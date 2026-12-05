@@ -10,6 +10,8 @@ import { renderWithProviders } from './renderWithProviders';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  localStorage.clear();
 });
 
 // Summer, so that London (UTC+1) and UTC differ.
@@ -34,14 +36,15 @@ const range = () => screen.getByText(/lip/, { selector: '.window-result__range' 
 
 describe('TimeZoneSwitcher', () => {
   it('offers London, the browser zone and UTC, with London selected', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-05T12:00:00Z') });
     renderWithProviders(<TimeZoneSwitcher />, { timeZoneProvider: true });
 
     const options = within(selector()).getAllByRole('option').map((option) => option.textContent);
 
     expect(options).toHaveLength(3);
-    expect(options[0]).toBe('Londyn (Europe/London)');
-    expect(options[1]).toMatch(/^Twoja strefa \(.+\)$/);
-    expect(options[2]).toBe('UTC');
+    expect(options[0]).toBe('Londyn (Europe/London, UTC+0)');
+    expect(options[1]).toMatch(/^Twoja strefa \(.+, UTC[+-]\d+(:\d\d)?\)$/);
+    expect(options[2]).toBe('UTC+0');
     expect(selector()).toHaveValue('london');
   });
 
@@ -52,7 +55,23 @@ describe('TimeZoneSwitcher', () => {
 
     renderWithProviders(<TimeZoneSwitcher />, { timeZoneProvider: true });
 
-    expect(screen.getByRole('option', { name: 'Twoja strefa (Asia/Tokyo)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Twoja strefa (Asia/Tokyo, UTC+9)' })).toBeInTheDocument();
+  });
+
+  it('shows the offset London has in summer, when the clocks are an hour ahead', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-01T12:00:00Z') });
+    renderWithProviders(<TimeZoneSwitcher />, { timeZoneProvider: true });
+
+    expect(screen.getByRole('option', { name: 'Londyn (Europe/London, UTC+1)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'UTC+0' })).toBeInTheDocument();
+  });
+
+  it('writes the offset in English too', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-01T12:00:00Z') });
+    localStorage.setItem('ev-charging-language', 'en');
+    renderWithProviders(<TimeZoneSwitcher />, { timeZoneProvider: true, i18nProvider: true });
+
+    expect(screen.getByRole('option', { name: 'London (Europe/London, UTC+1)' })).toBeInTheDocument();
   });
 
   it('shows the times of the chosen zone', async () => {

@@ -7,9 +7,9 @@ export const pl = {
   'common.hours': '{n} h',
 
   'settings.timeZone': 'Strefa czasowa',
-  'settings.timeZone.london': 'Londyn (Europe/London)',
-  'settings.timeZone.browser': 'Twoja strefa ({zone})',
-  'settings.timeZone.utc': 'UTC',
+  'settings.timeZone.london': 'Londyn (Europe/London, UTC{offset})',
+  'settings.timeZone.browser': 'Twoja strefa ({zone}, UTC{offset})',
+  'settings.timeZone.utc': 'UTC{offset}',
   'settings.language': 'Język',
   'settings.theme': 'Motyw',
   'settings.theme.system': 'Systemowy',

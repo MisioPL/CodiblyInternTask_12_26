@@ -1,7 +1,9 @@
+import { formatUtcOffset } from '../../lib/timeZone';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   TIME_ZONE_MODES,
   browserTimeZone,
+  zoneForMode,
   useTimeZone,
   type TimeZoneMode,
 } from '../../lib/timeZoneContext';
@@ -10,10 +12,12 @@ export function TimeZoneSwitcher() {
   const { mode, setMode } = useTimeZone();
   const { t } = useI18n();
 
+  // The offset is the one in force now, so it follows summer time.
   const label = (value: TimeZoneMode) =>
-    value === 'browser'
-      ? t('settings.timeZone.browser', { zone: browserTimeZone() })
-      : t(`settings.timeZone.${value}`);
+    t(`settings.timeZone.${value}`, {
+      zone: browserTimeZone(),
+      offset: formatUtcOffset(zoneForMode(value)),
+    });
 
   return (
     <div className="setting">

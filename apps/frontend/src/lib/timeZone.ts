@@ -37,6 +37,15 @@ function offsetMs(instantMs: number, timeZone: string): number {
   return wallAsUtc - Math.floor(instantMs / 1000) * 1000;
 }
 
+// Offset of a zone from UTC at an instant as "+1", "+0", "-5" or "+5:30" (summer time counts).
+export function formatUtcOffset(timeZone: string, at: Date = new Date()): string {
+  const minutes = Math.round(offsetMs(at.getTime(), timeZone) / 60_000);
+  const sign = minutes < 0 ? '-' : '+';
+  const hours = Math.floor(Math.abs(minutes) / 60);
+  const rest = Math.abs(minutes) % 60;
+  return `${sign}${hours}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
+}
+
 // The instant at which the wall clock in `timeZone` shows `date` (YYYY-MM-DD) at `hour`:`minute`.
 // Returns null for an hour that does not exist, such as the one skipped when clocks go forward.
 export function zonedToUtc(

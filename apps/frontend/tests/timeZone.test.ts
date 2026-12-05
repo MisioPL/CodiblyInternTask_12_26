@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addHours, dateInZone, hourInZone, minuteOfDayInZone, zonedToUtc } from '../src/lib/timeZone';
+import {
+  addHours,
+  dateInZone,
+  formatUtcOffset,
+  hourInZone,
+  minuteOfDayInZone,
+  zonedToUtc,
+} from '../src/lib/timeZone';
 
 const LONDON = 'Europe/London';
 
@@ -95,5 +102,36 @@ describe('addHours', () => {
     const start = new Date('2026-12-05T10:00:00.000Z');
     expect(addHours(start, 3).toISOString()).toBe('2026-12-05T13:00:00.000Z');
     expect(start.toISOString()).toBe('2026-12-05T10:00:00.000Z');
+  });
+});
+
+describe('formatUtcOffset', () => {
+  const winter = new Date('2026-12-05T12:00:00Z');
+  const summer = new Date('2026-07-01T12:00:00Z');
+
+  it('is +0 for UTC and for London in winter, and +1 for London in summer', () => {
+    expect(formatUtcOffset('UTC', winter)).toBe('+0');
+    expect(formatUtcOffset('Europe/London', winter)).toBe('+0');
+    expect(formatUtcOffset('Europe/London', summer)).toBe('+1');
+  });
+
+  it('is negative west of UTC', () => {
+    expect(formatUtcOffset('America/New_York', winter)).toBe('-5');
+    expect(formatUtcOffset('America/New_York', summer)).toBe('-4');
+  });
+
+  it('shows the minutes of zones that are not on a whole hour', () => {
+    expect(formatUtcOffset('Asia/Kolkata', winter)).toBe('+5:30');
+    expect(formatUtcOffset('Asia/Kathmandu', winter)).toBe('+5:45');
+    expect(formatUtcOffset('America/St_Johns', winter)).toBe('-3:30');
+  });
+
+  it('follows the moment the clocks change', () => {
+    expect(formatUtcOffset('Europe/London', new Date('2027-03-28T00:59:00Z'))).toBe('+0');
+    expect(formatUtcOffset('Europe/London', new Date('2027-03-28T01:00:00Z'))).toBe('+1');
+  });
+
+  it('uses the current moment when none is given', () => {
+    expect(formatUtcOffset('UTC')).toBe('+0');
   });
 });

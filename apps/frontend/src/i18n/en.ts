@@ -8,9 +8,9 @@ export const en: Messages = {
   'common.hours': '{n} h',
 
   'settings.timeZone': 'Time zone',
-  'settings.timeZone.london': 'London (Europe/London)',
-  'settings.timeZone.browser': 'Your zone ({zone})',
-  'settings.timeZone.utc': 'UTC',
+  'settings.timeZone.london': 'London (Europe/London, UTC{offset})',
+  'settings.timeZone.browser': 'Your zone ({zone}, UTC{offset})',
+  'settings.timeZone.utc': 'UTC{offset}',
   'settings.language': 'Language',
   'settings.theme': 'Theme',
   'settings.theme.system': 'System',
