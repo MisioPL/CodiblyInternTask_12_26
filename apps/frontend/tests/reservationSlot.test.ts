@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Suggestion } from '../src/api/types';
-import { readSuggestions, resolveSlot, suggestionToFields } from '../src/features/reservations/slot';
+import {
+  prefillFromWindow,
+  readSuggestions,
+  resolveSlot,
+  suggestionToFields,
+} from '../src/features/reservations/slot';
 
 const LONDON = 'Europe/London';
 const NOW = new Date('2026-07-01T12:00:00.000Z');
@@ -51,5 +56,37 @@ describe('readSuggestions', () => {
     expect(readSuggestions('text')).toEqual([]);
     expect(readSuggestions({})).toEqual([]);
     expect(readSuggestions({ suggestions: 'x' })).toEqual([]);
+  });
+});
+
+describe('prefillFromWindow', () => {
+  it('uses a full-hour start as it is', () => {
+    expect(prefillFromWindow({ start: '2026-12-05T04:00:00.000Z' }, 3, LONDON, 1)).toEqual({
+      id: 1,
+      date: '2026-12-05',
+      hour: 4,
+      hours: 3,
+      rounded: false,
+    });
+  });
+
+  it('moves a half-hour start to the next full hour', () => {
+    expect(prefillFromWindow({ start: '2026-12-05T03:30:00.000Z' }, 2, LONDON, 7)).toEqual({
+      id: 7,
+      date: '2026-12-05',
+      hour: 4,
+      hours: 2,
+      rounded: true,
+    });
+  });
+
+  it('can roll over to the next day', () => {
+    const prefill = prefillFromWindow({ start: '2026-12-05T23:30:00.000Z' }, 1, LONDON, 1);
+    expect(prefill).toMatchObject({ date: '2026-12-06', hour: 0, rounded: true });
+  });
+
+  it('reads the date and hour in the given zone', () => {
+    const prefill = prefillFromWindow({ start: '2026-07-01T09:00:00.000Z' }, 4, LONDON, 1);
+    expect(prefill).toMatchObject({ date: '2026-07-01', hour: 10, hours: 4, rounded: false });
   });
 });
