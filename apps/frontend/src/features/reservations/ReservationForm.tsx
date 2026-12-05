@@ -17,7 +17,8 @@ import {
   type Prefill,
 } from './slot';
 
-const HOURS_OF_DAY = Array.from({ length: 24 }, (_, hour) => hour);
+// A reservation starts on the full or the half hour: 48 choices, as minutes since midnight.
+const START_TIMES = Array.from({ length: 48 }, (_, index) => index * 30);
 const HOUR_OPTIONS = Array.from(
   { length: MAX_CHARGING_HOURS - MIN_CHARGING_HOURS + 1 },
   (_, index) => MIN_CHARGING_HOURS + index,
@@ -30,7 +31,8 @@ const PROBLEM_MESSAGES = {
   TOO_FAR: `Rezerwacja może zaczynać się najwyżej ${MAX_RESERVATION_AHEAD_DAYS} dni od teraz.`,
 } as const;
 
-const pad = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+const formatTime = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }) {
   const timeZone = DEFAULT_TIME_ZONE;
@@ -40,13 +42,13 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const [date, setDate] = useState(
     () => prefill?.date ?? dateInZone(new Date(now.getTime() + DAY_MS), timeZone),
   );
-  const [hour, setHour] = useState(prefill?.hour ?? 10);
+  const [minutes, setMinutes] = useState(prefill?.minutes ?? 10 * 60);
   const [hours, setHours] = useState(prefill?.hours ?? 2);
 
   const chargers = useChargers();
   const create = useCreateReservation();
 
-  const resolved = resolveSlot(date, hour, hours, timeZone, now);
+  const resolved = resolveSlot(date, minutes, hours, timeZone, now);
   const slot = 'slot' in resolved ? resolved.slot : null;
   const forecastEnd = useForecastEnd().data;
   const calendar = useCalendar(slot ? { from: slot.start, to: slot.end } : null);
@@ -71,7 +73,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
     const fields = suggestionToFields(suggestion, timeZone);
     setChargerId(fields.chargerId);
     setDate(fields.date);
-    setHour(fields.hour);
+    setMinutes(fields.minutes);
     create.reset();
   };
 
@@ -111,15 +113,15 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         </div>
 
         <div className="field">
-          <label htmlFor="reservation-hour">Godzina rozpoczęcia</label>
+          <label htmlFor="reservation-time">Godzina rozpoczęcia</label>
           <select
-            id="reservation-hour"
-            value={hour}
-            onChange={(event) => setHour(Number(event.target.value))}
+            id="reservation-time"
+            value={minutes}
+            onChange={(event) => setMinutes(Number(event.target.value))}
           >
-            {HOURS_OF_DAY.map((value) => (
+            {START_TIMES.map((value) => (
               <option key={value} value={value}>
-                {pad(value)}
+                {formatTime(value)}
               </option>
             ))}
           </select>
@@ -141,12 +143,6 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         </div>
       </div>
       <p className="hint">Godziny w czasie {timeZone}.</p>
-      {prefill?.rounded && (
-        <p className="hint" role="note">
-          Najlepsze okno zaczyna się o pół godziny, a rezerwacje zaczynają się o pełnych godzinach.
-          Start przesunięto na następną pełną godzinę.
-        </p>
-      )}
 
       {'problem' in resolved && (
         <p role="alert" className="warning">

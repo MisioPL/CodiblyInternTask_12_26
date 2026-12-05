@@ -4,15 +4,16 @@ import {
   MAX_CALENDAR_DAYS,
   MAX_CHARGING_HOURS,
   MIN_CHARGING_HOURS,
+  START_STEP_MS,
 } from './reservations.constants.js';
 
 const instant = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 
 export const createReservationBodySchema = z.object({
   chargerId: z.uuid(),
-  // Whole hours are measured in absolute time, the same way the database checks them.
-  start: instant.refine((date) => date.getTime() % HOUR_MS === 0, {
-    message: 'start must be on a full hour',
+  // The half hour is measured in absolute time, the same way the database checks it.
+  start: instant.refine((date) => date.getTime() % START_STEP_MS === 0, {
+    message: 'start must be on a full or a half hour',
   }),
   hours: z.number().int().min(MIN_CHARGING_HOURS).max(MAX_CHARGING_HOURS),
 });

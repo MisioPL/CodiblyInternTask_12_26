@@ -31,6 +31,6 @@ export const isSlotTaken = (error: unknown): boolean =>
 export const isForeignKeyViolation = (error: unknown): boolean =>
   postgresCodeOf(error) === FOREIGN_KEY_VIOLATION;
 
-// A CHECK constraint failed (whole hours, 1-6 h, end after start).
+// A CHECK constraint failed (start on a half hour, whole-hour length, 1-6 h, end after start).
 export const isCheckViolation = (error: unknown): boolean =>
   postgresCodeOf(error) === CHECK_VIOLATION;

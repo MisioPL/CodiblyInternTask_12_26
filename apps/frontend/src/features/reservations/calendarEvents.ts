@@ -1,5 +1,5 @@
 import type { CalendarEntry, Charger } from '../../api/types';
-import { dateInZone, hourInZone, zonedToUtc } from '../../lib/timeZone';
+import { dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -8,15 +8,18 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 // The wall clock of `instant` in `timeZone`, written as a zone-less ISO string.
 export function toWallClock(instant: string | Date, timeZone: string): string {
-  return `${dateInZone(instant, timeZone)}T${pad(hourInZone(instant, timeZone))}:00:00`;
+  const minutes = minuteOfDayInZone(instant, timeZone);
+  return `${dateInZone(instant, timeZone)}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`;
 }
 
 // A date FullCalendar reports (its UTC fields hold the display zone's wall clock) as a real instant.
 export function fromWallClock(wall: Date, timeZone: string): Date {
   const day = wall.toISOString().slice(0, 10);
-  const instant = zonedToUtc(day, wall.getUTCHours(), timeZone);
-  // A wall hour that does not exist (clocks going forward) maps one hour later.
-  return instant ?? zonedToUtc(day, wall.getUTCHours() + 1, timeZone) ?? wall;
+  const hour = wall.getUTCHours();
+  const minute = wall.getUTCMinutes();
+  const instant = zonedToUtc(day, hour, timeZone, minute);
+  // A wall time that does not exist (clocks going forward) maps one hour later.
+  return instant ?? zonedToUtc(day, hour + 1, timeZone, minute) ?? wall;
 }
 
 export interface CalendarEvent {

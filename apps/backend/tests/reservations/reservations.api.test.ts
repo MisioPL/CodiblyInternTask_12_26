@@ -132,7 +132,7 @@ describe('POST /api/reservations', () => {
       ['negative hours', { hours: -2 }],
       ['fractional hours', { hours: 1.5 }],
       ['hours as text', { hours: '2' }],
-      ['a start at half past', { start: '2026-12-10T10:30:00Z' }],
+      ['a start at a quarter past', { start: '2026-12-10T10:15:00Z' }],
       ['a start with seconds', { start: '2026-12-10T10:00:30Z' }],
       ['a start without a zone', { start: '2026-12-10T10:00:00' }],
       ['a start that is not a date', { start: 'jutro' }],

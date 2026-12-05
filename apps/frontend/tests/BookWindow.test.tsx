@@ -61,19 +61,18 @@ describe('book this window', () => {
     await userEvent.click(await findWindow());
 
     expect(screen.getByLabelText('Data')).toHaveValue('2026-12-05');
-    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('4');
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('240');
     expect(screen.getByLabelText('Czas ładowania')).toHaveValue('4');
-    expect(screen.queryByText(/przesunięto na następną pełną godzinę/)).not.toBeInTheDocument();
   });
 
-  it('moves a half-hour start to the next hour and says so', async () => {
+  it('books a window that starts on the half hour exactly as it is', async () => {
     stubBackend(makeWindowResult({ start: '2026-12-05T03:30:00.000Z' }));
     renderWithProviders(<App />);
 
     await userEvent.click(await findWindow());
 
-    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('4');
-    expect(screen.getByText(/przesunięto na następną pełną godzinę/)).toBeVisible();
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('210');
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveDisplayValue('03:30');
   });
 
   it('does not pick a charger or send anything', async () => {
@@ -93,10 +92,10 @@ describe('book this window', () => {
     stubBackend(makeWindowResult({ start: '2026-12-05T04:00:00.000Z' }));
     renderWithProviders(<App />);
     await userEvent.click(await findWindow());
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '9');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '540');
 
     await userEvent.click(screen.getByRole('button', { name: 'Zarezerwuj to okno' }));
 
-    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('4');
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('240');
   });
 });

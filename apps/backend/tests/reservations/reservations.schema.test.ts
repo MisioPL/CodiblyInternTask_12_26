@@ -30,8 +30,8 @@ describe('createReservationBodySchema', () => {
   });
 
   it.each([
-    ['half past', '2026-12-10T10:30:00Z'],
     ['a quarter past', '2026-12-10T10:15:00Z'],
+    ['twenty to', '2026-12-10T10:40:00Z'],
     ['one second past', '2026-12-10T10:00:01Z'],
     ['half a second past', '2026-12-10T10:00:00.500Z'],
   ])('rejects a start %s the hour', (_name, start) => {
@@ -44,9 +44,9 @@ describe('createReservationBodySchema', () => {
     expect(parsed.start).toEqual(new Date('2026-12-10T10:00:00Z'));
   });
 
-  it('measures full hours in absolute time, not in the written offset', () => {
-    // 10:00 in India is 04:30 UTC.
-    expect(issuePaths({ ...valid, start: '2026-12-10T10:00:00+05:30' })).toEqual(['start']);
+  it('measures the half hour in absolute time, not in the written offset', () => {
+    // 10:00 in Nepal (UTC+05:45) is 04:15 UTC.
+    expect(issuePaths({ ...valid, start: '2026-12-10T10:00:00+05:45' })).toEqual(['start']);
   });
 
   it.each([

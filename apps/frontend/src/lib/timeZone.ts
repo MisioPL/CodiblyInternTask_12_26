@@ -37,13 +37,18 @@ function offsetMs(instantMs: number, timeZone: string): number {
   return wallAsUtc - Math.floor(instantMs / 1000) * 1000;
 }
 
-// The instant at which the wall clock in `timeZone` shows `date` (YYYY-MM-DD) at `hour`:00.
+// The instant at which the wall clock in `timeZone` shows `date` (YYYY-MM-DD) at `hour`:`minute`.
 // Returns null for an hour that does not exist, such as the one skipped when clocks go forward.
-export function zonedToUtc(date: string, hour: number, timeZone: string): Date | null {
+export function zonedToUtc(
+  date: string,
+  hour: number,
+  timeZone: string,
+  minute = 0,
+): Date | null {
   const [year, month, day] = date.split('-').map(Number);
   if (!year || !month || !day) return null;
 
-  const wall = Date.UTC(year, month - 1, day, hour);
+  const wall = Date.UTC(year, month - 1, day, hour, minute);
   const guess = wall - offsetMs(wall, timeZone);
   const result = wall - offsetMs(guess, timeZone);
 
@@ -60,6 +65,13 @@ export function dateInZone(instant: Date | string | number, timeZone: string): s
 export function hourInZone(instant: Date | string | number, timeZone: string): number {
   const parts = partsFormatter(timeZone).formatToParts(new Date(instant));
   return Number(parts.find((part) => part.type === 'hour')?.value) % 24;
+}
+
+// Minutes since midnight (0-1439) of an instant in the given zone.
+export function minuteOfDayInZone(instant: Date | string | number, timeZone: string): number {
+  const parts = partsFormatter(timeZone).formatToParts(new Date(instant));
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return (value('hour') % 24) * 60 + value('minute');
 }
 
 export function addHours(instant: Date, hours: number): Date {

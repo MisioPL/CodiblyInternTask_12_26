@@ -99,10 +99,11 @@ describe('findNearestFreeStart', () => {
   });
 
   it('works with no reservations at all', () => {
-    expect(nearest([], at(10), 2)).toBe(at(9).toISOString());
+    // The closest start is half an hour earlier.
+    expect(nearest([], at(10), 2)).toBe(new Date(at(9).getTime() + 30 * 60_000).toISOString());
   });
 
-  it('moves forward when the free hour before is not in the future', () => {
-    expect(nearest([], at(10), 2, at(9))).toBe(at(11).toISOString());
+  it('moves forward when the slot before is not in the future', () => {
+    expect(nearest([], at(10), 2, at(10))).toBe(new Date(at(10).getTime() + 30 * 60_000).toISOString());
   });
 });

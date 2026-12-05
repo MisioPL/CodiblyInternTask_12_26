@@ -85,7 +85,7 @@ describe('ReservationsSection: form', () => {
     renderWithProviders(<ReservationsSection />);
 
     expect(screen.getByLabelText('Data')).toHaveValue('2026-07-02');
-    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('10');
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('600');
     expect(screen.getByLabelText('Czas ładowania')).toHaveValue('2');
     await charger('EV-01');
     expect(submit()).toBeDisabled();
@@ -108,7 +108,7 @@ describe('ReservationsSection: form', () => {
     const { fetchMock } = stubBackend();
     renderWithProviders(<ReservationsSection />);
 
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '17');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '1020');
     await userEvent.selectOptions(screen.getByLabelText('Czas ładowania'), '5');
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
@@ -138,7 +138,7 @@ describe('ReservationsSection: form', () => {
 
     await userEvent.clear(screen.getByLabelText('Data'));
     await userEvent.type(screen.getByLabelText('Data'), '2026-07-01');
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '5');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '300');
     await userEvent.click(await charger('EV-01'));
 
     expect(screen.getByRole('alert')).toHaveTextContent('musi zaczynać się w przyszłości');
@@ -161,7 +161,7 @@ describe('ReservationsSection: form', () => {
 
     await userEvent.clear(screen.getByLabelText('Data'));
     await userEvent.type(screen.getByLabelText('Data'), '2026-08-01');
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '20');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '1200');
     await userEvent.click(await charger('EV-01'));
 
     expect(screen.getByRole('alert')).toHaveTextContent('najwyżej 31 dni');
@@ -187,7 +187,7 @@ describe('ReservationsSection: form', () => {
 
     await userEvent.clear(screen.getByLabelText('Data'));
     await userEvent.type(screen.getByLabelText('Data'), '2027-03-28');
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '1');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '60');
 
     expect(screen.getByRole('alert')).toHaveTextContent('zmiana czasu');
     expect(submit()).toBeDisabled();
@@ -243,7 +243,7 @@ describe('ReservationsSection: beyond the forecast', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: /Rozumiem/ }));
     expect(submit()).toBeEnabled();
 
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '12');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '720');
 
     expect(confirmBox()).not.toBeChecked();
     expect(submit()).toBeDisabled();
@@ -323,7 +323,7 @@ describe('ReservationsSection: conflict', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /EV-01, najbliższy wolny termin/ }));
 
-    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('12');
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('720');
     expect(screen.getByLabelText('Data')).toHaveValue('2026-07-02');
     expect(await charger('EV-01')).toBeChecked();
     expect(screen.queryByText(/Ta ładowarka jest już zajęta/)).not.toBeInTheDocument();
@@ -339,7 +339,7 @@ describe('ReservationsSection: conflict', () => {
     await userEvent.click(await screen.findByRole('button', { name: /EV-02 \(Leeds\)/ }));
 
     expect(await charger('EV-02')).toBeChecked();
-    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('10');
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('600');
   });
 
   it('shows other errors as a plain message', async () => {

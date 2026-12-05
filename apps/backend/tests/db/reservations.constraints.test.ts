@@ -141,8 +141,10 @@ describe('time rules enforced by the database', () => {
     expect(isSlotTaken(error)).toBe(false);
   });
 
-  it('rejects a start that is not on a full hour', async () => {
-    const error = await rejectionOf(reserve('KRK-01', new Date('2026-12-20T10:30:00Z'), at(12)));
+  it('rejects a start that is not on a full or half hour', async () => {
+    const error = await rejectionOf(
+      reserve('KRK-01', new Date('2026-12-20T10:15:00Z'), new Date('2026-12-20T12:15:00Z')),
+    );
 
     expect(isCheckViolation(error)).toBe(true);
   });
@@ -165,8 +167,8 @@ describe('time rules enforced by the database', () => {
     expect(isCheckViolation(withMillis)).toBe(true);
   });
 
-  it('checks whole hours in absolute time, whatever the session time zone', async () => {
-    // 10:00 UTC is 15:30 in India, which is not a full hour there.
+  it('checks the half hour in absolute time, whatever the session time zone', async () => {
+    // 10:00 UTC is 15:30 in India, 10:15 UTC would be 15:45: only absolute time decides.
     await withPgClient(async (client) => {
       await client.query("SET TIME ZONE 'Asia/Kolkata'");
       await expect(
@@ -179,7 +181,7 @@ describe('time rules enforced by the database', () => {
       await expect(
         client.query(
           `INSERT INTO reservations (charger_id, user_id, starts_at, ends_at)
-           VALUES ($1, 'user-1', '2026-12-21T10:30:00Z', '2026-12-21T12:30:00Z')`,
+           VALUES ($1, 'user-1', '2026-12-21T10:15:00Z', '2026-12-21T12:15:00Z')`,
           [chargerIds['KRK-01']],
         ),
       ).rejects.toMatchObject({ code: '23514' });

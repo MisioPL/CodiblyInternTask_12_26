@@ -106,7 +106,8 @@ Ograniczenia (część trzeba dopisać ręcznie w SQL migracji, bo Prisma ich ni
 - `CREATE EXTENSION IF NOT EXISTS btree_gist;`
 - `EXCLUDE USING gist (charger_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&)` — terminy tej samej ładowarki się nie nakładają. Zakres półotwarty `[)`, więc 10:00–12:00 i 12:00–14:00 nie kolidują.
 - `CHECK (ends_at > starts_at)`
-- `CHECK` na pełne godziny: minuty i sekundy startu i końca równe 0, długość od 1 do 6 h.
+- `CHECK`: start na pełnej lub połówkowej godzinie (epoch % 1800 = 0), długość w pełnych godzinach (epoch % 3600 = 0), od 1 do 6 h.
+  Decyzja autora (brak kontaktu z klientem): start co 30 min, ryzyko 30-minutowej luki bez możliwości rezerwacji opisane w README.
 - „Nie w przeszłości” sprawdza serwis (CHECK z `now()` nie jest możliwy).
 - Anulowanie = usunięcie wiersza (prościej, constraint działa bez warunku).
 
@@ -169,10 +170,10 @@ Brak żadnego pełnego okna → 422 `NOT_ENOUGH_DATA`. Remis → wcześniejsze o
 Metryka sparametryzowana: `findBestWindow(slots, hours, sources = CLEAN_SOURCES)`.
 Udokumentuj w README wybraną interpretację „dwóch kolejnych dni”.
 
-**Okno z dostępnością.** Dla każdej ładowarki siatka godzin (start o pełnej godzinie) wolny/zajęty na zakres okna.
+**Okno z dostępnością.** Dla każdej ładowarki siatka slotów 30-minutowych (start co 30 min, tak jak dane o energii) wolny/zajęty na zakres okna.
 Sumy prefiksowe udziału czystej energii → średnia okna w O(1). Sprawdź wszystkie pary (ładowarka, start), start nie w przeszłości.
-Zwróć: `ideal` (najlepsze okno od pełnej godziny, z informacją, czy jakakolwiek ładowarka jest wolna),
-`bestAvailable` (najlepsze wolne na pełny czas) i `idealShorter` (najdłuższy wolny fragment w idealnym oknie, w pełnych godzinach).
+Zwróć: `ideal` (najlepsze okno, czyli to samo co zwykłe najlepsze okno, z informacją, czy jakakolwiek ładowarka jest wolna),
+`bestAvailable` (najlepsze wolne na pełny czas) i `idealShorter` (najdłuższy wolny fragment w idealnym oknie, o długości w pełnych godzinach).
 
 **Plan z przerwami (opcjonalnie).** Cel: złożoność O(T·C + T·H·P), czyli liniowa względem wejścia (H ≤ 6, P ≤ 3 to stałe).
 T = liczba godzin do `readyBy`, C = liczba ładowarek, H = godziny ładowania, P = maks. liczba części.
@@ -194,7 +195,7 @@ T = liczba godzin do `readyBy`, C = liczba ładowarek, H = godziny ładowania, P
 Zwróć 2–3 warianty: ciągły (p = 1), z przerwą, ze zmianą ładowarki (jeśli różne od siebie).
 To samo `reach` daje okno z dostępnością w O(T·C + T): start s jest dopuszczalny dla H godzin, gdy `reach[s] ≥ s + H`.
 
-**Rezerwacja.** Start o pełnej godzinie, 1–6 pełnych godzin, start > teraz i nie później niż 31 dni od teraz (`TOO_FAR`). Kolizję wykrywa constraint w bazie;
+**Rezerwacja.** Start co 30 minut (pełna lub połówkowa godzina), długość 1–6 pełnych godzin, start > teraz i nie później niż 31 dni od teraz (`TOO_FAR`). Kolizję wykrywa constraint w bazie;
 błąd Postgresa o naruszeniu exclusion constraint mapuj na 409.
 
 **Cache.** Odpowiedź Carbon API w pamięci do najbliższej pełnej lub połówkowej godziny (+1 min).
@@ -219,7 +220,7 @@ Jedna strona z trzema sekcjami (lub zakładkami): **Miks**, **Okno ładowania**,
 1. **Miks na 3 dni** — karty dni z `cleanShare` i odznaką „Najczystszy dzień” + poziomy skumulowany wykres słupkowy (dzień = pasek, segmenty = źródła). Kolory: odcienie zieleni dla czystych źródeł, szarości/brązy dla gazu i węgla. Ostrzeżenie przy `complete: false`.
 2. **Statystyki źródeł** — chipy wyboru źródeł; wykres liniowy dla 3 dni: % miksu (linia ciągła) i % czystej energii (przerywana), pionowe linie między dniami, luki w danych jako przerwy (`connectNulls={false}`). Tooltip: godzina w wybranej strefie i obie wartości dla każdego źródła. Pod wykresem: średnia, maksimum i minimum z godzinami.
 3. **Okno ładowania** — wybór 1–6 h i (opcjonalnie) źródeł. Wynik: start, koniec, `cleanShare`, porównanie „od teraz” i „najgorsze okno”. Wykres kontekstu ±6 h z oknem zaznaczonym tłem (`ReferenceArea`); przy wariancie z dostępnością idealne okno zaznaczone przerywaną ramką. Przycisk **„Zarezerwuj to okno”** wypełnia formularz rezerwacji.
-4. **Rezerwacje** — formularz (ładowarka, data, godzina startu tylko pełne godziny, 1–6 h); zajęte ładowarki w wybranym terminie wyszarzone; lista moich rezerwacji z anulowaniem (optimistic update); kalendarz FullCalendar z zajętymi terminami wszystkich ładowarek, moje wyróżnione.
+4. **Rezerwacje** — formularz (ładowarka, data, godzina startu co 30 min, 1–6 h); zajęte ładowarki w wybranym terminie wyszarzone; lista moich rezerwacji z anulowaniem (optimistic update); kalendarz FullCalendar z zajętymi terminami wszystkich ładowarek, moje wyróżnione.
 5. **Komunikaty** — mapowanie `code` → tekst PL/EN; przy 409 pokaż podpowiedzi z `details.suggestions` jako klikalne przyciski.
 6. **Strefa czasowa** — domyślnie `Europe/London`, przełącznik: lokalna przeglądarki, UTC. Zapamiętana w localStorage.
 7. **Interfejs** — tryb jasny/ciemny, PL/EN, responsywny układ, skeletony przy ładowaniu, komunikat „Budzę serwer…” gdy pierwszy request trwa długo (darmowy plan Render usypia backend).
@@ -237,7 +238,7 @@ Backend (Vitest):
 - `shareOfClean`: suma 0 → `null`, źródła nieczyste,
 - okno z dostępnością: idealne wolne, idealne zajęte, częściowo wolne (`idealShorter`),
 - plan z przerwami (jeśli robiony): kary, limit części, `readyBy`,
-- walidacja rezerwacji: przeszłość, niepełna godzina, 0 h i 7 h,
+- walidacja rezerwacji: przeszłość, start poza siatką 30 min, 0 h i 7 h,
 - integracyjnie (Supertest): 201, 409 przy nakładaniu, 204 przy anulowaniu cudzej → 404, mapowanie błędów, `ETag`/`304`, klient Carbon API zamockowany.
 
 Test kolizji na prawdziwej bazie (constraint) uruchamiany, gdy jest `TEST_DATABASE_URL`, w CI pomijany lub z Postgresem jako service.
@@ -387,7 +388,7 @@ Zasady:
 - link do wdrożonej aplikacji (frontend i API),
 - uruchomienie lokalne obu aplikacji (Node 22, zmienne z `.env.example`, migracje, seed),
 - architektura w kilku zdaniach + struktura katalogów,
-- najważniejsze decyzje i powody: constraint w bazie zamiast sprawdzania w kodzie, UTC wszędzie i dni wg daty UK, pełne godziny rezerwacji, interpretacja „dwóch kolejnych dni”, brak interpolacji luk, cache z wersją danych, anonimowy `userId` zamiast logowania, Render + Neon,
+- najważniejsze decyzje i powody: constraint w bazie zamiast sprawdzania w kodzie, UTC wszędzie i dni wg daty UK, start rezerwacji co 30 min przy długości w pełnych godzinach (decyzja autora), interpretacja „dwóch kolejnych dni”, brak interpolacji luk, cache z wersją danych, anonimowy `userId` zamiast logowania, Render + Neon,
 - co jest testowane i dlaczego,
 - lista dodatków ponad wymagania,
 - znane ograniczenia (usypianie backendu na darmowym Render, brak prawdziwego logowania).

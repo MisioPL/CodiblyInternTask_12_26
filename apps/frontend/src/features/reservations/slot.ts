@@ -1,5 +1,5 @@
 import type { Suggestion } from '../../api/types';
-import { addHours, dateInZone, hourInZone, zonedToUtc } from '../../lib/timeZone';
+import { addHours, dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 
 export type SlotProblem = 'INVALID_HOUR' | 'IN_PAST' | 'TOO_FAR';
 
@@ -12,16 +12,16 @@ export interface Slot {
   end: Date;
 }
 
-// Turns what the user typed (a day and a full hour on the wall clock of `timeZone`) into an
-// instant range, or says what is wrong with it.
+// Turns what the user typed (a day and a time on the wall clock of `timeZone`, as minutes since
+// midnight) into an instant range, or says what is wrong with it.
 export function resolveSlot(
   date: string,
-  hour: number,
+  minutes: number,
   hours: number,
   timeZone: string,
   now: Date,
 ): { slot: Slot } | { problem: SlotProblem } {
-  const start = zonedToUtc(date, hour, timeZone);
+  const start = zonedToUtc(date, Math.floor(minutes / 60), timeZone, minutes % 60);
   if (!start) return { problem: 'INVALID_HOUR' };
   if (start.getTime() <= now.getTime()) return { problem: 'IN_PAST' };
   if (start.getTime() > now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS) {
@@ -35,7 +35,7 @@ export function suggestionToFields(suggestion: Suggestion, timeZone: string) {
   return {
     chargerId: suggestion.chargerId,
     date: dateInZone(suggestion.start, timeZone),
-    hour: hourInZone(suggestion.start, timeZone),
+    minutes: minuteOfDayInZone(suggestion.start, timeZone),
   };
 }
 
@@ -50,30 +50,24 @@ export interface Prefill {
   // Changes with every click, so the form can tell a new request from a re-render.
   id: number;
   date: string;
-  hour: number;
+  // Start as minutes since midnight on the wall clock of the zone.
+  minutes: number;
   hours: number;
-  // True when the window started at :30 and the start was moved to the next full hour.
-  rounded: boolean;
 }
 
-const HOUR_MS = 60 * 60_000;
-
-// Reservations start on full hours but the best window can start on a half hour. In that case
-// the start moves to the next full hour (never earlier, so it cannot slip into the past).
+// The best window starts on a slot boundary (full or half hour), which is exactly what a
+// reservation can start on, so it is booked as it is.
 export function prefillFromWindow(
   window: { start: string },
   hours: number,
   timeZone: string,
   id: number,
 ): Prefill {
-  const startMs = new Date(window.start).getTime();
-  const roundedMs = Math.ceil(startMs / HOUR_MS) * HOUR_MS;
   return {
     id,
-    date: dateInZone(roundedMs, timeZone),
-    hour: hourInZone(roundedMs, timeZone),
+    date: dateInZone(window.start, timeZone),
+    minutes: minuteOfDayInZone(window.start, timeZone),
     hours,
-    rounded: roundedMs !== startMs,
   };
 }
 
