@@ -48,6 +48,9 @@ export class PrismaReservationsRepository implements ReservationsRepository {
     });
   }
 
+  // The parts are saved one after another in the order given, which the service makes the order
+  // of time. Two plans that wait for each other would need to hold what the other wants later,
+  // and that is impossible when both go through their parts from the earliest to the latest.
   createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]> {
     return this.prisma.$transaction(
       parts.map((part) =>
