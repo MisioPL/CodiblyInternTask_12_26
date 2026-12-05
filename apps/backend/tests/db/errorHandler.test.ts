@@ -1,6 +1,7 @@
 import express from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ConflictError } from '../../src/shared/errors/ConflictError.js';
 import { errorHandler } from '../../src/shared/errors/errorHandler.js';
 import { logger } from '../../src/shared/logger.js';
 
@@ -55,5 +56,25 @@ describe('database errors in the error handler', () => {
 
     expect(res.status).toBe(500);
     expect(JSON.stringify(res.body)).not.toContain('database error');
+  });
+
+  it('answers 409 with code, message and details for a ConflictError', async () => {
+    const error = new ConflictError('SLOT_TAKEN', 'Taken', { suggestions: [{ kind: 'X' }] });
+
+    const res = await request(appThrowing(error)).get('/boom');
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({
+      code: 'SLOT_TAKEN',
+      message: 'Taken',
+      details: { suggestions: [{ kind: 'X' }] },
+    });
+  });
+
+  it('leaves details out of a ConflictError that has none', async () => {
+    const res = await request(appThrowing(new ConflictError('SLOT_TAKEN', 'Taken'))).get('/boom');
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ code: 'SLOT_TAKEN', message: 'Taken' });
   });
 });

@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { findNearestFreeStart } from '../../src/modules/reservations/reservations.suggestions.js';
+
+const at = (hour: number, day = 10) => new Date(Date.UTC(2026, 11, day, hour));
+const busy = (from: number, to: number, day = 10) => ({ startsAt: at(from, day), endsAt: at(to, day) });
+const NOW = new Date('2026-12-03T10:00:00Z');
+
+const nearest = (
+  intervals: ReturnType<typeof busy>[],
+  start: Date,
+  hours: number,
+  now = NOW,
+  horizon?: number,
+) => findNearestFreeStart(intervals, start, hours, now, horizon)?.toISOString() ?? null;
+
+describe('findNearestFreeStart', () => {
+  it('suggests the earlier slot when it is as close as the later one', () => {
+    // Requested 10-12 is taken: 8-10 and 12-14 are both 2 h away.
+    expect(nearest([busy(10, 12)], at(10), 2)).toBe(at(8).toISOString());
+  });
+
+  it('suggests a later slot when it is closer', () => {
+    // Earlier fits only from 06:00 (4 h away), later from 12:00 (2 h away).
+    expect(nearest([busy(8, 12)], at(10), 2)).toBe(at(12).toISOString());
+  });
+
+  it('prefers the earlier slot at exactly the same distance', () => {
+    // Busy 10-16 around a request at 12: free at 08:00 and at 16:00, both 4 h away.
+    expect(nearest([busy(10, 16)], at(12), 2)).toBe(at(8).toISOString());
+  });
+
+  it('picks the closer side when the distances differ', () => {
+    // Earlier needs 8 h of walking back, later only 6 h forward.
+    expect(nearest([busy(4, 12), busy(12, 16)], at(10), 2)).toBe(at(16).toISOString());
+  });
+
+  it('lets a slot touch other reservations without overlapping them', () => {
+    expect(nearest([busy(8, 12), busy(14, 16)], at(10), 2)).toBe(at(12).toISOString());
+  });
+
+  it('needs a gap long enough for the whole slot', () => {
+    // The gap 12-13 is too short for 2 h, so the next fit starts at 14:00.
+    expect(nearest([busy(4, 12), busy(13, 14)], at(10), 2)).toBe(at(14).toISOString());
+  });
+
+  it('fits a longer slot in a gap that is exactly long enough', () => {
+    expect(nearest([busy(6, 12), busy(15, 18)], at(10), 3)).toBe(at(12).toISOString());
+  });
+
+  it('never suggests a start in the past', () => {
+    const now = new Date('2026-12-10T09:30:00Z');
+
+    // 08:00 would be the closest but is already over, so the next one is 12:00.
+    expect(nearest([busy(10, 12)], at(10), 2, now)).toBe(at(12).toISOString());
+  });
+
+  it('does not suggest a start exactly now', () => {
+    expect(nearest([busy(10, 12)], at(10), 1, at(9))).toBe(at(12).toISOString());
+  });
+
+  it('ignores reservations that are far away', () => {
+    expect(nearest([busy(10, 12), busy(10, 12, 20)], at(10), 2)).toBe(at(8).toISOString());
+  });
+
+  it('crosses midnight to find a free slot', () => {
+    // The whole of day 10 is taken: the closest free start is midnight into day 11.
+    expect(nearest([busy(0, 24, 10)], at(12), 2)).toBe(at(0, 11).toISOString());
+  });
+
+  it('returns null when everything within the horizon is taken', () => {
+    const intervals = [busy(0, 24, 11), busy(0, 24, 12), busy(0, 24, 13)];
+
+    expect(nearest(intervals, at(12, 12), 2, NOW, 24)).toBeNull();
+  });
+
+  it('respects the horizon', () => {
+    const intervals = [busy(8, 18)];
+
+    expect(nearest(intervals, at(12), 2, NOW, 2)).toBeNull();
+    // 06:00 and 18:00 are both 6 h away, the earlier one wins.
+    expect(nearest(intervals, at(12), 2, NOW, 6)).toBe(at(6).toISOString());
+  });
+
+  it('works with no reservations at all', () => {
+    expect(nearest([], at(10), 2)).toBe(at(9).toISOString());
+  });
+
+  it('moves forward when the free hour before is not in the future', () => {
+    expect(nearest([], at(10), 2, at(9))).toBe(at(11).toISOString());
+  });
+});

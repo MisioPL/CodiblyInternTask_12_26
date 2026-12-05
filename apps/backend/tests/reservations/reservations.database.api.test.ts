@@ -133,4 +133,36 @@ describe('reservations on a real database', () => {
     expect(cancelled.status).toBe(204);
     expect(again.status).toBe(201);
   });
+
+  it('suggests a free slot and free chargers from the real data on a conflict', async () => {
+    await book(USER_A, chargerId, '2026-12-10T10:00:00Z', 2);
+    await book(USER_A, otherChargerId, '2026-12-10T11:00:00Z', 1);
+
+    const res = await book(USER_B, chargerId, '2026-12-10T10:00:00Z', 2);
+
+    expect(res.status).toBe(409);
+    const suggestions = res.body.details.suggestions as {
+      kind: string;
+      charger: { code: string };
+      start: string;
+    }[];
+    expect(suggestions[0]).toMatchObject({
+      kind: 'NEAREST_FREE_SLOT',
+      charger: { code: 'KRK-01' },
+      start: '2026-12-10T08:00:00.000Z',
+    });
+    const others = suggestions.filter((item) => item.kind === 'OTHER_CHARGER');
+    // KRK-02 is busy at 11:00, so only the two Warsaw chargers are free for 10-12.
+    expect(others.map((item) => item.charger.code)).toEqual(['WAW-01', 'WAW-02']);
+  });
+
+  it('lets the user book a suggested slot', async () => {
+    await book(USER_A, chargerId, '2026-12-10T10:00:00Z', 2);
+    const conflict = await book(USER_B, chargerId, '2026-12-10T10:00:00Z', 2);
+
+    for (const suggestion of conflict.body.details.suggestions) {
+      const res = await book(USER_B, suggestion.chargerId, suggestion.start, 2);
+      expect(res.status).toBe(201);
+    }
+  });
 });
