@@ -1,16 +1,156 @@
 # EV Charging Planner
 
-Aplikacja dla kierowcy auta elektrycznego (zadanie rekrutacyjne Codibly IT Academy 26/27): pokazuje miks energetyczny Wielkiej Brytanii, wskazuje najczystszy moment na ładowanie i pozwala rezerwować ładowarki.
+Aplikacja dla kierowcy auta elektrycznego (zadanie rekrutacyjne Codibly IT Academy 26/27). Pokazuje miks energetyczny Wielkiej Brytanii na trzy dni, wskazuje najczystsze okno ładowania (1–6 h) i pozwala rezerwować ładowarki (też plan z przerwami) bez ryzyka podwójnej rezerwacji. Przykładowe ładowarki stoją w trzech miastach UK (po 4 w Londynie, Manchesterze i Edynburgu), bo dane o energii dotyczą Wielkiej Brytanii.
 
 ## Wdrożenie
 
 - Aplikacja: https://ev-charging-web.onrender.com
 - API: https://ev-charging-api-9kbu.onrender.com (`/health`, `/api/energy/mix`)
 
-Backend działa na darmowym planie Render i usypia po okresie bezczynności, więc pierwsze wejście może potrwać około minuty.
+Obie części działają na darmowych planach (Render, Neon), które usypiają się po bezczynności. Pierwsze wejście po przerwie może trwać około minuty (usypia backend, a potem baza). Strona pokazuje wtedy komunikat „Budzę serwer…”, a dane pojawiają się po wybudzeniu. To ograniczenie hostingu, nie błąd aplikacji.
 
-## Status
+## Użycie narzędzi AI
 
-Projekt jest w trakcie budowy. Pełny opis uruchomienia, decyzji projektowych i testów pojawi się w finalnej wersji README.
+Aplikację zbudowałem z pomocą Claude Code (Anthropic). Specyfikację, kolejność prac i wszystkie decyzje produktowe (opisane niżej) ustalałem sam. Asystent pisał kod i testy według tej specyfikacji, krok po kroku, a każdy krok przeglądałem, uruchamiałem i commitowałem sam. Plan prac jest w [`docs/PLAN.md`](docs/PLAN.md), a historia git pokazuje parę `feat` + `test` na każdy krok.
 
-Zrealizowane: miks energetyczny na 3 dni (backend, frontend, testy, wdrożenie).
+## Uruchomienie lokalne
+
+Wymagania: Node.js 22, Docker (tylko do testów bazodanowych), konto Neon lub własny Postgres.
+
+```bash
+# backend
+cd apps/backend
+cp .env.example .env        # uzupełnij DATABASE_URL i DIRECT_URL
+npm ci
+npm run db:migrate          # prisma migrate deploy
+npm run db:seed             # 12 ładowarek (po 4 w Londynie, Manchesterze i Edynburgu), można powtarzać
+npm run dev                 # http://localhost:3001
+
+# frontend (drugi terminal)
+cd apps/frontend
+cp .env.example .env        # VITE_API_URL=http://localhost:3001
+npm ci
+npm run dev                 # http://localhost:5173
+```
+
+### Zmienne środowiskowe
+
+| Zmienna | Gdzie | Opis |
+| --- | --- | --- |
+| `DATABASE_URL` | backend | połączenie przez pooler Neon (host z `-pooler`), używane przez aplikację |
+| `DIRECT_URL` | backend | połączenie bezpośrednie, używane przez migracje Prisma |
+| `CORS_ORIGIN` | backend | adres frontendu dopuszczony przez CORS (wymagany) |
+| `CARBON_API_BASE_URL` | backend | domyślnie `https://api.carbonintensity.org.uk` |
+| `TRUST_PROXY` | backend | liczba proxy przed aplikacją; na Render `1`, lokalnie `0` |
+| `RATE_LIMIT_PER_MINUTE` | backend | limit zapytań na `/api` (domyślnie 120) |
+| `RESERVATION_RATE_LIMIT_PER_MINUTE` | backend | ostrzejszy limit na tworzenie rezerwacji, wspólny dla `POST /api/reservations` i `POST /api/reservation-plans` (domyślnie 10) |
+| `VITE_API_URL` | frontend | adres API, wstawiany podczas budowania |
+| `TEST_DATABASE_URL` | testy backendu | lokalny Postgres z `docker-compose.yml` |
+
+Pliki `.env` są w `.gitignore`; w repozytorium jest tylko `.env.example`.
+
+### Testy
+
+```bash
+docker compose up -d --wait     # Postgres 17 na porcie 5433, tylko do testów
+cd apps/backend  && npm test    # lint: npm run lint, typy: npm run typecheck
+cd apps/frontend && npm test
+```
+
+`npm test` w backendzie **wymaga działającej bazy** (patrz niżej, dlaczego). CI (GitHub Actions) uruchamia lint, typy, testy i build obu aplikacji, z usługą Postgres dla backendu. Render buduje i uruchamia usługi według `render.yaml`, a przy starcie backendu wykonuje `prisma migrate deploy`.
+
+## Architektura
+
+Monorepo z dwiema niezależnymi aplikacjami:
+
+```
+apps/backend    Node 22, TypeScript, Express 5, Zod, Prisma (adapter pg), Neon
+  src/modules/energy        dane z Carbon Intensity API, miks dzienny, sloty 30 min, cache
+  src/modules/windows       najlepsze okno i okno z dostępnością ładowarek
+  src/modules/plans         plan z przerwami: warianty ciągły / z przerwami / ze zmianą ładowarki
+  src/modules/reservations  rezerwacje i plany rezerwacji, kalendarz zajętości, podpowiedzi przy kolizji
+  src/modules/chargers      lista ładowarek (kod, nazwa, miasto, lokalizacja)
+  src/shared                cache z single-flight, czas, błędy
+  prisma/                   schema i migracje (część constraintów w SQL)
+apps/frontend   React 19, Vite, TanStack Query, Recharts, FullCalendar
+docs/PLAN.md    specyfikacja i kolejność prac
+```
+
+Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszukiwania okien to czyste funkcje, bez dostępu do bazy i zegara, więc da się je sprawdzić testami własności.
+
+### API
+
+| Metoda i ścieżka | Opis |
+| --- | --- |
+| `GET /health` | health check |
+| `GET /api/energy/mix` | 3 dni (dziś, jutro, pojutrze wg daty UK): miks, udział czystej energii, `complete` |
+| `GET /api/energy/intervals` | sloty 30-minutowe z udziałem każdego źródła |
+| `GET /api/charging-window?hours=3&sources=wind,solar` | najlepsze okno + kontekst ±6 h + porównanie |
+| `GET /api/charging-window/available?hours=3&sources=…` | okno z dostępnością: idealne, najlepsze wolne, krótszy wolny fragment |
+| `GET /api/charging-plan?hours=4&readyBy=…&maxParts=3&sources=…` | plan z przerwami: do 3 wariantów (ciągły, z przerwami na jednej ładowarce, z przerwami i zmianą ładowarki w obrębie miasta), każdy tylko jeśli czystszy od prostszych |
+| `GET /api/chargers` | ładowarki |
+| `GET /api/reservations` | moje rezerwacje (nagłówek `X-User-Id`) |
+| `GET /api/reservations/calendar?from&to` | zajęte terminy wszystkich ładowarek (cudze anonimowe, moje z `mine: true`) |
+| `POST /api/reservations` | `{ chargerId, start, hours }` |
+| `POST /api/reservation-plans` | `{ parts: [{ chargerId, start, hours }, …] }` (2–3 części): wszystkie części w jednej transakcji albo żadna |
+| `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji; część planu usuwa cały plan |
+
+Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części), 422 `IN_PAST` / `TOO_FAR` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
+
+## Decyzje projektowe
+
+Nie miałem możliwości dopytać klienta, więc część decyzji podjąłem sam. Zebrane tutaj, żeby były widoczne i łatwe do zmiany.
+
+**Decyzje o zachowaniu aplikacji (moje, bez kontaktu z klientem):**
+
+- **Start rezerwacji co 30 minut, długość w pełnych godzinach.** Zadanie mówi o pełnych godzinach, ale dane są w slotach 30-minutowych, więc pozwoliłem zaczynać o :00 i :30. Długość nadal wynosi 1–6 pełnych godzin. **Ryzyko:** ładowarka może zostać z 30-minutową luką, której nikt nie zarezerwuje. W normalnej sytuacji uzgodniłbym to z klientem; tu świadomie przyjąłem to ryzyko, bo dzięki temu najlepsze okno (które często zaczyna się o :30) da się zarezerwować dokładnie.
+- **Limit 31 dni do przodu** (`TOO_FAR`, 422). Chroni bazę przed bezsensownymi rezerwacjami na odległe daty.
+- **Rezerwacja poza zakresem prognozy jest możliwa, ale wymaga potwierdzenia.** Prognoza obejmuje ok. 3 dni. Dalszy termin da się zarezerwować po zaznaczeniu pola „Rozumiem i chcę zarezerwować mimo to” i przeczytaniu ostrzeżenia, że nie wiemy, jak czysta będzie wtedy energia. To wymaganie interfejsu; API przyjmuje taką rezerwację (do limitu 31 dni).
+- **„Dwa kolejne dni”** rozumiem jako jutro i pojutrze wg daty UK. Dzisiejsze sloty służą tylko do porównania „start od teraz” i do kontekstu wykresu.
+
+**Decyzje techniczne:**
+
+- **Kolizje pilnuje baza, nie kod.** Constraint `EXCLUDE USING gist (charger_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&)` (rozszerzenie `btree_gist`) uniemożliwia nakładanie się terminów tej samej ładowarki także przy równoczesnych żądaniach, czego sprawdzenie w kodzie nie zagwarantuje. Zakres `[)` pozwala na rezerwacje 10–12 i 12–14. Błąd naruszenia constraintu jest mapowany na 409. Do tego `CHECK`-i: start na :00 lub :30, długość w pełnych godzinach, 1–6 h, koniec po początku. Warunek „nie w przeszłości” sprawdza serwis, bo `CHECK` z `now()` nie jest możliwy.
+- **UTC wszędzie, dni wg daty UK.** „Dziś” to data w `Europe/London`, a nie w UTC. W dniu zmiany czasu doba ma 46 lub 50 slotów, co uwzględnia logika i testy.
+- **Brak interpolacji luk.** Gdy API zwróci mniej slotów, miks liczony jest z tych, które są, z flagą `complete: false` i ostrzeżeniem w UI. Okno przechodzące przez lukę w danych jest pomijane.
+- **Cache z wersją danych.** Odpowiedź Carbon API jest w pamięci do najbliższej pełnej lub połówkowej godziny (+1 min), z pojedynczym wywołaniem przy wygaśnięciu (single-flight). `dataVersion` to skrót znormalizowanych slotów; służy za `ETag` (odpowiedź `304`) i za klucz, przy którym wyniki najlepszych okien liczone są raz. Cache jest za interfejsem, więc przy kilku instancjach można go podmienić na Redis.
+- **Plan z przerwami (etap opcjonalny).** Cały dzień dzielę na godziny i szukam do 3 bloków (łącznie tyle godzin, ile chce kierowca) o największym średnim udziale czystej energii, programowaniem dynamicznym w O(T·H²·P), czyli liniowo względem długości prognozy (H ≤ 6 godzin, P ≤ 3 części są stałymi). Wariant jest pokazywany tylko wtedy, gdy jest ściśle czystszy od prostszych, więc użytkownik nie dostaje trzech prawie identycznych propozycji. Zmiana ładowarki w trakcie planu jest możliwa tylko w obrębie jednego miasta, a przy równych wynikach algorytm woli zostać na tej samej ładowarce i mieć mniej części. **Uproszczenie:** części planu zaczynają się o pełnych godzinach (siatka godzinowa), więc plan nie wykorzystuje okien zaczynających się o :30, które są dostępne przy zwykłej rezerwacji. Plan może mieć najwyżej 6 godzin łącznie, a jego części nie mogą się nakładać (jedno auto nie ładuje się w dwóch miejscach naraz).
+- **Plan rezerwuje się atomowo.** `POST /api/reservation-plans` zapisuje wszystkie części w jednej transakcji: jeśli choć jedna koliduje, nie powstaje żadna, a odpowiedź 409 mówi, które części są zajęte. Części mają wspólny `plan_id`, a anulowanie jednej usuwa cały plan. Wzajemne zakleszczenie (deadlock) dwóch planów jest wykluczone rozumowaniem, a nie tylko testem: części są zapisywane od najwcześniejszej do najpóźniejszej, więc plany nie mogą czekać na siebie nawzajem. Potwierdza to test z powtarzanymi, równoległymi planami na prawdziwej bazie.
+- **Ładowarki w UK, po trzy miasta.** Dane o energii dotyczą Wielkiej Brytanii, więc przykładowe ładowarki to LON-01…04, MAN-01…04 i EDI-01…04. Dawne ładowarki z Polski zostały przemianowane migracją w miejscu (rezerwacje zachowane), a seed dodaje resztę. Podpowiedzi „inne wolne ładowarki” zaczynają od tego samego miasta.
+- **Dostępność liczona bez cache.** Zależy od rezerwacji, więc wynik byłby nieaktualny po każdej zmianie; odpowiedź ma `Cache-Control: no-store`. Algorytm działa w O(T·C + T): siatka slotów 30-minutowych, długości wolnych odcinków na każdej ładowarce, sumy prefiksowe dla średniej okna w O(1).
+- **Anonimowy użytkownik zamiast logowania.** Przeglądarka generuje UUID (w `localStorage`) i wysyła go w `X-User-Id`. **Ograniczenie:** to nie jest uwierzytelnienie; kto zna cudzy UUID, może anulować jego rezerwacje, a wyczyszczenie danych przeglądarki odcina od własnych rezerwacji. Przy tej skali zadania uznałem to za rozsądny kompromis; produkcyjnie potrzebne byłoby logowanie.
+- **Własny, lekki mechanizm i18n (PL/EN) zamiast `react-i18next`.** Aplikacja ma ok. 140 krótkich tekstów z prostymi podstawieniami (`{nazwa}`), więc słownik z typowanymi kluczami wystarcza: brak klucza w angielskim to błąd kompilacji, a test sprawdza zgodność placeholderów.
+- **Przełącznik strefy czasowej.** Domyślnie `Europe/London`, bo to czas danych; można przełączyć na strefę przeglądarki lub UTC. Zmiana strefy dotyczy tylko wyświetlania i wprowadzania godzin; daty dni miksu zawsze są datami UK. W kalendarzu FullCalendar pracuje w UTC i dostaje „zegarową” godzinę wybranej strefy.
+
+## Testy: co i dlaczego
+
+- **Constrainty w bazie testuję na prawdziwym Postgresie** (Docker lokalnie, usługa w CI), a nie na mocku. Sens tych testów polega na tym, że ograniczenie faktycznie odrzuca nakładające się terminy i złe godziny. Dlatego `npm test` w backendzie wymaga bazy.
+- **Algorytm dostępności jest porównany z wyszukiwaniem siłowym** na 1500 losowych przypadków (test własności), oprócz testów przypadków brzegowych (zmiana czasu, luki w danych, remisy).
+- **Testy API (Supertest)** sprawdzają kody błędów i kształt odpowiedzi dla każdej ścieżki, w tym walidację, limity zapytań, 409 z podpowiedziami i `304`.
+- **Czas jest wstrzykiwany**, więc testy nie zależą od zegara i strefy maszyny.
+- **Frontend (Vitest + React Testing Library):** formularze i błędy, rezerwacja z wypełnienia „zarezerwuj to okno”, ostrzeżenie poza prognozą i limit 31 dni, formatowanie godzin w różnych strefach (w tym zmiana czasu), przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN.
+
+- **Plan z przerwami:** algorytm jest sprawdzony z wyszukiwaniem siłowym, a rezerwacja planu testami na prawdziwej bazie (wszystko albo nic, anulowanie całego planu, zachowanie przy równoległych planach, ograniczenia długości i miasta).
+
+Stan: backend 2192 testy (41 plików), frontend 509 testów.
+
+## Dodatki ponad wymagania
+
+- Wykres statystyk źródła (% miksu i % czystej energii, luki jako przerwy, min/max/średnia).
+- Okno ładowania z dostępnością ładowarek: idealne, najlepsze wolne i najdłuższy wolny fragment idealnego okna, z rezerwacją jednym kliknięciem.
+- Kalendarz zajętości (FullCalendar), moje rezerwacje wyróżnione, szczegóły i anulowanie z kalendarza.
+- Plan z przerwami: porównanie wariantów z różnicą w punktach procentowych i rezerwacja całego planu jednym przyciskiem; część planu na liście rezerwacji („część 1 z 2”), „Anuluj plan” usuwa wszystkie części.
+- Wykres Gantta (jeden dzień, wiersz na ładowarkę, grupy po mieście, moje rezerwacje wyróżnione, godziny w wybranej strefie, także w dni zmiany czasu). Zrobiony w CSS, bez biblioteki.
+- Podpowiedzi przy kolizji (najbliższy wolny termin i inne wolne ładowarki, najpierw z tego samego miasta), klikalne.
+- Wybór strefy czasowej, tryb jasny/ciemny, PL/EN, układ responsywny, szkielety ładowania.
+- Ograniczanie zapytań, `ETag`/`304`, single-flight cache.
+
+## Znane ograniczenia
+
+- Darmowy Render i Neon usypiają się; pierwsze zapytanie po przerwie jest wolne (opisane wyżej).
+- Brak prawdziwego logowania (patrz „Anonimowy użytkownik”).
+- Cache jest w pamięci jednej instancji.
+- Start co 30 minut może zostawić nierezerwowalną lukę 30 minut.
+- Plan z przerwami używa siatki godzinowej (części zaczynają się o pełnych godzinach) i działa tylko w obrębie jednego miasta.
+- Gantt pokazuje jeden dzień naraz; dłuższy zakres jest w kalendarzu FullCalendar.
+- Dane prognozy pochodzą z zewnętrznego API; gdy jest niedostępne, aplikacja pokazuje błąd 502 z przyciskiem ponowienia.
