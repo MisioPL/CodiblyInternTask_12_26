@@ -40,6 +40,8 @@ export const en: Messages = {
   'error.VALIDATION_ERROR': 'The submitted data is invalid.',
   'error.NOT_FOUND': 'The requested resource was not found.',
   'error.INTERNAL_ERROR': 'An unexpected server error occurred.',
+  'error.INVALID_PLAN':
+    'The parts of the plan overlap, last more than 6 hours in total or are in different cities.',
   'error.fallback': 'Something went wrong. Please try again.',
 
   'energy.title': 'Energy mix for 3 days',
@@ -79,6 +81,24 @@ export const en: Messages = {
   'availability.shorter': 'Or a shorter, free part of the ideal window:',
   'availability.shorterDetails': '{range} ({hours} h, {share}).',
 
+  'plan.title': 'Plan with breaks',
+  'plan.intro':
+    'The charge can be split into parts (whole hours) and, when a charger is taken, moved to another charger in the same city.',
+  'plan.readyBy': 'Ready by',
+  'plan.readyByHint': 'Empty: as late as the forecast reaches. Times in {zone}.',
+  'plan.maxParts': 'Most parts',
+  'plan.checking': 'Looking for plans…',
+  'plan.partialForecast': 'The forecast only reaches {until}, so the plan was made up to that time.',
+  'plan.kind.CONTINUOUS': 'Continuous charge',
+  'plan.kind.WITH_BREAKS': 'With breaks, one charger',
+  'plan.kind.WITH_CHARGER_CHANGE': 'With breaks and a charger change',
+  'plan.cleanerBy': '+{diff} p.p. over the continuous one',
+  'plan.summary': 'Parts: {parts}, city: {city}',
+  'plan.part': '{range} · {hours} h · {code} · {share}',
+  'plan.book': 'Book this plan',
+  'plan.booked': 'Plan booked: {parts} parts, {hours} h in total.',
+  'plan.partsTaken': 'Parts that are taken: {parts}.',
+
   'reservation.title': 'Charger reservation',
   'reservation.loadingChargers': 'Loading chargers…',
   'reservation.date': 'Date',
@@ -105,6 +125,10 @@ export const en: Messages = {
   'reservations.none': 'You have no reservations yet.',
   'reservations.over': 'Finished',
   'reservations.cancel': 'Cancel',
+  'reservations.plan': 'Plan, part {n} of {total}',
+  'reservations.cancelPlan': 'Cancel plan',
+  'reservations.cancelPlanLabel': 'Cancel the whole plan {code} {range}',
+  'reservations.cancelPlanHint': 'Cancelling removes all the parts of the plan.',
   'reservations.cancelLabel': 'Cancel reservation {code} {range}',
 
   'calendar.title': 'Occupancy calendar',

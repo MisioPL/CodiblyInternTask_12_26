@@ -87,17 +87,22 @@ export interface WindowParams {
   sources: CleanSource[];
 }
 
-export interface Charger {
-  id: string;
+// What a reservation or a suggestion says about its charger.
+export interface ChargerSummary {
   code: string;
   name: string;
   location: string;
 }
 
+export interface Charger extends ChargerSummary {
+  id: string;
+  city: string;
+}
+
 export interface Reservation {
   id: string;
   chargerId: string;
-  charger: Omit<Charger, 'id'>;
+  charger: ChargerSummary;
   start: string;
   end: string;
   hours: number;
@@ -116,7 +121,7 @@ export interface CalendarEntry {
 export interface Suggestion {
   kind: 'NEAREST_FREE_SLOT' | 'OTHER_CHARGER';
   chargerId: string;
-  charger: Omit<Charger, 'id'>;
+  charger: ChargerSummary;
   start: string;
   end: string;
 }
@@ -154,4 +159,48 @@ export interface BookingRequest {
   start: string;
   hours: number;
   chargerId?: string;
+}
+
+export type PlanKind = 'CONTINUOUS' | 'WITH_BREAKS' | 'WITH_CHARGER_CHANGE';
+
+// One uninterrupted stretch of charging on one charger.
+export interface PlanPart {
+  start: string;
+  end: string;
+  hours: number;
+  chargerId: string;
+  cleanShare: number;
+}
+
+export interface PlanVariant {
+  kind: PlanKind;
+  cleanShare: number;
+  city: string;
+  parts: PlanPart[];
+}
+
+export interface ChargingPlanResult {
+  hours: number;
+  sources: CleanSource[];
+  maxParts: number;
+  readyBy: string;
+  searchRange: SearchRange;
+  // Simplest first; each later variant is cleaner than all the earlier ones.
+  variants: PlanVariant[];
+}
+
+export interface PlanParams extends WindowParams {
+  // ISO instant, or null for "as late as the forecast allows".
+  readyBy: string | null;
+  maxParts: number;
+}
+
+export interface NewReservationPlan {
+  parts: NewReservation[];
+}
+
+export interface ReservationPlanResult {
+  planId: string;
+  hours: number;
+  reservations: Reservation[];
 }

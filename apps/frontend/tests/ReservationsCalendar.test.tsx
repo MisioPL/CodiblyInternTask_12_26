@@ -7,8 +7,8 @@ import { jsonResponse } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
 const CHARGERS: Charger[] = [
-  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' },
-  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' },
+  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds', city: 'Leeds' },
 ];
 
 // A Monday noon: the week view shows Monday 2026-11-30 to Sunday 2026-12-06.

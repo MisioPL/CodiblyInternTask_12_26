@@ -1,5 +1,6 @@
 import type {
   AvailableWindowResult,
+  ChargingPlanResult,
   ChargingWindowResult,
   DayMix,
   EnergyIntervals,
@@ -110,24 +111,40 @@ export function makeAvailability(overrides: Partial<AvailableWindowResult> = {})
   };
 }
 
-// Wraps a fetch mock for the charging-window endpoint: the availability and charger requests
+// Wraps a fetch mock for the charging-window endpoint: the availability, plan and charger requests
 // that the section makes next to it are answered here, so the mock only sees the window calls.
 export function withAvailability(
   windowFetch: (url: string, init?: RequestInit) => Promise<Response>,
   availability: AvailableWindowResult = makeAvailability(),
+  plan: ChargingPlanResult = makePlan(),
 ) {
   return (url: string, init?: RequestInit): Promise<Response> => {
     if (url.includes('/api/charging-window/available')) return Promise.resolve(jsonResponse(availability));
+    if (url.includes('/api/charging-plan')) return Promise.resolve(jsonResponse(plan));
     if (url.endsWith('/api/chargers')) {
       return Promise.resolve(
         jsonResponse({
           chargers: [
-            { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' },
-            { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+            { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' },
+            { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds', city: 'Leeds' },
           ],
         }),
       );
     }
     return windowFetch(url, init);
+  };
+}
+
+// A plan search result. With no variants the panel only shows its controls, which keeps the
+// tests of the window section independent of it.
+export function makePlan(overrides: Partial<ChargingPlanResult> = {}): ChargingPlanResult {
+  return {
+    hours: 3,
+    sources: ['biomass', 'nuclear', 'hydro', 'wind', 'solar'],
+    maxParts: 3,
+    readyBy: '2026-12-06T00:00:00.000Z',
+    searchRange: { until: '2026-12-06T00:00:00.000Z', complete: true },
+    variants: [],
+    ...overrides,
   };
 }

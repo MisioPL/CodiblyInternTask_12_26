@@ -56,7 +56,7 @@ describe('fromWallClock', () => {
 });
 
 describe('toCalendarEvents', () => {
-  const chargers: Charger[] = [{ id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' }];
+  const chargers: Charger[] = [{ id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' }];
   const entries: CalendarEntry[] = [
     { id: 'r1', chargerId: 'c1', start: '2026-12-07T10:00:00.000Z', end: '2026-12-07T12:00:00.000Z', mine: true },
     { chargerId: 'c1', start: '2026-12-08T10:00:00.000Z', end: '2026-12-08T11:00:00.000Z', mine: false },

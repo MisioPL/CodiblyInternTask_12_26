@@ -588,3 +588,58 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.plan {
+  margin-top: 24px;
+}
+
+.plan__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.plan__controls input,
+.plan__controls select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.plan__variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.plan-variant {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.plan-variant h4 {
+  margin: 0 0 8px;
+}
+
+.plan-variant__value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.plan-variant__value small {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.plan-variant__parts {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+}

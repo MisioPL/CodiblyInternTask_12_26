@@ -1,15 +1,24 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { AVAILABLE_WINDOW_KEY } from './chargingWindow';
+import { PLAN_KEY } from './chargingPlan';
 import { apiDelete, apiGet, apiPost } from './client';
-import type { CalendarEntry, Charger, NewReservation, Reservation } from './types';
+import type {
+  CalendarEntry,
+  Charger,
+  NewReservation,
+  NewReservationPlan,
+  Reservation,
+  ReservationPlanResult,
+} from './types';
 
 const MINE_KEY = ['reservations', 'mine'] as const;
 
-// A reservation changes the lists, the calendar and which chargers a window can use.
+// A reservation changes the lists, the calendar and which chargers a window or a plan can use.
 function invalidateAfterChange(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['reservations'] }),
     queryClient.invalidateQueries({ queryKey: AVAILABLE_WINDOW_KEY }),
+    queryClient.invalidateQueries({ queryKey: PLAN_KEY }),
   ]);
 }
 
@@ -61,7 +70,18 @@ export function useCreateReservation() {
   });
 }
 
-// The reservation disappears from the list at once and comes back if the server refuses.
+// Reserves all the parts of a plan, or none of them.
+export function useCreateReservationPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: NewReservationPlan) =>
+      apiPost<ReservationPlanResult>('/api/reservation-plans', plan),
+    onSettled: () => invalidateAfterChange(queryClient),
+  });
+}
+
+// The reservation (with the rest of its plan) disappears from the list at once and comes back if
+// the server refuses.
 export function useCancelReservation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -69,8 +89,12 @@ export function useCancelReservation() {
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: MINE_KEY });
       const previous = queryClient.getQueryData<Reservation[]>(MINE_KEY);
+      // Cancelling one part of a plan cancels the whole plan, as the server does.
+      const planId = previous?.find((reservation) => reservation.id === id)?.planId ?? null;
       queryClient.setQueryData<Reservation[]>(MINE_KEY, (current) =>
-        current?.filter((reservation) => reservation.id !== id),
+        current?.filter(
+          (reservation) => reservation.id !== id && (planId === null || reservation.planId !== planId),
+        ),
       );
       return { previous };
     },

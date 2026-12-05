@@ -6,12 +6,36 @@ import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 
+// Where a reservation sits among the parts of its plan, in time order.
+interface PlanPosition {
+  part: number;
+  total: number;
+}
+
+function planPositions(reservations: Reservation[]): Map<string, PlanPosition> {
+  const byPlan = new Map<string, Reservation[]>();
+  for (const reservation of reservations) {
+    if (reservation.planId) byPlan.set(reservation.planId, [...(byPlan.get(reservation.planId) ?? []), reservation]);
+  }
+  const positions = new Map<string, PlanPosition>();
+  for (const parts of byPlan.values()) {
+    [...parts]
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .forEach((reservation, index) =>
+        positions.set(reservation.id, { part: index + 1, total: parts.length }),
+      );
+  }
+  return positions;
+}
+
 function ReservationItem({
   reservation,
+  position,
   onCancel,
   disabled,
 }: {
   reservation: Reservation;
+  position: PlanPosition | undefined;
   onCancel: (id: string) => void;
   disabled: boolean;
 }) {
@@ -26,6 +50,9 @@ function ReservationItem({
       <div>
         <strong>{charger.code}</strong> · {charger.name}
         <div className="hint">{charger.location}</div>
+        {position && (
+          <div className="hint">{t('reservations.plan', { n: position.part, total: position.total })}</div>
+        )}
         <div>
           {range} · {t('common.hours', { n: reservation.hours })}
         </div>
@@ -37,10 +64,14 @@ function ReservationItem({
           type="button"
           className="secondary"
           disabled={disabled}
-          aria-label={t('reservations.cancelLabel', { code: charger.code, range })}
+          aria-label={t(position ? 'reservations.cancelPlanLabel' : 'reservations.cancelLabel', {
+            code: charger.code,
+            range,
+          })}
+          title={position ? t('reservations.cancelPlanHint') : undefined}
           onClick={() => onCancel(reservation.id)}
         >
-          {t('reservations.cancel')}
+          {position ? t('reservations.cancelPlan') : t('reservations.cancel')}
         </button>
       )}
     </li>
@@ -51,6 +82,7 @@ export function ReservationList() {
   const { t } = useI18n();
   const { data, error, isPending, isError, isFetching, refetch } = useMyReservations();
   const cancel = useCancelReservation();
+  const positions = planPositions(data ?? []);
 
   return (
     <div className="reservation-list">
@@ -76,6 +108,7 @@ export function ReservationList() {
             <ReservationItem
               key={reservation.id}
               reservation={reservation}
+              position={positions.get(reservation.id)}
               disabled={cancel.isPending}
               onCancel={(id) => cancel.mutate(id)}
             />

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AvailableWindowResult } from '../src/api/types';
 import { ChargingWindowSection } from '../src/features/charging-window/ChargingWindowSection';
-import { jsonResponse, makeAvailability, makeWindowResult, withAvailability } from './fixtures';
+import { jsonResponse, makeAvailability, makePlan, makeWindowResult, withAvailability } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
 afterEach(() => {
@@ -187,6 +187,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
     vi.stubGlobal('fetch', (url: string) => {
       if (url.includes('/available')) return new Promise<Response>(() => undefined);
       if (url.endsWith('/api/chargers')) return Promise.resolve(jsonResponse({ chargers: [] }));
+      if (url.includes('/api/charging-plan')) return Promise.resolve(jsonResponse(makePlan()));
       return Promise.resolve(jsonResponse(makeWindowResult()));
     });
     renderWithProviders(<ChargingWindowSection />);
@@ -209,6 +210,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
         );
       }
       if (url.endsWith('/api/chargers')) return Promise.resolve(jsonResponse({ chargers: [] }));
+      if (url.includes('/api/charging-plan')) return Promise.resolve(jsonResponse(makePlan()));
       return Promise.resolve(jsonResponse(makeWindowResult()));
     });
     renderWithProviders(<ChargingWindowSection />);
@@ -229,6 +231,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
         return Promise.resolve(jsonResponse({ code: 'NOT_ENOUGH_DATA', message: 'x' }, 422));
       }
       if (url.endsWith('/api/chargers')) return Promise.resolve(jsonResponse({ chargers: [] }));
+      if (url.includes('/api/charging-plan')) return Promise.resolve(jsonResponse(makePlan()));
       return Promise.resolve(jsonResponse(makeWindowResult()));
     });
     renderWithProviders(<ChargingWindowSection />);

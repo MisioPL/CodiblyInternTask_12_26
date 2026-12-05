@@ -39,6 +39,8 @@ export const pl = {
   'error.VALIDATION_ERROR': 'Wysłane dane są niepoprawne.',
   'error.NOT_FOUND': 'Nie znaleziono żądanego zasobu.',
   'error.INTERNAL_ERROR': 'Wystąpił nieoczekiwany błąd serwera.',
+  'error.INVALID_PLAN':
+    'Części planu nakładają się, trwają razem ponad 6 godzin albo są w różnych miastach.',
   'error.fallback': 'Coś poszło nie tak. Spróbuj ponownie.',
 
   'energy.title': 'Miks energetyczny na 3 dni',
@@ -79,6 +81,24 @@ export const pl = {
   'availability.shorter': 'Albo krótszy, wolny fragment idealnego okna:',
   'availability.shorterDetails': '{range} ({hours} h, {share}).',
 
+  'plan.title': 'Plan z przerwami',
+  'plan.intro':
+    'Ładowanie można podzielić na części (pełne godziny), a gdy ładowarka jest zajęta, przesiąść się na inną w tym samym mieście.',
+  'plan.readyBy': 'Gotowe do',
+  'plan.readyByHint': 'Puste: do końca prognozy. Godziny w czasie {zone}.',
+  'plan.maxParts': 'Najwięcej części',
+  'plan.checking': 'Szukam planów…',
+  'plan.partialForecast': 'Prognoza sięga tylko do {until}, więc plan ułożono do tego momentu.',
+  'plan.kind.CONTINUOUS': 'Ciągłe ładowanie',
+  'plan.kind.WITH_BREAKS': 'Z przerwami, jedna ładowarka',
+  'plan.kind.WITH_CHARGER_CHANGE': 'Z przerwami i zmianą ładowarki',
+  'plan.cleanerBy': '+{diff} p.p. względem ciągłego',
+  'plan.summary': 'Części: {parts}, miasto: {city}',
+  'plan.part': '{range} · {hours} h · {code} · {share}',
+  'plan.book': 'Zarezerwuj ten plan',
+  'plan.booked': 'Zarezerwowano plan: {parts} części, razem {hours} h.',
+  'plan.partsTaken': 'Zajęte części: {parts}.',
+
   'reservation.title': 'Rezerwacja ładowarki',
   'reservation.loadingChargers': 'Ładowanie ładowarek…',
   'reservation.date': 'Data',
@@ -106,6 +126,10 @@ export const pl = {
   'reservations.none': 'Nie masz jeszcze żadnych rezerwacji.',
   'reservations.over': 'Zakończona',
   'reservations.cancel': 'Anuluj',
+  'reservations.plan': 'Plan, część {n} z {total}',
+  'reservations.cancelPlan': 'Anuluj plan',
+  'reservations.cancelPlanLabel': 'Anuluj cały plan {code} {range}',
+  'reservations.cancelPlanHint': 'Anulowanie usunie wszystkie części planu.',
   'reservations.cancelLabel': 'Anuluj rezerwację {code} {range}',
 
   'calendar.title': 'Kalendarz zajętości',

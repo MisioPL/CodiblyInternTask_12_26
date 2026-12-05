@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { WindowResult } from '../src/features/charging-window/WindowResult';
-import { jsonResponse, makeAvailability, makeWindowResult } from './fixtures';
+import { jsonResponse, makeAvailability, makePlan, makeWindowResult } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
 const CHARGERS = [
@@ -157,6 +157,7 @@ describe('availability after a reservation', () => {
           availabilityCalls.push(url);
           return jsonResponse(makeAvailability());
         }
+        if (url.includes('/api/charging-plan')) return jsonResponse(makePlan());
         if (url.includes('/api/charging-window')) return jsonResponse(makeWindowResult());
         if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
         if (init?.method === 'POST') {

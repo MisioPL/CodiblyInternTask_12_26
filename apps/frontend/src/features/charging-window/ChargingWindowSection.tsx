@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { AvailabilityPanel } from './AvailabilityPanel';
 import { ChargingWindowForm } from './ChargingWindowForm';
+import { PlanPanel } from './PlanPanel';
 import { WindowContextChart } from './WindowContextChart';
 import { WindowResult } from './WindowResult';
 
@@ -52,6 +53,7 @@ export function ChargingWindowSection({ onBook }: ChargingWindowSectionProps) {
             onRetry={() => void availability.refetch()}
             onBook={onBook}
           />
+          {params && <PlanPanel params={params} onBook={onBook} />}
         </>
       )}
     </section>

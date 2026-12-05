@@ -9,6 +9,7 @@ const KNOWN_CODES = new Set([
   'SLOT_TAKEN',
   'IN_PAST',
   'TOO_FAR',
+  'INVALID_PLAN',
   'RATE_LIMITED',
   'VALIDATION_ERROR',
   'NOT_FOUND',

@@ -7,8 +7,8 @@ import { jsonResponse, makeInterval } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
 const CHARGERS: Charger[] = [
-  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' },
-  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' },
+  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds', city: 'Leeds' },
 ];
 
 // "Now" is 2026-07-01 12:00 UTC, so the form defaults to 2026-07-02 10:00 London = 09:00 UTC.
