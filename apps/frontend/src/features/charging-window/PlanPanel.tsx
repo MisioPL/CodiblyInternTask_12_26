@@ -3,11 +3,12 @@ import { ApiError } from '../../api/client';
 import { usePlan } from '../../api/chargingPlan';
 import { useChargers, useCreateReservationPlan } from '../../api/reservations';
 import type { BookingRequest, PlanVariant, WindowParams } from '../../api/types';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatWindowRange } from '../../lib/format';
 import { zonedToUtc } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { PlanVariantCard } from './PlanVariantCard';
@@ -49,6 +50,9 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
   const book = useCreateReservationPlan();
   const codeOf = (id: string) => chargers.data?.find((charger) => charger.id === id)?.code ?? '?';
 
+  // A plan of several parts is only booked after the user has said yes to it.
+  const [asking, setAsking] = useState<PlanVariant | null>(null);
+
   const reserve = (variant: PlanVariant) => {
     book.reset();
     const [first] = variant.parts;
@@ -56,9 +60,15 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
       onBook?.({ start: first.start, hours: first.hours, chargerId: first.chargerId });
       return;
     }
+    setAsking(variant);
+  };
+
+  const bookAsked = () => {
+    if (!asking) return;
     book.mutate({
-      parts: variant.parts.map(({ chargerId, start, hours }) => ({ chargerId, start, hours })),
+      parts: asking.parts.map(({ chargerId, start, hours }) => ({ chargerId, start, hours })),
     });
+    setAsking(null);
   };
 
   const baseline = plan.data?.variants[0]?.kind === 'CONTINUOUS' ? plan.data.variants[0].cleanShare : null;
@@ -146,6 +156,29 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
           />
         ))}
       </div>
+
+      {asking && (
+        <ConfirmDialog
+          title={t('confirm.planTitle')}
+          confirmLabel={t('confirm.planYes')}
+          onConfirm={bookAsked}
+          onCancel={() => setAsking(null)}
+        >
+          <p>
+            {t('confirm.planText', {
+              parts: asking.parts.length,
+              hours: asking.parts.reduce((sum, part) => sum + part.hours, 0),
+            })}
+          </p>
+          <ul>
+            {asking.parts.map((part) => (
+              <li key={part.start}>
+                {codeOf(part.chargerId)}: {formatWindowRange(part.start, part.end, timeZone)}
+              </li>
+            ))}
+          </ul>
+        </ConfirmDialog>
+      )}
 
       {book.isSuccess && (
         <p role="status" className="success">

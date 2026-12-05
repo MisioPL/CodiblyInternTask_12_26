@@ -15,6 +15,7 @@ import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
+import { CancelDialog } from './ReservationList';
 import { fromWallClock, pastBackground, toCalendarEvents } from './calendarEvents';
 import { validRangeFor, viewLimits } from './viewRange';
 
@@ -45,6 +46,7 @@ export default function ReservationsCalendar() {
     [t],
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   const calendar = useCalendar(range);
   const chargers = useChargers();
@@ -119,6 +121,22 @@ export default function ReservationsCalendar() {
         datesSet={handleDatesSet}
         eventClick={handleEventClick}
       />
+      {selected && asking && (
+        <CancelDialog
+          reservation={selected}
+          total={
+            selected.planId
+              ? (mine.data?.filter((item) => item.planId === selected.planId).length ?? null)
+              : null
+          }
+          onConfirm={() => {
+            cancel.mutate(selected.id);
+            setAsking(false);
+            setSelectedId(null);
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
       {selected && (
         <div className="calendar-selection" role="status">
           <div>
@@ -133,10 +151,7 @@ export default function ReservationsCalendar() {
               type="button"
               className="secondary"
               disabled={cancel.isPending}
-              onClick={() => {
-                cancel.mutate(selected.id);
-                setSelectedId(null);
-              }}
+              onClick={() => setAsking(true)}
             >
               {t('calendar.cancel')}
             </button>

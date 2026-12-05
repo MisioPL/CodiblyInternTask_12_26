@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useCancelReservation, useMyReservations } from '../../api/reservations';
 import type { Reservation } from '../../api/types';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
@@ -78,11 +80,45 @@ function ReservationItem({
   );
 }
 
+// The question before a reservation, or all the parts of a plan, is cancelled.
+export function CancelDialog({
+  reservation,
+  total,
+  onConfirm,
+  onCancel,
+}: {
+  reservation: Reservation;
+  // How many parts the plan has; null for a reservation that is not part of one.
+  total: number | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { timeZone } = useTimeZone();
+  const { t } = useI18n();
+  const values = {
+    code: reservation.charger.code,
+    range: formatWindowRange(reservation.start, reservation.end, timeZone),
+    total: total ?? 0,
+  };
+  return (
+    <ConfirmDialog
+      title={t('confirm.cancelTitle')}
+      confirmLabel={t('confirm.cancelYes')}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    >
+      <p>{t(total ? 'confirm.cancelPlanText' : 'confirm.cancelText', values)}</p>
+    </ConfirmDialog>
+  );
+}
+
 export function ReservationList() {
   const { t } = useI18n();
   const { data, error, isPending, isError, isFetching, refetch } = useMyReservations();
   const cancel = useCancelReservation();
   const positions = planPositions(data ?? []);
+  const [asking, setAsking] = useState<Reservation | null>(null);
+  const askedPosition = asking ? positions.get(asking.id) : undefined;
 
   return (
     <div className="reservation-list">
@@ -101,6 +137,17 @@ export function ReservationList() {
           {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
         </p>
       )}
+      {asking && (
+        <CancelDialog
+          reservation={asking}
+          total={askedPosition?.total ?? null}
+          onConfirm={() => {
+            cancel.mutate(asking.id);
+            setAsking(null);
+          }}
+          onCancel={() => setAsking(null)}
+        />
+      )}
       {data && data.length === 0 && <p className="hint">{t('reservations.none')}</p>}
       {data && data.length > 0 && (
         <ul>
@@ -110,7 +157,7 @@ export function ReservationList() {
               reservation={reservation}
               position={positions.get(reservation.id)}
               disabled={cancel.isPending}
-              onCancel={(id) => cancel.mutate(id)}
+              onCancel={(id) => setAsking(data.find((item) => item.id === id) ?? null)}
             />
           ))}
         </ul>

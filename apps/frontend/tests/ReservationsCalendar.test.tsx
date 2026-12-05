@@ -189,6 +189,7 @@ describe('ReservationsCalendar', () => {
     await userEvent.click(await screen.findByText('EV-01 (moja)'));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Anuluj rezerwację' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, anuluj' }));
 
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true),

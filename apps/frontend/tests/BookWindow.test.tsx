@@ -186,6 +186,7 @@ describe('availability after a reservation', () => {
 
     await userEvent.click(await screen.findByRole('radio', { name: /EV-01/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Zarezerwuj' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await screen.findByText(/Zarezerwowano EV-01/);
     await waitFor(() => expect(availabilityCalls).toHaveLength(2));

@@ -203,6 +203,7 @@ describe('PlanPanel', () => {
 
       const card = screen.getByText('Z przerwami i zmianą ładowarki').closest('article')!;
       await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj plan' }));
 
       expect(await screen.findByRole('status')).toHaveTextContent('Zarezerwowano plan: 2 części, razem 3 h.');
       const [, init] = fetchMock.mock.calls.find(([url]) => (url as string).includes('/api/reservation-plans'))!;
@@ -223,6 +224,7 @@ describe('PlanPanel', () => {
 
       const card = screen.getByText('Z przerwami, jedna ładowarka').closest('article')!;
       await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj plan' }));
 
       await waitFor(() => expect(planUrls(fetchMock).length).toBeGreaterThan(before));
     });
@@ -237,6 +239,7 @@ describe('PlanPanel', () => {
 
       const card = screen.getByText('Z przerwami, jedna ładowarka').closest('article')!;
       await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj plan' }));
 
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent('Zajęte części: 2.');
@@ -249,6 +252,7 @@ describe('PlanPanel', () => {
 
       const card = screen.getByText('Z przerwami, jedna ładowarka').closest('article')!;
       await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj plan' }));
 
       const alert = await screen.findByRole('alert');
       expect(alert).not.toHaveTextContent('raw text');
@@ -276,6 +280,22 @@ describe('PlanPanel', () => {
 
       const card = screen.getByText('Ciągłe ładowanie').closest('article')!;
       expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('confirmation', () => {
+    it('asks before booking a plan, listing its parts, and books nothing on no', async () => {
+      const fetchMock = stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      const card = (await screen.findByText('Z przerwami, jedna ładowarka')).closest('article')!;
+
+      await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+
+      const dialog = screen.getByRole('alertdialog', { name: 'Potwierdź rezerwację planu' });
+      expect(dialog).toHaveTextContent('2 części, razem 3 h');
+      expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Nie, wróć' }));
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('reservation-plans'))).toHaveLength(0);
     });
   });
 

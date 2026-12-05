@@ -3,6 +3,7 @@ import { ApiError } from '../../api/client';
 import { useCalendar, useChargers, useCreateReservation } from '../../api/reservations';
 import type { Charger, Suggestion } from '../../api/types';
 import { useForecastEnd } from '../../api/energy';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
@@ -96,10 +97,16 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const [confirmedSlot, setConfirmedSlot] = useState<string | null>(null);
   const confirmed = slotKey !== null && confirmedSlot === slotKey;
 
+  const [asking, setAsking] = useState(false);
+  // The form only asks; the reservation is made once the question is answered with yes.
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!slot || !chargerId || selectedIsBusy || (beyondForecast && !confirmed)) return;
-    create.mutate({ chargerId, start: slot.start.toISOString(), hours });
+    setAsking(true);
+  };
+  const reserve = () => {
+    setAsking(false);
+    if (slot) create.mutate({ chargerId, start: slot.start.toISOString(), hours });
   };
 
   const pick = (suggestion: Suggestion) => {
@@ -262,6 +269,24 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
             {t('reservation.confirmBeyond')}
           </label>
         </div>
+      )}
+
+      {asking && slot && chosenCharger && (
+        <ConfirmDialog
+          title={t('confirm.reserveTitle')}
+          confirmLabel={t('confirm.reserveYes')}
+          onConfirm={reserve}
+          onCancel={() => setAsking(false)}
+        >
+          <p>
+            {t('confirm.reserveText', {
+              code: chosenCharger.code,
+              place: `${chosenCharger.city}, ${chosenCharger.location}`,
+              range: formatWindowRange(slot.start.toISOString(), slot.end.toISOString(), timeZone),
+              hours,
+            })}
+          </p>
+        </ConfirmDialog>
       )}
 
       <button type="submit" disabled={!canSubmit}>

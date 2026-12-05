@@ -105,6 +105,7 @@ describe('ReservationsSection: form', () => {
 
     await userEvent.click(await charger('EV-02'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await screen.findByText(/Zarezerwowano EV-01/);
     const [url, init] = callsTo(fetchMock, 'POST')[0]!;
@@ -132,6 +133,7 @@ describe('ReservationsSection: form', () => {
     await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '630');
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await waitFor(() => expect(callsTo(fetchMock, 'POST')).toHaveLength(1));
     expect(JSON.parse(callsTo(fetchMock, 'POST')[0]![1]!.body as string)).toEqual({
@@ -162,6 +164,7 @@ describe('ReservationsSection: form', () => {
     await userEvent.selectOptions(screen.getByLabelText('Czas ładowania'), '5');
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await waitFor(() => expect(callsTo(fetchMock, 'POST')).toHaveLength(1));
     expect(JSON.parse(callsTo(fetchMock, 'POST')[0]![1]!.body as string)).toEqual({
@@ -277,6 +280,7 @@ describe('ReservationsSection: form', () => {
 
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('najwyżej 31 dni');
   });
@@ -332,6 +336,7 @@ describe('ReservationsSection: beyond the forecast', () => {
     await userEvent.click(confirmBox());
     expect(submit()).toBeEnabled();
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await waitFor(() => expect(callsTo(fetchMock, 'POST')).toHaveLength(1));
   });
@@ -407,6 +412,7 @@ describe('ReservationsSection: conflict', () => {
 
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Ta ładowarka jest już zajęta');
@@ -420,6 +426,7 @@ describe('ReservationsSection: conflict', () => {
     renderWithProviders(<ReservationsSection />);
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await userEvent.click(await screen.findByRole('button', { name: /EV-01, najbliższy wolny termin/ }));
 
@@ -445,6 +452,7 @@ describe('ReservationsSection: conflict', () => {
     renderWithProviders(<ReservationsSection />);
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await userEvent.click(await screen.findByRole('button', { name: /najbliższy wolny termin/ }));
 
@@ -457,6 +465,7 @@ describe('ReservationsSection: conflict', () => {
     renderWithProviders(<ReservationsSection />);
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     await userEvent.click(await screen.findByRole('button', { name: /EV-02 \(Leeds\)/ }));
 
@@ -470,6 +479,7 @@ describe('ReservationsSection: conflict', () => {
 
     await userEvent.click(await charger('EV-01'));
     await userEvent.click(submit());
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).queryByRole('button')).not.toBeInTheDocument();
@@ -524,6 +534,7 @@ describe('ReservationsSection: my reservations', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.click(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, anuluj' }));
 
     await screen.findByText('Nie masz jeszcze żadnych rezerwacji.');
     expect(callsTo(fetchMock, 'DELETE')[0]![0]).toBe('http://localhost:3001/api/reservations/r1');
@@ -537,6 +548,7 @@ describe('ReservationsSection: my reservations', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.click(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, anuluj' }));
 
     expect(await screen.findByText(/Nie udało się anulować rezerwacji/)).toBeVisible();
     expect(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ })).toBeVisible();
@@ -600,6 +612,7 @@ describe('reservations of a plan', () => {
 
     const [first] = await screen.findAllByRole('button', { name: /Anuluj cały plan/ });
     await userEvent.click(first!);
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, anuluj' }));
 
     await waitFor(() => expect(screen.queryByText(/^Plan, część/)).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: /Anuluj rezerwację/ })).toBeVisible();
@@ -615,9 +628,49 @@ describe('reservations of a plan', () => {
 
     const [first] = await screen.findAllByRole('button', { name: /Anuluj cały plan/ });
     await userEvent.click(first!);
+    await userEvent.click(await screen.findByRole('button', { name: 'Tak, anuluj' }));
 
     expect(await screen.findByText(/Nie udało się anulować rezerwacji/)).toBeVisible();
     expect(await screen.findAllByRole('button', { name: /Anuluj cały plan/ })).toHaveLength(2);
+  });
+});
+
+describe('confirmations', () => {
+  it('asks before reserving and says what is reserved', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+    await userEvent.click(await charger('EV-01'));
+
+    await userEvent.click(submit());
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Potwierdź rezerwację' });
+    expect(dialog).toHaveTextContent('EV-01 (Londyn, Londyn)');
+    expect(dialog).toHaveTextContent('2 h');
+    expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
+  });
+
+  it('reserves nothing when the answer is no', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nie, wróć' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
+  });
+
+  it('asks before cancelling a reservation, and cancels nothing on no', async () => {
+    const { fetchMock } = stubBackend({ mine: [reservation()] });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ }));
+    expect(screen.getByRole('alertdialog', { name: 'Potwierdź anulowanie' })).toHaveTextContent('Anulować rezerwację EV-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Nie, wróć' }));
+
+    expect(callsTo(fetchMock, 'DELETE')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: /Anuluj rezerwację EV-01/ })).toBeVisible();
   });
 });
 
