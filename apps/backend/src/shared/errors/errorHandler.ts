@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { isForeignKeyViolation, isSlotTaken } from '../../db/errors.js';
 import { logger } from '../logger.js';
+import { ConflictError } from './ConflictError.js';
 import { DomainError } from './DomainError.js';
 import { IntegrationError } from './IntegrationError.js';
 import { NotFoundError } from './NotFoundError.js';
@@ -33,6 +34,16 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
       })),
     };
     res.status(400).json(body);
+    return;
+  }
+
+  if (error instanceof ConflictError) {
+    const body: ApiErrorBody = {
+      code: error.code,
+      message: error.message,
+      ...(error.details !== undefined && { details: error.details }),
+    };
+    res.status(409).json(body);
     return;
   }
 

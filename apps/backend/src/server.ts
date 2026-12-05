@@ -20,8 +20,12 @@ const energyService = new EnergyService(
   forecastCache,
 );
 const windowsService = new WindowsService(energyService);
-const chargersService = new ChargersService(new PrismaChargersRepository(prisma));
-const reservationsService = new ReservationsService(new PrismaReservationsRepository(prisma));
+const chargersRepository = new PrismaChargersRepository(prisma);
+const chargersService = new ChargersService(chargersRepository);
+const reservationsService = new ReservationsService(
+  new PrismaReservationsRepository(prisma),
+  chargersRepository,
+);
 const app = createApp(config, {
   energyService,
   windowsService,

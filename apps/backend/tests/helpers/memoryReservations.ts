@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { ChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
 import type { ReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
 import type {
   ChargerSummary,
@@ -15,6 +16,12 @@ export const UNKNOWN_CHARGER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const CHARGERS: Record<string, ChargerSummary> = {
   [CHARGER_1]: { code: 'KRK-01', name: 'Ładowarka 1', location: 'Kraków' },
   [CHARGER_2]: { code: 'KRK-02', name: 'Ładowarka 2', location: 'Kraków' },
+};
+
+// The chargers the in-memory reservations know about, as the chargers repository returns them.
+export const MEMORY_CHARGERS: ChargersRepository = {
+  findAll: async () =>
+    Object.entries(CHARGERS).map(([id, summary]) => ({ id, ...summary })),
 };
 
 // Error shaped like the one Prisma raises for a failed Postgres constraint.
@@ -61,6 +68,12 @@ export class InMemoryReservations implements ReservationsRepository {
   async findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]> {
     return this.rows
       .filter((row) => row.startsAt < to && row.endsAt > from)
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  }
+
+  async findByCharger(chargerId: string, from: Date, to: Date): Promise<ReservationRecord[]> {
+    return this.rows
+      .filter((row) => row.chargerId === chargerId && row.startsAt < to && row.endsAt > from)
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 

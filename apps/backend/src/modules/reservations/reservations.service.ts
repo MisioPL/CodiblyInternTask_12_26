@@ -1,13 +1,27 @@
+import { isSlotTaken } from '../../db/errors.js';
+import { ConflictError } from '../../shared/errors/ConflictError.js';
 import { DomainError } from '../../shared/errors/DomainError.js';
 import { NotFoundError } from '../../shared/errors/NotFoundError.js';
+import { logger } from '../../shared/logger.js';
+import type { ChargersRepository } from '../chargers/chargers.repository.js';
 import { HOUR_MS } from './reservations.constants.js';
+import { SUGGESTION_HORIZON_HOURS, findNearestFreeStart } from './reservations.suggestions.js';
 import type { CreateReservationBody } from './reservations.schema.js';
 import type { ReservationsRepository } from './reservations.repository.js';
-import type { CalendarEntry, ReservationDto, ReservationRecord } from './reservations.types.js';
+import type {
+  CalendarEntry,
+  ChargerSummary,
+  ReservationDto,
+  ReservationRecord,
+  Suggestion,
+} from './reservations.types.js';
+
+const MAX_OTHER_CHARGER_SUGGESTIONS = 3;
 
 export class ReservationsService {
   constructor(
     private readonly repository: ReservationsRepository,
+    private readonly chargers: ChargersRepository,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -18,13 +32,17 @@ export class ReservationsService {
 
     // Overlaps and unknown chargers are rejected by the database, which is the only place
     // that can decide it reliably when requests arrive at the same time.
-    const created = await this.repository.create({
-      chargerId,
-      userId,
-      startsAt: start,
-      endsAt: new Date(start.getTime() + hours * HOUR_MS),
-    });
-    return toDto(created);
+    const endsAt = new Date(start.getTime() + hours * HOUR_MS);
+    try {
+      const created = await this.repository.create({ chargerId, userId, startsAt: start, endsAt });
+      return toDto(created);
+    } catch (error) {
+      if (!isSlotTaken(error)) throw error;
+      const suggestions = await this.suggest(chargerId, start, endsAt, hours);
+      throw new ConflictError('SLOT_TAKEN', 'The charger is already reserved in the requested time', {
+        suggestions,
+      });
+    }
   }
 
   async listMine(userId: string): Promise<ReservationDto[]> {
@@ -41,6 +59,66 @@ export class ReservationsService {
     if (!(await this.repository.deleteOwned(id, userId))) {
       throw new NotFoundError('Reservation not found');
     }
+  }
+
+  // Advice only: if looking for alternatives fails, the conflict is still reported without them.
+  private async suggest(
+    chargerId: string,
+    start: Date,
+    end: Date,
+    hours: number,
+  ): Promise<Suggestion[]> {
+    try {
+      const [allChargers, nearest, busyNow] = await Promise.all([
+        this.chargers.findAll(),
+        this.nearestFreeSlot(chargerId, start, hours),
+        this.repository.findOverlapping(start, end),
+      ]);
+      const summaryOf = (id: string): ChargerSummary | undefined => {
+        const found = allChargers.find((charger) => charger.id === id);
+        return found && { code: found.code, name: found.name, location: found.location };
+      };
+
+      const suggestions: Suggestion[] = [];
+      const own = summaryOf(chargerId);
+      if (nearest && own) {
+        suggestions.push({
+          kind: 'NEAREST_FREE_SLOT',
+          chargerId,
+          charger: own,
+          start: nearest.toISOString(),
+          end: new Date(nearest.getTime() + hours * HOUR_MS).toISOString(),
+        });
+      }
+
+      const busyChargers = new Set(busyNow.map((record) => record.chargerId));
+      allChargers
+        .filter((charger) => charger.id !== chargerId && !busyChargers.has(charger.id))
+        .slice(0, MAX_OTHER_CHARGER_SUGGESTIONS)
+        .forEach((charger) =>
+          suggestions.push({
+            kind: 'OTHER_CHARGER',
+            chargerId: charger.id,
+            charger: { code: charger.code, name: charger.name, location: charger.location },
+            start: start.toISOString(),
+            end: end.toISOString(),
+          }),
+        );
+      return suggestions;
+    } catch (error) {
+      logger.error('Could not build reservation suggestions', error);
+      return [];
+    }
+  }
+
+  private async nearestFreeSlot(chargerId: string, start: Date, hours: number): Promise<Date | null> {
+    const margin = SUGGESTION_HORIZON_HOURS * HOUR_MS;
+    const busy = await this.repository.findByCharger(
+      chargerId,
+      new Date(start.getTime() - margin),
+      new Date(start.getTime() + hours * HOUR_MS + margin),
+    );
+    return findNearestFreeStart(busy, start, hours, this.now());
   }
 }
 

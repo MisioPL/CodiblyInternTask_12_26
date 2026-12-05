@@ -6,6 +6,8 @@ export interface ReservationsRepository {
   findByUser(userId: string): Promise<ReservationRecord[]>;
   // Everyone's reservations that overlap the half-open range [from, to).
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]>;
+  // Reservations of one charger that overlap the half-open range [from, to).
+  findByCharger(chargerId: string, from: Date, to: Date): Promise<ReservationRecord[]>;
   // Returns false when the user has no such reservation.
   deleteOwned(id: string, userId: string): Promise<boolean>;
 }
@@ -30,6 +32,14 @@ export class PrismaReservationsRepository implements ReservationsRepository {
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]> {
     return this.prisma.reservation.findMany({
       where: { startsAt: { lt: to }, endsAt: { gt: from } },
+      include: withCharger,
+      orderBy: { startsAt: 'asc' },
+    });
+  }
+
+  findByCharger(chargerId: string, from: Date, to: Date): Promise<ReservationRecord[]> {
+    return this.prisma.reservation.findMany({
+      where: { chargerId, startsAt: { lt: to }, endsAt: { gt: from } },
       include: withCharger,
       orderBy: { startsAt: 'asc' },
     });

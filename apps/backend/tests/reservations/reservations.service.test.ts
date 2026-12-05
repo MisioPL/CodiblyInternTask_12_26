@@ -2,14 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { ReservationsService } from '../../src/modules/reservations/reservations.service.js';
 import { DomainError } from '../../src/shared/errors/DomainError.js';
 import { NotFoundError } from '../../src/shared/errors/NotFoundError.js';
-import { isSlotTaken } from '../../src/db/errors.js';
-import { CHARGER_1, CHARGER_2, InMemoryReservations, USER_A, USER_B } from '../helpers/memoryReservations.js';
+import { ConflictError } from '../../src/shared/errors/ConflictError.js';
+import {
+  CHARGER_1,
+  CHARGER_2,
+  InMemoryReservations,
+  MEMORY_CHARGERS,
+  USER_A,
+  USER_B,
+} from '../helpers/memoryReservations.js';
 
 const NOW = new Date('2026-12-03T10:00:00Z');
 
 function setup() {
   const repository = new InMemoryReservations();
-  const service = new ReservationsService(repository, () => NOW);
+  const service = new ReservationsService(repository, MEMORY_CHARGERS, () => NOW);
   const book = (userId: string, chargerId: string, start: string, hours: number) =>
     service.create(userId, { chargerId, start: new Date(start), hours });
   return { repository, service, book };
@@ -60,7 +67,7 @@ describe('ReservationsService.create', () => {
   it('uses the current time of the clock it was given', async () => {
     const repository = new InMemoryReservations();
     let current = new Date('2026-12-03T10:00:00Z');
-    const service = new ReservationsService(repository, () => current);
+    const service = new ReservationsService(repository, MEMORY_CHARGERS, () => current);
     const input = { chargerId: CHARGER_1, start: new Date('2026-12-03T12:00:00Z'), hours: 1 };
 
     await expect(service.create(USER_A, input)).resolves.toBeDefined();
@@ -70,19 +77,27 @@ describe('ReservationsService.create', () => {
     ).rejects.toMatchObject({ code: 'IN_PAST' });
   });
 
-  it('lets a taken slot surface as the database error', async () => {
+  it('reports a taken slot as a SLOT_TAKEN conflict', async () => {
     const { book } = setup();
     await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 2);
 
     const error = await book(USER_B, CHARGER_1, '2026-12-10T11:00:00Z', 2).catch((e: unknown) => e);
 
-    expect(isSlotTaken(error)).toBe(true);
+    expect(error).toBeInstanceOf(ConflictError);
+    expect((error as ConflictError).code).toBe('SLOT_TAKEN');
   });
 
   it('does not check the past before handing over to the database for valid starts', async () => {
     const create = vi.fn().mockRejectedValue(new Error('boom'));
     const service = new ReservationsService(
-      { create, findByUser: vi.fn(), findOverlapping: vi.fn(), deleteOwned: vi.fn() },
+      {
+        create,
+        findByUser: vi.fn(),
+        findOverlapping: vi.fn(),
+        findByCharger: vi.fn(),
+        deleteOwned: vi.fn(),
+      },
+      MEMORY_CHARGERS,
       () => NOW,
     );
 

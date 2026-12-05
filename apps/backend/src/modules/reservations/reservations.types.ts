@@ -42,3 +42,14 @@ export interface CalendarEntry {
   end: string;
   mine: boolean;
 }
+
+export type SuggestionKind = 'NEAREST_FREE_SLOT' | 'OTHER_CHARGER';
+
+// Sent with a 409 so the client can offer a free alternative.
+export interface Suggestion {
+  kind: SuggestionKind;
+  chargerId: string;
+  charger: ChargerSummary;
+  start: string;
+  end: string;
+}

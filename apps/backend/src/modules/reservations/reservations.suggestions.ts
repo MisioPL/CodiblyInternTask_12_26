@@ -1,0 +1,35 @@
+import { HOUR_MS } from './reservations.constants.js';
+
+export interface BusyInterval {
+  startsAt: Date;
+  endsAt: Date;
+}
+
+// How far from the requested start we look for a free slot of the same charger.
+export const SUGGESTION_HORIZON_HOURS = 48;
+
+const overlaps = (busy: BusyInterval[], start: number, end: number): boolean =>
+  busy.some((item) => item.startsAt.getTime() < end && item.endsAt.getTime() > start);
+
+// The free slot of the same length (starting on a full hour, in the future) that is closest
+// to the requested start. At the same distance the earlier one wins. Returns null when there
+// is none within the horizon.
+export function findNearestFreeStart(
+  busy: BusyInterval[],
+  requestedStart: Date,
+  hours: number,
+  now: Date,
+  horizonHours = SUGGESTION_HORIZON_HOURS,
+): Date | null {
+  const length = hours * HOUR_MS;
+  const isFree = (start: number) =>
+    start > now.getTime() && !overlaps(busy, start, start + length);
+
+  for (let offset = 1; offset <= horizonHours; offset += 1) {
+    const earlier = requestedStart.getTime() - offset * HOUR_MS;
+    if (isFree(earlier)) return new Date(earlier);
+    const later = requestedStart.getTime() + offset * HOUR_MS;
+    if (isFree(later)) return new Date(later);
+  }
+  return null;
+}

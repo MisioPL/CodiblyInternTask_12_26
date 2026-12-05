@@ -16,6 +16,7 @@ const unusedReservations: ReservationsRepository = {
   },
   findByUser: async () => [],
   findOverlapping: async () => [],
+  findByCharger: async () => [],
   deleteOwned: async () => false,
 };
 
@@ -41,9 +42,11 @@ export function buildApp(
   const cache = options.cache ? new SingleFlightCache<Forecast>(new MemoryCacheStore(now)) : undefined;
   const energyService = new EnergyService({ fetchGeneration }, now, cache);
   const windowsService = new WindowsService(energyService, now);
-  const chargersService = new ChargersService(options.chargers ?? { findAll: async () => [] });
+  const chargersRepository = options.chargers ?? { findAll: async () => [] };
+  const chargersService = new ChargersService(chargersRepository);
   const reservationsService = new ReservationsService(
     options.reservations ?? unusedReservations,
+    chargersRepository,
     now,
   );
   return createApp(
