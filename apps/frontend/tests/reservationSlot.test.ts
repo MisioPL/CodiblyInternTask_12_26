@@ -20,6 +20,24 @@ describe('resolveSlot', () => {
     });
   });
 
+  it('resolves a start on the half hour and ends it a whole number of hours later', () => {
+    expect(resolveSlot('2026-07-02', 10 * 60 + 30, 2, LONDON, NOW)).toEqual({
+      slot: { start: new Date('2026-07-02T09:30:00.000Z'), end: new Date('2026-07-02T11:30:00.000Z') },
+    });
+  });
+
+  it('treats a half hour just after now as the future and the one before as the past', () => {
+    // NOW is 13:00 London time.
+    expect(resolveSlot('2026-07-01', 13 * 60 + 30, 1, LONDON, NOW)).toHaveProperty('slot');
+    expect(resolveSlot('2026-07-01', 12 * 60 + 30, 1, LONDON, NOW)).toEqual({ problem: 'IN_PAST' });
+  });
+
+  it('rejects the skipped half hour on a clock-change day', () => {
+    const spring = new Date('2027-03-20T12:00:00.000Z');
+    expect(resolveSlot('2027-03-28', 90, 2, LONDON, spring)).toEqual({ problem: 'INVALID_HOUR' });
+    expect(resolveSlot('2027-03-28', 150, 2, LONDON, spring)).toHaveProperty('slot');
+  });
+
   it('rejects a start in the past or exactly now', () => {
     expect(resolveSlot('2026-07-01', 540, 2, LONDON, NOW)).toEqual({ problem: 'IN_PAST' });
     expect(resolveSlot('2026-07-01', 780, 2, LONDON, NOW)).toEqual({ problem: 'IN_PAST' });
@@ -53,6 +71,14 @@ const suggestion: Suggestion = {
 describe('suggestionToFields', () => {
   it('converts the start to the date and hour on the zone clock', () => {
     expect(suggestionToFields(suggestion, LONDON)).toEqual({ chargerId: 'c2', date: '2026-07-03', minutes: 0 });
+  });
+});
+
+describe('suggestionToFields on the half hour', () => {
+  it('keeps the minutes', () => {
+    const half: Suggestion = { ...suggestion, start: '2026-07-02T09:30:00.000Z', end: '2026-07-02T11:30:00.000Z' };
+
+    expect(suggestionToFields(half, LONDON)).toEqual({ chargerId: 'c2', date: '2026-07-02', minutes: 630 });
   });
 });
 

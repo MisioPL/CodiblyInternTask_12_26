@@ -149,8 +149,51 @@ describe('time rules enforced by the database', () => {
     expect(isCheckViolation(error)).toBe(true);
   });
 
+  it('accepts a start and an end on the half hour', async () => {
+    const stored = await reserve('KRK-01', new Date('2026-12-20T10:30:00Z'), new Date('2026-12-20T12:30:00Z'));
+
+    expect(stored.startsAt).toEqual(new Date('2026-12-20T10:30:00Z'));
+    expect(stored.endsAt).toEqual(new Date('2026-12-20T12:30:00Z'));
+  });
+
+  it.each([
+    ['one and a half hours', '2026-12-20T10:30:00Z', '2026-12-20T12:00:00Z'],
+    ['half an hour', '2026-12-20T10:00:00Z', '2026-12-20T10:30:00Z'],
+    ['two and a half hours', '2026-12-20T10:00:00Z', '2026-12-20T12:30:00Z'],
+  ])('rejects a length of %s', async (_name, start, end) => {
+    const error = await rejectionOf(reserve('KRK-01', new Date(start), new Date(end)));
+
+    expect(isCheckViolation(error)).toBe(true);
+  });
+
+  it('detects an overlap of half an hour', async () => {
+    await reserve('KRK-01', at(10), at(12));
+
+    const error = await rejectionOf(
+      reserve('KRK-01', new Date('2026-12-20T11:30:00Z'), new Date('2026-12-20T12:30:00Z')),
+    );
+
+    expect(isSlotTaken(error)).toBe(true);
+  });
+
+  it('allows a reservation that starts on the half hour right after another one ends', async () => {
+    await reserve('KRK-01', new Date('2026-12-20T10:30:00Z'), new Date('2026-12-20T11:30:00Z'));
+
+    await expect(
+      reserve('KRK-01', new Date('2026-12-20T11:30:00Z'), new Date('2026-12-20T12:30:00Z')),
+    ).resolves.toBeDefined();
+  });
+
   it('rejects an end that is not on a full hour', async () => {
     const error = await rejectionOf(reserve('KRK-01', at(10), new Date('2026-12-20T12:30:00Z')));
+
+    expect(isCheckViolation(error)).toBe(true);
+  });
+
+  it('rejects a start a quarter past', async () => {
+    const error = await rejectionOf(
+      reserve('KRK-01', new Date('2026-12-20T10:45:00Z'), new Date('2026-12-20T12:45:00Z')),
+    );
 
     expect(isCheckViolation(error)).toBe(true);
   });

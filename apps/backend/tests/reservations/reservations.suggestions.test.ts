@@ -98,6 +98,53 @@ describe('findNearestFreeStart', () => {
     expect(nearest(intervals, at(12), 2, NOW, 6)).toBe(at(6).toISOString());
   });
 
+  describe('half-hour starts', () => {
+    const minute = (minutes: number) => new Date(at(0).getTime() + minutes * 60_000);
+    const between = (fromMinute: number, toMinute: number) => ({
+      startsAt: minute(fromMinute),
+      endsAt: minute(toMinute),
+    });
+
+    it('suggests a start on the half hour when that is the closest free one', () => {
+      // Busy 08:00-11:30; asking for 10:00-11:00. Later fits from 11:30 (1.5 h), earlier only
+      // from 07:00 (3 h).
+      expect(
+        findNearestFreeStart([between(8 * 60, 11 * 60 + 30)], at(10), 1, NOW)?.toISOString(),
+      ).toBe(minute(11 * 60 + 30).toISOString());
+    });
+
+    it('does not fit a slot into a gap that ends on the half hour when it is too short', () => {
+      // The gap 12:00-13:30 is only 1.5 h long, so a 2 h slot goes before 08:00 instead.
+      const busy = [between(8 * 60, 12 * 60), between(13 * 60 + 30, 18 * 60)];
+
+      expect(findNearestFreeStart(busy, at(11), 2, NOW)?.toISOString()).toBe(at(6).toISOString());
+    });
+
+    it('fits a 1 h slot into the same gap on either half hour', () => {
+      const busy = [between(8 * 60, 12 * 60), between(13 * 60 + 30, 18 * 60)];
+
+      expect(findNearestFreeStart(busy, at(11), 1, NOW)?.toISOString()).toBe(at(12).toISOString());
+    });
+
+    it('works from a requested start that is itself on the half hour', () => {
+      // Asking for 10:30-12:30 with 10:00-12:00 taken: 12:00 is the first free start (1.5 h later),
+      // while 08:00 is 2.5 h earlier.
+      const busy = [between(10 * 60, 12 * 60)];
+
+      expect(findNearestFreeStart(busy, minute(10 * 60 + 30), 2, NOW)?.toISOString()).toBe(
+        at(12).toISOString(),
+      );
+    });
+
+    it('does not suggest a start after the latest allowed one, also on the half hour', () => {
+      const latest = minute(10 * 60 + 30);
+
+      expect(findNearestFreeStart([between(8 * 60, 11 * 60)], at(10), 1, NOW, 48, latest)?.toISOString()).toBe(
+        at(7).toISOString(),
+      );
+    });
+  });
+
   it('works with no reservations at all', () => {
     // The closest start is half an hour earlier.
     expect(nearest([], at(10), 2)).toBe(new Date(at(9).getTime() + 30 * 60_000).toISOString());

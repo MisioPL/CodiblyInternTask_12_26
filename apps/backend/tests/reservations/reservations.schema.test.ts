@@ -38,6 +38,22 @@ describe('createReservationBodySchema', () => {
     expect(issuePaths({ ...valid, start })).toEqual(['start']);
   });
 
+  it.each([
+    ['a full hour', '2026-12-10T10:00:00Z'],
+    ['a half hour', '2026-12-10T10:30:00Z'],
+    ['midnight', '2026-12-10T00:00:00Z'],
+    ['the last half hour of the day', '2026-12-10T23:30:00Z'],
+  ])('accepts a start on %s', (_name, start) => {
+    expect(createReservationBodySchema.safeParse({ ...valid, start }).success).toBe(true);
+  });
+
+  it('accepts a half hour written with an offset that is itself half an hour off', () => {
+    // 10:00 in India (UTC+05:30) is 04:30 UTC, which is a half hour in absolute time.
+    const parsed = createReservationBodySchema.parse({ ...valid, start: '2026-12-10T10:00:00+05:30' });
+
+    expect(parsed.start).toEqual(new Date('2026-12-10T04:30:00Z'));
+  });
+
   it('accepts a full hour written with an offset', () => {
     const parsed = createReservationBodySchema.parse({ ...valid, start: '2026-12-10T11:00:00+01:00' });
 

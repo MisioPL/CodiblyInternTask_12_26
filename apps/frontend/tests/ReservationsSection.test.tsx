@@ -104,6 +104,48 @@ describe('ReservationsSection: form', () => {
     expect(JSON.parse(init!.body as string)).toEqual({ chargerId: 'c2', start: DEFAULT_START, hours: 2 });
   });
 
+  it('offers a start every 30 minutes', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    const options = within(screen.getByLabelText('Godzina rozpoczęcia')).getAllByRole('option');
+
+    expect(options).toHaveLength(48);
+    expect(options[0]).toHaveTextContent('00:00');
+    expect(options[1]).toHaveTextContent('00:30');
+    expect(options.at(-1)).toHaveTextContent('23:30');
+    await charger('EV-01');
+  });
+
+  it('books from the half hour', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '630');
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST')).toHaveLength(1));
+    expect(JSON.parse(callsTo(fetchMock, 'POST')[0]![1]!.body as string)).toEqual({
+      chargerId: 'c1',
+      start: '2026-07-02T09:30:00.000Z',
+      hours: 2,
+    });
+  });
+
+  it('refuses a half hour that is already over', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.clear(screen.getByLabelText('Data'));
+    await userEvent.type(screen.getByLabelText('Data'), '2026-07-01');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '750');
+    await userEvent.click(await charger('EV-01'));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('musi zaczynać się w przyszłości');
+    expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
+  });
+
   it('sends the chosen hour and duration', async () => {
     const { fetchMock } = stubBackend();
     renderWithProviders(<ReservationsSection />);
@@ -328,6 +370,28 @@ describe('ReservationsSection: conflict', () => {
     expect(await charger('EV-01')).toBeChecked();
     expect(screen.queryByText(/Ta ładowarka jest już zajęta/)).not.toBeInTheDocument();
     expect(callsTo(fetchMock, 'POST')).toHaveLength(1);
+  });
+
+  it('fills the form with a suggestion that starts on the half hour', async () => {
+    const half: Suggestion = {
+      kind: 'NEAREST_FREE_SLOT',
+      chargerId: 'c1',
+      charger: { code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+      start: '2026-07-02T10:30:00.000Z',
+      end: '2026-07-02T12:30:00.000Z',
+    };
+    stubBackend({
+      createResponse: () =>
+        jsonResponse({ code: 'SLOT_TAKEN', message: 'taken', details: { suggestions: [half] } }, 409),
+    });
+    renderWithProviders(<ReservationsSection />);
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    await userEvent.click(await screen.findByRole('button', { name: /najbliższy wolny termin/ }));
+
+    // 10:30 UTC is 11:30 London time in July.
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveDisplayValue('11:30');
   });
 
   it('switches charger when the suggestion is for another one', async () => {

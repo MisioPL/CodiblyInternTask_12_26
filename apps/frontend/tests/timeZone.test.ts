@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addHours, dateInZone, hourInZone, zonedToUtc } from '../src/lib/timeZone';
+import { addHours, dateInZone, hourInZone, minuteOfDayInZone, zonedToUtc } from '../src/lib/timeZone';
 
 const LONDON = 'Europe/London';
 
@@ -31,6 +31,46 @@ describe('zonedToUtc', () => {
   it('returns null for a malformed date', () => {
     expect(zonedToUtc('', 10, LONDON)).toBeNull();
     expect(zonedToUtc('nonsense', 10, LONDON)).toBeNull();
+  });
+});
+
+describe('zonedToUtc with minutes', () => {
+  it('adds the minutes to the wall clock', () => {
+    expect(zonedToUtc('2026-12-05', 10, LONDON, 30)?.toISOString()).toBe('2026-12-05T10:30:00.000Z');
+    expect(zonedToUtc('2026-07-01', 10, LONDON, 30)?.toISOString()).toBe('2026-07-01T09:30:00.000Z');
+  });
+
+  it('keeps working in a zone with a half-hour offset', () => {
+    expect(zonedToUtc('2026-12-05', 10, 'Asia/Kolkata', 0)?.toISOString()).toBe('2026-12-05T04:30:00.000Z');
+    expect(zonedToUtc('2026-12-05', 10, 'Asia/Kolkata', 30)?.toISOString()).toBe('2026-12-05T05:00:00.000Z');
+  });
+
+  it('returns null for a half hour inside the skipped hour', () => {
+    expect(zonedToUtc('2026-03-29', 1, LONDON, 30)).toBeNull();
+    expect(zonedToUtc('2026-03-29', 2, LONDON, 30)?.toISOString()).toBe('2026-03-29T01:30:00.000Z');
+  });
+
+  it('defaults to the full hour', () => {
+    expect(zonedToUtc('2026-12-05', 10, LONDON)?.toISOString()).toBe('2026-12-05T10:00:00.000Z');
+  });
+});
+
+describe('minuteOfDayInZone', () => {
+  it('counts minutes since midnight on the zone clock', () => {
+    expect(minuteOfDayInZone('2026-12-05T10:30:00.000Z', LONDON)).toBe(630);
+    expect(minuteOfDayInZone('2026-07-01T23:30:00.000Z', LONDON)).toBe(30);
+    expect(minuteOfDayInZone('2026-12-05T00:00:00.000Z', LONDON)).toBe(0);
+  });
+
+  it('includes the minutes of half-hour zones', () => {
+    expect(minuteOfDayInZone('2026-12-05T04:30:00.000Z', 'Asia/Kolkata')).toBe(10 * 60);
+    expect(minuteOfDayInZone('2026-12-05T04:00:00.000Z', 'Asia/Kolkata')).toBe(9 * 60 + 30);
+  });
+
+  it('round-trips with zonedToUtc', () => {
+    const start = zonedToUtc('2026-07-02', 17, LONDON, 30)!;
+    expect(minuteOfDayInZone(start, LONDON)).toBe(17 * 60 + 30);
+    expect(dateInZone(start, LONDON)).toBe('2026-07-02');
   });
 });
 

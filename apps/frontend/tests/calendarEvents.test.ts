@@ -10,6 +10,16 @@ describe('toWallClock', () => {
     expect(toWallClock('2026-07-01T09:00:00.000Z', LONDON)).toBe('2026-07-01T10:00:00');
   });
 
+  it('keeps the minutes of a half-hour start', () => {
+    expect(toWallClock('2026-12-07T10:30:00.000Z', LONDON)).toBe('2026-12-07T10:30:00');
+    expect(toWallClock('2026-07-01T09:30:00.000Z', LONDON)).toBe('2026-07-01T10:30:00');
+  });
+
+  it('works in a zone with a half-hour offset', () => {
+    expect(toWallClock('2026-12-07T04:30:00.000Z', 'Asia/Kolkata')).toBe('2026-12-07T10:00:00');
+    expect(toWallClock('2026-12-07T05:00:00.000Z', 'Asia/Kolkata')).toBe('2026-12-07T10:30:00');
+  });
+
   it('rolls over midnight with the zone offset', () => {
     expect(toWallClock('2026-07-01T23:00:00.000Z', LONDON)).toBe('2026-07-02T00:00:00');
     expect(toWallClock('2026-12-04T23:00:00.000Z', 'Europe/Warsaw')).toBe('2026-12-05T00:00:00');
@@ -20,6 +30,17 @@ describe('fromWallClock', () => {
   it('turns a UTC-marked wall clock into the real instant', () => {
     expect(fromWallClock(new Date('2026-12-07T00:00:00Z'), LONDON).toISOString()).toBe('2026-12-07T00:00:00.000Z');
     expect(fromWallClock(new Date('2026-07-01T00:00:00Z'), LONDON).toISOString()).toBe('2026-06-30T23:00:00.000Z');
+  });
+
+  it('keeps the minutes of a half-hour wall clock', () => {
+    expect(fromWallClock(new Date('2026-12-07T10:30:00Z'), LONDON).toISOString()).toBe('2026-12-07T10:30:00.000Z');
+    expect(fromWallClock(new Date('2026-07-01T10:30:00Z'), LONDON).toISOString()).toBe('2026-07-01T09:30:00.000Z');
+  });
+
+  it('inverts toWallClock on the half hour too', () => {
+    const instant = '2026-07-01T09:30:00.000Z';
+    const wall = new Date(`${toWallClock(instant, LONDON)}Z`);
+    expect(fromWallClock(wall, LONDON).toISOString()).toBe(instant);
   });
 
   it('inverts toWallClock', () => {
@@ -69,6 +90,21 @@ describe('toCalendarEvents', () => {
   it('falls back to a generic title when the charger is not known yet', () => {
     expect(toCalendarEvents(entries, [], LONDON)[1]!.title).toBe('Ładowarka (zajęta)');
     expect(toCalendarEvents(entries, chargers, LONDON)[2]!.title).toBe('Ładowarka (zajęta)');
+  });
+
+  it('places a half-hour booking on the half hour', () => {
+    const half: CalendarEntry = {
+      id: 'r2',
+      chargerId: 'c1',
+      start: '2026-12-07T10:30:00.000Z',
+      end: '2026-12-07T12:30:00.000Z',
+      mine: true,
+    };
+
+    expect(toCalendarEvents([half], chargers, LONDON)[0]).toMatchObject({
+      start: '2026-12-07T10:30:00',
+      end: '2026-12-07T12:30:00',
+    });
   });
 
   it('returns nothing for no entries', () => {

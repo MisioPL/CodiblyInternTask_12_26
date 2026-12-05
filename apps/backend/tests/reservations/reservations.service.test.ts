@@ -50,6 +50,24 @@ describe('ReservationsService.create', () => {
     expect(repository.rows).toHaveLength(0);
   });
 
+  it('stores a half-hour start and computes the end from it', async () => {
+    const { book } = setup();
+
+    const created = await book(USER_A, CHARGER_1, '2026-12-10T10:30:00Z', 3);
+
+    expect(created).toMatchObject({
+      start: '2026-12-10T10:30:00.000Z',
+      end: '2026-12-10T13:30:00.000Z',
+      hours: 3,
+    });
+  });
+
+  it('accepts the next half hour after now', async () => {
+    const { book } = setup();
+
+    await expect(book(USER_A, CHARGER_1, '2026-12-03T10:30:00Z', 1)).resolves.toBeDefined();
+  });
+
   it('treats a start exactly now as the past', async () => {
     const { book } = setup();
 

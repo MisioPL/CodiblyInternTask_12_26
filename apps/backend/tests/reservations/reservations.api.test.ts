@@ -111,6 +111,50 @@ describe('POST /api/reservations', () => {
     expect(res.status).toBe(201);
   });
 
+  describe('half-hour starts', () => {
+    it('creates a reservation that starts on the half hour', async () => {
+      const res = await book(setup().app, USER_A, slot(CHARGER_1, '2026-12-10T10:30:00Z', 2));
+
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({
+        start: '2026-12-10T10:30:00.000Z',
+        end: '2026-12-10T12:30:00.000Z',
+        hours: 2,
+      });
+    });
+
+    it('detects an overlap of half an hour', async () => {
+      const { app } = setup();
+      await book(app, USER_A, slot(CHARGER_1, '2026-12-10T10:00:00Z', 2));
+
+      const res = await book(app, USER_B, slot(CHARGER_1, '2026-12-10T11:30:00Z', 1));
+
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('SLOT_TAKEN');
+    });
+
+    it('lets a reservation start exactly when another one ends, on the half hour', async () => {
+      const { app } = setup();
+      await book(app, USER_A, slot(CHARGER_1, '2026-12-10T10:30:00Z', 1));
+
+      expect((await book(app, USER_B, slot(CHARGER_1, '2026-12-10T11:30:00Z', 1))).status).toBe(201);
+    });
+
+    it('allows the 30-minute gap that remains between two reservations', async () => {
+      const { app } = setup();
+      await book(app, USER_A, slot(CHARGER_1, '2026-12-10T10:00:00Z', 2));
+
+      expect((await book(app, USER_B, slot(CHARGER_1, '2026-12-10T12:30:00Z', 1))).status).toBe(201);
+    });
+
+    it('still rejects a start at a quarter past', async () => {
+      const res = await book(setup().app, USER_A, slot(CHARGER_1, '2026-12-10T10:45:00Z'));
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    });
+  });
+
   it('answers 404 for a charger that does not exist', async () => {
     const res = await book(setup().app, USER_A, slot(UNKNOWN_CHARGER));
 
