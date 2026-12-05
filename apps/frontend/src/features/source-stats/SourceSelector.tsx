@@ -1,4 +1,5 @@
 import type { Fuel } from '../../api/types';
+import { useI18n } from '../../i18n/I18nContext';
 import { FUEL_ORDER, SOURCES } from '../../lib/sources';
 
 interface SourceSelectorProps {
@@ -7,9 +8,11 @@ interface SourceSelectorProps {
 }
 
 export function SourceSelector({ value, onChange }: SourceSelectorProps) {
+  const { t } = useI18n();
+
   return (
     <fieldset className="field">
-      <legend>Źródło energii</legend>
+      <legend>{t('stats.source')}</legend>
       <div className="chips">
         {FUEL_ORDER.map((fuel) => (
           <label key={fuel} className="chip">
@@ -19,7 +22,7 @@ export function SourceSelector({ value, onChange }: SourceSelectorProps) {
               checked={value === fuel}
               onChange={() => onChange(fuel)}
             />
-            <span style={{ borderColor: SOURCES[fuel].color }}>{SOURCES[fuel].label}</span>
+            <span style={{ borderColor: SOURCES[fuel].color }}>{t(`fuel.${fuel}`)}</span>
           </label>
         ))}
       </div>

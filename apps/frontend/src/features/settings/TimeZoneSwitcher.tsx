@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/I18nContext';
 import {
   TIME_ZONE_MODES,
   browserTimeZone,
@@ -5,22 +6,22 @@ import {
   type TimeZoneMode,
 } from '../../lib/timeZoneContext';
 
-const LABELS: Record<TimeZoneMode, () => string> = {
-  london: () => 'Londyn (Europe/London)',
-  browser: () => `Twoja strefa (${browserTimeZone()})`,
-  utc: () => 'UTC',
-};
-
 export function TimeZoneSwitcher() {
   const { mode, setMode } = useTimeZone();
+  const { t } = useI18n();
+
+  const label = (value: TimeZoneMode) =>
+    value === 'browser'
+      ? t('settings.timeZone.browser', { zone: browserTimeZone() })
+      : t(`settings.timeZone.${value}`);
 
   return (
-    <div className="time-zone-switcher">
-      <label htmlFor="time-zone">Strefa czasowa</label>
+    <div className="setting">
+      <label htmlFor="time-zone">{t('settings.timeZone')}</label>
       <select id="time-zone" value={mode} onChange={(event) => setMode(event.target.value as TimeZoneMode)}>
         {TIME_ZONE_MODES.map((value) => (
           <option key={value} value={value}>
-            {LABELS[value]()}
+            {label(value)}
           </option>
         ))}
       </select>

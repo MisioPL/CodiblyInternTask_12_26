@@ -1,6 +1,7 @@
 import dayGridPlugin from '@fullcalendar/daygrid';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
+import plLocale from '@fullcalendar/core/locales/pl';
 import type { DatesSetArg, EventClickArg } from '@fullcalendar/core';
 import { useMemo, useState } from 'react';
 import {
@@ -9,10 +10,14 @@ import {
   useChargers,
   useMyReservations,
 } from '../../api/reservations';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { fromWallClock, toCalendarEvents } from './calendarEvents';
+
+// Stable references: FullCalendar re-initialises, and reports its dates again, when a prop changes.
+const LOCALES = [plLocale];
 
 // The visible range as FullCalendar reports it: dates whose UTC fields hold the wall clock.
 interface WallRange {
@@ -22,6 +27,7 @@ interface WallRange {
 
 export default function ReservationsCalendar() {
   const { timeZone } = useTimeZone();
+  const { t, locale, language } = useI18n();
   const [wallRange, setWallRange] = useState<WallRange | null>(null);
   // Converted with the zone in use, so switching the zone refetches the right instants.
   const range = useMemo(
@@ -31,6 +37,10 @@ export default function ReservationsCalendar() {
         to: fromWallClock(wallRange.end, timeZone),
       },
     [wallRange, timeZone],
+  );
+  const buttonText = useMemo(
+    () => ({ today: t('calendar.today'), week: t('calendar.week'), month: t('calendar.month') }),
+    [t],
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -61,16 +71,15 @@ export default function ReservationsCalendar() {
 
   return (
     <div className="reservations-calendar">
-      <h3>Kalendarz zajętości</h3>
+      <h3>{t('calendar.title')}</h3>
       <p className="hint">
-        Zajęte terminy wszystkich ładowarek. Twoje rezerwacje są zielone; kliknij je, aby zobaczyć
-        szczegóły. Godziny w czasie {timeZone}.
+        {t('calendar.hint', { zone: timeZone })}
       </p>
       {calendar.isError && (
         <div className="error" role="alert">
-          <p>{getErrorMessage(calendar.error)}</p>
+          <p>{getErrorMessage(calendar.error, t)}</p>
           <button type="button" onClick={() => void calendar.refetch()}>
-            Spróbuj ponownie
+            {t('common.retry')}
           </button>
         </div>
       )}
@@ -78,7 +87,8 @@ export default function ReservationsCalendar() {
         plugins={[timeGridPlugin, dayGridPlugin]}
         initialView="timeGridWeek"
         timeZone="UTC"
-        locale="pl"
+        locales={LOCALES}
+        locale={language}
         firstDay={1}
         height="auto"
         allDaySlot={false}
@@ -86,7 +96,7 @@ export default function ReservationsCalendar() {
         slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
-        buttonText={{ today: 'Dziś', week: 'Tydzień', month: 'Miesiąc' }}
+        buttonText={buttonText}
         events={events}
         datesSet={handleDatesSet}
         eventClick={handleEventClick}
@@ -96,7 +106,8 @@ export default function ReservationsCalendar() {
           <div>
             <strong>{selected.charger.code}</strong> · {selected.charger.location}
             <div>
-              {formatWindowRange(selected.start, selected.end, timeZone)} · {selected.hours} h
+              {formatWindowRange(selected.start, selected.end, timeZone, locale)} ·{' '}
+              {t('common.hours', { n: selected.hours })}
             </div>
           </div>
           {!selectedIsOver && (
@@ -109,7 +120,7 @@ export default function ReservationsCalendar() {
                 setSelectedId(null);
               }}
             >
-              Anuluj rezerwację
+              {t('calendar.cancel')}
             </button>
           )}
         </div>

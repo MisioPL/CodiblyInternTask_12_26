@@ -3,6 +3,8 @@ import { ApiError } from '../../api/client';
 import { useCalendar, useChargers, useCreateReservation } from '../../api/reservations';
 import type { Suggestion } from '../../api/types';
 import { useForecastEnd } from '../../api/energy';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDateTime, formatWindowRange } from '../../lib/format';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../lib/sources';
@@ -26,10 +28,10 @@ const HOUR_OPTIONS = Array.from(
 );
 const DAY_MS = 24 * 60 * 60_000;
 
-const PROBLEM_MESSAGES = {
-  INVALID_HOUR: 'Tej godziny nie ma w wybranym dniu (zmiana czasu). Wybierz inną.',
-  IN_PAST: 'Rezerwacja musi zaczynać się w przyszłości.',
-  TOO_FAR: `Rezerwacja może zaczynać się najwyżej ${MAX_RESERVATION_AHEAD_DAYS} dni od teraz.`,
+const PROBLEM_KEYS = {
+  INVALID_HOUR: 'reservation.invalidHour',
+  IN_PAST: 'error.IN_PAST',
+  TOO_FAR: 'error.TOO_FAR',
 } as const;
 
 const formatTime = (minutes: number) =>
@@ -37,6 +39,7 @@ const formatTime = (minutes: number) =>
 
 export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }) {
   const { timeZone } = useTimeZone();
+  const { t, locale } = useI18n();
   const now = new Date();
 
   const [chargerId, setChargerId] = useState(prefill?.chargerId ?? '');
@@ -89,19 +92,19 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
 
   return (
     <form className="window-form" onSubmit={handleSubmit}>
-      {chargers.isPending && <p role="status">Ładowanie ładowarek…</p>}
+      {chargers.isPending && <Skeleton label={t('reservation.loadingChargers')} height={56} />}
       {chargers.isError && (
         <div className="error" role="alert">
-          <p>{getErrorMessage(chargers.error)}</p>
+          <p>{getErrorMessage(chargers.error, t)}</p>
           <button type="button" onClick={() => void chargers.refetch()}>
-            Spróbuj ponownie
+            {t('common.retry')}
           </button>
         </div>
       )}
 
       <div className="reservation-fields">
         <div className="field">
-          <label htmlFor="reservation-date">Data</label>
+          <label htmlFor="reservation-date">{t('reservation.date')}</label>
           <input
             id="reservation-date"
             type="date"
@@ -114,7 +117,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         </div>
 
         <div className="field">
-          <label htmlFor="reservation-time">Godzina rozpoczęcia</label>
+          <label htmlFor="reservation-time">{t('reservation.startTime')}</label>
           <select
             id="reservation-time"
             value={minutes}
@@ -129,7 +132,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         </div>
 
         <div className="field">
-          <label htmlFor="reservation-hours">Czas ładowania</label>
+          <label htmlFor="reservation-hours">{t('reservation.duration')}</label>
           <select
             id="reservation-hours"
             value={hours}
@@ -137,22 +140,22 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
           >
             {HOUR_OPTIONS.map((value) => (
               <option key={value} value={value}>
-                {value} h
+                {t('common.hours', { n: value })}
               </option>
             ))}
           </select>
         </div>
       </div>
-      <p className="hint">Godziny w czasie {timeZone}.</p>
+      <p className="hint">{t('reservation.zoneHint', { zone: timeZone })}</p>
 
       {'problem' in resolved && (
         <p role="alert" className="warning">
-          {PROBLEM_MESSAGES[resolved.problem]}
+          {t(PROBLEM_KEYS[resolved.problem])}
         </p>
       )}
 
       <fieldset className="field">
-        <legend>Ładowarka</legend>
+        <legend>{t('reservation.charger')}</legend>
         <div className="chargers">
           {chargers.data?.map((charger) => {
             const taken = busy.has(charger.id);
@@ -168,7 +171,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
                 />
                 <span>
                   <strong>{charger.code}</strong> {charger.name}, {charger.location}
-                  {taken && ' (zajęta w tym terminie)'}
+                  {taken && t('reservation.busySuffix')}
                 </span>
               </label>
             );
@@ -176,7 +179,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         </div>
         {selectedIsBusy && (
           <p role="alert" className="warning">
-            Wybrana ładowarka jest zajęta w tym terminie. Wybierz inną lub zmień godzinę.
+            {t('reservation.selectedBusy')}
           </p>
         )}
       </fieldset>
@@ -184,9 +187,9 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
       {beyondForecast && forecastEnd && (
         <div className="forecast-warning" role="note">
           <p>
-            Dla tego terminu nie mamy prognozy miksu energetycznego (dane sięgają do{' '}
-            {formatDateTime(forecastEnd.toISOString(), timeZone)}). Rezerwacja jest możliwa, ale nie wiemy, jak
-            czysta będzie wtedy energia.
+            {t('reservation.beyondForecast', {
+              until: formatDateTime(forecastEnd.toISOString(), timeZone, locale),
+            })}
           </p>
           <label>
             <input
@@ -194,23 +197,26 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
               checked={confirmed}
               onChange={(event) => setConfirmedSlot(event.target.checked ? slotKey : null)}
             />{' '}
-            Rozumiem i chcę zarezerwować mimo to
+            {t('reservation.confirmBeyond')}
           </label>
         </div>
       )}
 
       <button type="submit" disabled={!canSubmit}>
-        {create.isPending ? 'Rezerwuję…' : 'Zarezerwuj'}
+        {create.isPending ? t('reservation.submitting') : t('reservation.submit')}
       </button>
 
       {create.isSuccess && (
         <p role="status" className="success">
-          Zarezerwowano {create.data.charger.code}: {formatWindowRange(create.data.start, create.data.end, timeZone)}.
+          {t('reservation.success', {
+            code: create.data.charger.code,
+            range: formatWindowRange(create.data.start, create.data.end, timeZone, locale),
+          })}
         </p>
       )}
       {error && (
         <div className="error" role="alert">
-          <p>{getErrorMessage(error)}</p>
+          <p>{getErrorMessage(error, t)}</p>
           <SuggestionList suggestions={suggestions} onPick={pick} />
         </div>
       )}

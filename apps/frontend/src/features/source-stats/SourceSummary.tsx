@@ -1,25 +1,27 @@
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatPercent } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import type { SourceSummary as Summary } from '../../lib/stats';
 
 export function SourceSummary({ summary }: { summary: Summary }) {
   const { timeZone } = useTimeZone();
+  const { t, locale } = useI18n();
   return (
     <dl className="summary">
       <div>
-        <dt>Średnia</dt>
+        <dt>{t('stats.average')}</dt>
         <dd>{formatPercent(summary.average)}</dd>
       </div>
       <div>
-        <dt>Maksimum</dt>
+        <dt>{t('stats.max')}</dt>
         <dd>
-          {formatPercent(summary.max.value)} <small>{formatDateTime(summary.max.t, timeZone)}</small>
+          {formatPercent(summary.max.value)} <small>{formatDateTime(summary.max.t, timeZone, locale)}</small>
         </dd>
       </div>
       <div>
-        <dt>Minimum</dt>
+        <dt>{t('stats.min')}</dt>
         <dd>
-          {formatPercent(summary.min.value)} <small>{formatDateTime(summary.min.t, timeZone)}</small>
+          {formatPercent(summary.min.value)} <small>{formatDateTime(summary.min.t, timeZone, locale)}</small>
         </dd>
       </div>
     </dl>

@@ -1,24 +1,24 @@
 import { ApiError } from '../api/client';
+import type { MessageKey } from '../i18n/pl';
+import { DEFAULT_LANGUAGE, translatorFor, type Translate } from '../i18n/translate';
 
-const MESSAGES: Record<string, string> = {
-  NETWORK_ERROR: 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.',
-  UPSTREAM_ERROR: 'Dostawca danych o energii jest chwilowo niedostępny. Spróbuj za chwilę.',
-  NOT_ENOUGH_DATA:
-    'Brak wystarczających danych prognozy dla takiego okna. Spróbuj krótszego ładowania lub wróć później.',
-  SLOT_TAKEN: 'Ta ładowarka jest już zajęta w wybranym terminie.',
-  IN_PAST: 'Rezerwacja musi zaczynać się w przyszłości.',
-  TOO_FAR: 'Rezerwacja może zaczynać się najwyżej 31 dni od teraz.',
-  RATE_LIMITED: 'Zbyt wiele zapytań. Odczekaj chwilę i spróbuj ponownie.',
-  VALIDATION_ERROR: 'Wysłane dane są niepoprawne.',
-  NOT_FOUND: 'Nie znaleziono żądanego zasobu.',
-  INTERNAL_ERROR: 'Wystąpił nieoczekiwany błąd serwera.',
-};
+const KNOWN_CODES = new Set([
+  'NETWORK_ERROR',
+  'UPSTREAM_ERROR',
+  'NOT_ENOUGH_DATA',
+  'SLOT_TAKEN',
+  'IN_PAST',
+  'TOO_FAR',
+  'RATE_LIMITED',
+  'VALIDATION_ERROR',
+  'NOT_FOUND',
+  'INTERNAL_ERROR',
+]);
 
-const FALLBACK = 'Coś poszło nie tak. Spróbuj ponownie.';
-
-export function getErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    return MESSAGES[error.code] ?? FALLBACK;
+// The text for an error in the language of `t`. The server's own message is never shown.
+export function getErrorMessage(error: unknown, t: Translate = translatorFor(DEFAULT_LANGUAGE)): string {
+  if (error instanceof ApiError && KNOWN_CODES.has(error.code)) {
+    return t(`error.${error.code}` as MessageKey);
   }
-  return FALLBACK;
+  return t('error.fallback');
 }

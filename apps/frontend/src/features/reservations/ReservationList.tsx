@@ -1,5 +1,7 @@
 import { useCancelReservation, useMyReservations } from '../../api/reservations';
 import type { Reservation } from '../../api/types';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
@@ -14,8 +16,9 @@ function ReservationItem({
   disabled: boolean;
 }) {
   const { timeZone } = useTimeZone();
+  const { t, locale } = useI18n();
   const over = new Date(reservation.end).getTime() <= new Date().getTime();
-  const range = formatWindowRange(reservation.start, reservation.end, timeZone);
+  const range = formatWindowRange(reservation.start, reservation.end, timeZone, locale);
   const { charger } = reservation;
 
   return (
@@ -24,20 +27,20 @@ function ReservationItem({
         <strong>{charger.code}</strong> · {charger.name}
         <div className="hint">{charger.location}</div>
         <div>
-          {range} · {reservation.hours} h
+          {range} · {t('common.hours', { n: reservation.hours })}
         </div>
       </div>
       {over ? (
-        <span className="hint">Zakończona</span>
+        <span className="hint">{t('reservations.over')}</span>
       ) : (
         <button
           type="button"
           className="secondary"
           disabled={disabled}
-          aria-label={`Anuluj rezerwację ${charger.code} ${range}`}
+          aria-label={t('reservations.cancelLabel', { code: charger.code, range })}
           onClick={() => onCancel(reservation.id)}
         >
-          Anuluj
+          {t('reservations.cancel')}
         </button>
       )}
     </li>
@@ -45,27 +48,28 @@ function ReservationItem({
 }
 
 export function ReservationList() {
+  const { t } = useI18n();
   const { data, error, isPending, isError, isFetching, refetch } = useMyReservations();
   const cancel = useCancelReservation();
 
   return (
     <div className="reservation-list">
-      <h3>Moje rezerwacje</h3>
-      {isPending && <p role="status">Ładowanie rezerwacji…</p>}
+      <h3>{t('reservations.mine')}</h3>
+      {isPending && <Skeleton label={t('reservations.loading')} height={56} />}
       {isError && (
         <div className="error" role="alert">
-          <p>{getErrorMessage(error)}</p>
+          <p>{getErrorMessage(error, t)}</p>
           <button type="button" onClick={() => void refetch()} disabled={isFetching}>
-            Spróbuj ponownie
+            {t('common.retry')}
           </button>
         </div>
       )}
       {cancel.isError && (
         <p role="alert" className="warning">
-          Nie udało się anulować rezerwacji. {getErrorMessage(cancel.error)}
+          {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
         </p>
       )}
-      {data && data.length === 0 && <p className="hint">Nie masz jeszcze żadnych rezerwacji.</p>}
+      {data && data.length === 0 && <p className="hint">{t('reservations.none')}</p>}
       {data && data.length > 0 && (
         <ul>
           {data.map((reservation) => (

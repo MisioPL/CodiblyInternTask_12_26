@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useEnergyIntervals } from '../../api/energy';
 import type { Fuel } from '../../api/types';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { dayStarts, summarize, toSourcePoints } from '../../lib/stats';
 import { SourceSelector } from './SourceSelector';
@@ -10,6 +12,7 @@ import { SourceSummary } from './SourceSummary';
 const DEFAULT_FUEL: Fuel = 'wind';
 
 export function SourceStatsSection() {
+  const { t } = useI18n();
   const [fuel, setFuel] = useState<Fuel>(DEFAULT_FUEL);
   const { data, error, isPending, isError, isFetching, refetch } = useEnergyIntervals();
 
@@ -18,15 +21,15 @@ export function SourceStatsSection() {
 
   return (
     <section aria-labelledby="source-stats-title">
-      <h2 id="source-stats-title">Statystyki źródła energii</h2>
+      <h2 id="source-stats-title">{t('stats.title')}</h2>
       <SourceSelector value={fuel} onChange={setFuel} />
 
-      {isPending && <p role="status">Ładowanie danych…</p>}
+      {isPending && <Skeleton label={t('common.loadingData')} height={340} />}
       {isError && (
         <div className="error" role="alert">
-          <p>{getErrorMessage(error)}</p>
+          <p>{getErrorMessage(error, t)}</p>
           <button type="button" onClick={() => void refetch()} disabled={isFetching}>
-            Spróbuj ponownie
+            {t('common.retry')}
           </button>
         </div>
       )}
@@ -36,7 +39,7 @@ export function SourceStatsSection() {
           <SourceStatsChart fuel={fuel} points={points} days={dayStarts(data.intervals)} />
         </>
       )}
-      {data && !summary && <p role="status">Brak danych do wyświetlenia.</p>}
+      {data && !summary && <p role="status">{t('stats.noData')}</p>}
     </section>
   );
 }

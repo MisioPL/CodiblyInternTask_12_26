@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { ContextSlot } from '../../api/types';
+import { useI18n } from '../../i18n/I18nContext';
 import { SLOT_MS, percentDomain, toContextPoints } from '../../lib/chart';
 import { formatDateTime, formatTime } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
@@ -23,6 +24,7 @@ interface WindowContextChartProps {
 
 export function WindowContextChart({ context, start, end, outline }: WindowContextChartProps) {
   const { timeZone } = useTimeZone();
+  const { t, locale } = useI18n();
   const points = toContextPoints(context);
   const startMs = new Date(start).getTime();
   const endMs = new Date(end).getTime();
@@ -30,7 +32,7 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
   const last = (points.at(-1)?.t ?? endMs) + SLOT_MS;
 
   return (
-    <div className="chart" role="img" aria-label="Udział czystej energii wokół najlepszego okna">
+    <div className="chart" role="img" aria-label={t('window.chartLabel')}>
       <ResponsiveContainer width="100%" height={260}>
         <AreaChart data={points} margin={{ left: 0, right: 16 }}>
           <CartesianGrid strokeOpacity={0.3} />
@@ -43,8 +45,8 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
           />
           <YAxis domain={percentDomain(context.map((slot) => slot.cleanShare))} unit="%" width={48} />
           <Tooltip
-            labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
-            formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Czysta energia']}
+            labelFormatter={(value) => formatDateTime(Number(value), timeZone, locale)}
+            formatter={(value) => [`${Number(value).toFixed(1)}%`, t('window.chartCleanEnergy')]}
           />
           <ReferenceArea x1={startMs} x2={endMs} fill="#2f9e44" fillOpacity={0.25} />
           {outline && (

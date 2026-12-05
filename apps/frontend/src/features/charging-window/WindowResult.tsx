@@ -1,4 +1,5 @@
 import type { BookingRequest, ChargingWindowResult, WindowDto } from '../../api/types';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatPercent, formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 
@@ -8,13 +9,14 @@ function difference(best: number, other: number): string {
 
 function Comparison({ label, window, best }: { label: string; window: WindowDto; best: number }) {
   const { timeZone } = useTimeZone();
+  const { t, locale } = useI18n();
   return (
     <li>
       <span className="comparison__label">{label}</span>
       <span className="comparison__value">{formatPercent(window.cleanShare)}</span>
       <span className="comparison__hint">
-        {formatWindowRange(window.start, window.end, timeZone)}
-        {window.cleanShare < best && ` · o ${difference(best, window.cleanShare)} mniej`}
+        {formatWindowRange(window.start, window.end, timeZone, locale)}
+        {window.cleanShare < best && ` · ${t('window.lessBy', { diff: difference(best, window.cleanShare) })}`}
       </span>
     </li>
   );
@@ -27,38 +29,38 @@ interface WindowResultProps {
 
 export function WindowResult({ result, onBook }: WindowResultProps) {
   const { timeZone } = useTimeZone();
+  const { t, locale } = useI18n();
   const { comparison } = result;
 
   return (
     <div className="window-result">
-      <p className="window-result__title">Najlepsze okno ładowania ({result.hours} h)</p>
-      <p className="window-result__range">{formatWindowRange(result.start, result.end, timeZone)}</p>
+      <p className="window-result__title">{t('window.resultTitle', { n: result.hours })}</p>
+      <p className="window-result__range">{formatWindowRange(result.start, result.end, timeZone, locale)}</p>
       <p className="window-result__value">{formatPercent(result.cleanShare)}</p>
-      <p className="day-card__label">średni udział czystej energii</p>
+      <p className="day-card__label">{t('window.averageShare')}</p>
 
       {onBook && (
         <button type="button" onClick={() => onBook({ start: result.start, hours: result.hours })}>
-          Zarezerwuj to okno
+          {t('window.book')}
         </button>
       )}
 
       {!result.searchRange.complete && (
         <p className="warning" role="note">
-          Prognoza obejmuje dane tylko do {formatDateTime(result.searchRange.until, timeZone)} — okno wybrano
-          z dostępnego zakresu.
+          {t('window.partialForecast', { until: formatDateTime(result.searchRange.until, timeZone, locale) })}
         </p>
       )}
 
       <ul className="comparison">
         {comparison.fromNow ? (
-          <Comparison label="Start od teraz" window={comparison.fromNow} best={result.cleanShare} />
+          <Comparison label={t('window.fromNow')} window={comparison.fromNow} best={result.cleanShare} />
         ) : (
           <li>
-            <span className="comparison__label">Start od teraz</span>
-            <span className="comparison__hint">brak danych prognozy na ten termin</span>
+            <span className="comparison__label">{t('window.fromNow')}</span>
+            <span className="comparison__hint">{t('window.fromNowMissing')}</span>
           </li>
         )}
-        <Comparison label="Najgorsze okno" window={comparison.worst} best={result.cleanShare} />
+        <Comparison label={t('window.worst')} window={comparison.worst} best={result.cleanShare} />
       </ul>
     </div>
   );

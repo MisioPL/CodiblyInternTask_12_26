@@ -9,23 +9,25 @@ import {
   YAxis,
 } from 'recharts';
 import type { DayMix, Fuel } from '../../api/types';
+import { useI18n } from '../../i18n/I18nContext';
 import { formatDayLabel } from '../../lib/format';
 import { FUEL_ORDER, SOURCES } from '../../lib/sources';
 
 type ChartRow = { day: string } & Partial<Record<Fuel, number>>;
 
-function toChartRows(days: DayMix[]): ChartRow[] {
+function toChartRows(days: DayMix[], locale: string): ChartRow[] {
   return days.map((day) => ({
-    day: formatDayLabel(day.date),
+    day: formatDayLabel(day.date, locale),
     ...Object.fromEntries(day.mix.map((share) => [share.fuel, share.perc])),
   }));
 }
 
 export function EnergyMixChart({ days }: { days: DayMix[] }) {
+  const { t, locale } = useI18n();
   return (
-    <div className="chart" role="img" aria-label="Miks energetyczny w kolejnych dniach">
+    <div className="chart" role="img" aria-label={t('energy.chartLabel')}>
       <ResponsiveContainer width="100%" height={240}>
-        <BarChart data={toChartRows(days)} layout="vertical" margin={{ left: 8, right: 16 }}>
+        <BarChart data={toChartRows(days, locale)} layout="vertical" margin={{ left: 8, right: 16 }}>
           <CartesianGrid horizontal={false} strokeOpacity={0.3} />
           <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" />
           <YAxis type="category" dataKey="day" width={90} />
@@ -39,7 +41,7 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
             <Bar
               key={fuel}
               dataKey={fuel}
-              name={SOURCES[fuel].label}
+              name={t(`fuel.${fuel}`)}
               stackId="mix"
               fill={SOURCES[fuel].color}
             />

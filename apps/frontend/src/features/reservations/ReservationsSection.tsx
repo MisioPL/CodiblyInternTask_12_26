@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../i18n/I18nContext';
 import { ReservationForm } from './ReservationForm';
 import { ReservationList } from './ReservationList';
 import type { Prefill } from './slot';
@@ -7,6 +9,7 @@ import type { Prefill } from './slot';
 const ReservationsCalendar = lazy(() => import('./ReservationsCalendar'));
 
 export function ReservationsSection({ prefill = null }: { prefill?: Prefill | null }) {
+  const { t } = useI18n();
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -15,10 +18,10 @@ export function ReservationsSection({ prefill = null }: { prefill?: Prefill | nu
 
   return (
     <section ref={sectionRef} aria-labelledby="reservations-title">
-      <h2 id="reservations-title">Rezerwacja ładowarki</h2>
+      <h2 id="reservations-title">{t('reservation.title')}</h2>
       <ReservationForm key={prefill?.id ?? 0} prefill={prefill} />
       <ReservationList />
-      <Suspense fallback={<p role="status">Ładowanie kalendarza…</p>}>
+      <Suspense fallback={<Skeleton label={t('calendar.loading')} height={320} />}>
         <ReservationsCalendar />
       </Suspense>
     </section>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useAvailableWindow, useChargingWindow } from '../../api/chargingWindow';
 import type { BookingRequest, WindowParams } from '../../api/types';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { AvailabilityPanel } from './AvailabilityPanel';
 import { ChargingWindowForm } from './ChargingWindowForm';
@@ -12,6 +14,7 @@ interface ChargingWindowSectionProps {
 }
 
 export function ChargingWindowSection({ onBook }: ChargingWindowSectionProps) {
+  const { t } = useI18n();
   const [params, setParams] = useState<WindowParams | null>(null);
   const { data, error, isFetching, isError, refetch } = useChargingWindow(params);
   const availability = useAvailableWindow(params);
@@ -21,15 +24,15 @@ export function ChargingWindowSection({ onBook }: ChargingWindowSectionProps) {
 
   return (
     <section aria-labelledby="charging-window-title">
-      <h2 id="charging-window-title">Najlepsze okno ładowania</h2>
+      <h2 id="charging-window-title">{t('window.title')}</h2>
       <ChargingWindowForm onSubmit={setParams} isLoading={isFetching} />
 
-      {isFetching && !data && <p role="status">Szukam najlepszego okna…</p>}
+      {isFetching && !data && <Skeleton label={t('window.searching')} height={180} />}
       {isError && (
         <div className="error" role="alert">
-          <p>{getErrorMessage(error)}</p>
+          <p>{getErrorMessage(error, t)}</p>
           <button type="button" onClick={() => void refetch()} disabled={isFetching}>
-            Spróbuj ponownie
+            {t('common.retry')}
           </button>
         </div>
       )}

@@ -1,5 +1,7 @@
 import { useChargers } from '../../api/reservations';
 import type { AvailableWindowDto, AvailableWindowResult, BookingRequest } from '../../api/types';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatPercent, formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
@@ -12,12 +14,14 @@ interface AvailabilityPanelProps {
   onBook?: (booking: BookingRequest) => void;
 }
 
-// "-1.2 p.p." style difference between the ideal window and an alternative.
+// "1.2 p.p." style difference between the ideal window and an alternative.
 const lessBy = (ideal: number, other: number) => `${(ideal - other).toFixed(1)} p.p.`;
 
 export function AvailabilityPanel({ availability, error, isPending, onRetry, onBook }: AvailabilityPanelProps) {
+  const { t } = useI18n();
   const chargers = useChargers();
-  const codeOf = (id: string) => chargers.data?.find((charger) => charger.id === id)?.code ?? 'ładowarka';
+  const codeOf = (id: string) =>
+    chargers.data?.find((charger) => charger.id === id)?.code ?? t('availability.charger');
 
   const bookButtons = (option: AvailableWindowDto, hours: number) =>
     onBook && (
@@ -29,7 +33,7 @@ export function AvailabilityPanel({ availability, error, isPending, onRetry, onB
             className="secondary"
             onClick={() => onBook({ start: option.start, hours, chargerId })}
           >
-            Zarezerwuj {codeOf(chargerId)}
+            {t('availability.book', { code: codeOf(chargerId) })}
           </button>
         ))}
       </div>
@@ -37,13 +41,13 @@ export function AvailabilityPanel({ availability, error, isPending, onRetry, onB
 
   return (
     <div className="availability">
-      <h3>Dostępność ładowarek</h3>
-      {isPending && <p role="status">Sprawdzam dostępność ładowarek…</p>}
+      <h3>{t('availability.title')}</h3>
+      {isPending && <Skeleton label={t('availability.checking')} height={64} />}
       {error != null && !availability && (
         <div className="error" role="alert">
-          <p>{getErrorMessage(error)}</p>
+          <p>{getErrorMessage(error, t)}</p>
           <button type="button" onClick={onRetry}>
-            Spróbuj ponownie
+            {t('common.retry')}
           </button>
         </div>
       )}
@@ -60,15 +64,17 @@ interface BodyProps {
 
 function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
   const { timeZone } = useTimeZone();
+  const { t, locale } = useI18n();
   const { ideal, bestAvailable, idealShorter, hours } = availability;
-  const idealRange = formatWindowRange(ideal.start, ideal.end, timeZone);
+  const range = (window: { start: string; end: string }) =>
+    formatWindowRange(window.start, window.end, timeZone, locale);
+  const idealParams = { range: range(ideal), share: formatPercent(ideal.cleanShare) };
 
   if (ideal.available) {
     return (
       <div className="availability__option">
         <p>
-          Idealne okno ({idealRange}, {formatPercent(ideal.cleanShare)}) jest wolne na:{' '}
-          <strong>{ideal.chargerIds.map(codeOf).join(', ')}</strong>.
+          {t('availability.idealFree', idealParams)} <strong>{ideal.chargerIds.map(codeOf).join(', ')}</strong>.
         </p>
         {bookButtons(ideal, hours)}
       </div>
@@ -78,28 +84,34 @@ function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
   return (
     <>
       <p role="note" className="warning">
-        Idealne okno ({idealRange}, {formatPercent(ideal.cleanShare)}) jest zajęte na wszystkich ładowarkach.
+        {t('availability.idealTaken', idealParams)}
       </p>
 
       {bestAvailable ? (
         <div className="availability__option">
           <p>
-            <strong>Najlepsze dostępne okno:</strong> {formatWindowRange(bestAvailable.start, bestAvailable.end, timeZone)},{' '}
-            {formatPercent(bestAvailable.cleanShare)} (o {lessBy(ideal.cleanShare, bestAvailable.cleanShare)} mniej niż
-            idealne).
+            <strong>{t('availability.best')}</strong>{' '}
+            {t('availability.bestDetails', {
+              range: range(bestAvailable),
+              share: formatPercent(bestAvailable.cleanShare),
+              diff: lessBy(ideal.cleanShare, bestAvailable.cleanShare),
+            })}
           </p>
           {bookButtons(bestAvailable, hours)}
         </div>
       ) : (
-        <p>Żadna ładowarka nie jest wolna przez pełny czas ładowania w zakresie prognozy.</p>
+        <p>{t('availability.noneFree')}</p>
       )}
 
       {idealShorter && (
         <div className="availability__option">
           <p>
-            <strong>Albo krótszy, wolny fragment idealnego okna:</strong>{' '}
-            {formatWindowRange(idealShorter.start, idealShorter.end, timeZone)} ({idealShorter.hours} h,{' '}
-            {formatPercent(idealShorter.cleanShare)}).
+            <strong>{t('availability.shorter')}</strong>{' '}
+            {t('availability.shorterDetails', {
+              range: range(idealShorter),
+              hours: idealShorter.hours,
+              share: formatPercent(idealShorter.cleanShare),
+            })}
           </p>
           {bookButtons(idealShorter, idealShorter.hours)}
         </div>
