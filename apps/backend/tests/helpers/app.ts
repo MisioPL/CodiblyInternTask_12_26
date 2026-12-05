@@ -6,6 +6,7 @@ import { ChargersService } from '../../src/modules/chargers/chargers.service.js'
 import type { ReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
 import { ReservationsService } from '../../src/modules/reservations/reservations.service.js';
 import { EnergyService, type Forecast } from '../../src/modules/energy/energy.service.js';
+import { PlansService } from '../../src/modules/plans/plans.service.js';
 import { AvailabilityService } from '../../src/modules/windows/windows.availability.service.js';
 import { WindowsService } from '../../src/modules/windows/windows.service.js';
 import { MemoryCacheStore } from '../../src/shared/cache/CacheStore.js';
@@ -53,6 +54,7 @@ export function buildApp(
     reservationsRepository,
     now,
   );
+  const plansService = new PlansService(energyService, chargersRepository, reservationsRepository, now);
   return createApp(
     {
       CORS_ORIGIN: 'http://localhost:5173',
@@ -60,6 +62,13 @@ export function buildApp(
       RATE_LIMIT_PER_MINUTE: options.rateLimit ?? 1000,
       RESERVATION_RATE_LIMIT_PER_MINUTE: options.reservationRateLimit ?? 1000,
     },
-    { energyService, windowsService, availabilityService, chargersService, reservationsService },
+    {
+      energyService,
+      windowsService,
+      availabilityService,
+      plansService,
+      chargersService,
+      reservationsService,
+    },
   );
 }

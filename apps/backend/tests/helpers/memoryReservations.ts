@@ -21,7 +21,7 @@ const CHARGERS: Record<string, ChargerSummary> = {
 // The chargers the in-memory reservations know about, as the chargers repository returns them.
 export const MEMORY_CHARGERS: ChargersRepository = {
   findAll: async () =>
-    Object.entries(CHARGERS).map(([id, summary]) => ({ id, ...summary })),
+    Object.entries(CHARGERS).map(([id, summary]) => ({ id, city: 'Kraków', ...summary })),
 };
 
 // Error shaped like the one Prisma raises for a failed Postgres constraint.

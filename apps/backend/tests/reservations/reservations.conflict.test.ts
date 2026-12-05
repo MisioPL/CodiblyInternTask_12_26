@@ -41,6 +41,7 @@ const manyChargers = (count: number): ChargersRepository => ({
       id: index === 0 ? CHARGER_1 : `00000000-0000-4000-8000-00000000000${index}`,
       code: `C-0${index}`,
       name: `Ładowarka ${index}`,
+      city: 'Kraków',
       location: 'Kraków',
     })),
 });

@@ -90,6 +90,7 @@ chargers
   code        text UNIQUE        -- np. "KRK-01"
   name        text
   location    text
+  city        text               -- zmiana ładowarki w planie tylko w obrębie jednego miasta
 
 reservations
   id          uuid PK
@@ -175,7 +176,7 @@ Sumy prefiksowe udziału czystej energii → średnia okna w O(1). Sprawdź wszy
 Zwróć: `ideal` (najlepsze okno, czyli to samo co zwykłe najlepsze okno, z informacją, czy jakakolwiek ładowarka jest wolna),
 `bestAvailable` (najlepsze wolne na pełny czas) i `idealShorter` (najdłuższy wolny fragment w idealnym oknie, o długości w pełnych godzinach).
 
-**Plan z przerwami (opcjonalnie).** Cel: złożoność O(T·C + T·H·P), czyli liniowa względem wejścia (H ≤ 6, P ≤ 3 to stałe).
+**Plan z przerwami (opcjonalnie).** Złożoność liniowa względem wejścia (H ≤ 6, P ≤ 3 to stałe). Zaimplementowano prostsze DP O(T·C + T·H²·P) (bez kolejki monotonicznej, bo bloki mają najwyżej 6 h); opis z kolejką poniżej to możliwa optymalizacja. Części planu startują o pełnych godzinach (siatka godzinowa), a przejście między ładowarkami jest możliwe tylko w jednym mieście.
 T = liczba godzin do `readyBy`, C = liczba ładowarek, H = godziny ładowania, P = maks. liczba części.
 
 1. `score[t]` = średni udział czystej energii w godzinie t (wybrane źródła), `pre[]` = sumy prefiksowe.

@@ -6,8 +6,8 @@ import { logger } from '../../src/shared/logger.js';
 import { buildApp } from '../helpers/app.js';
 
 const CHARGERS: ChargerDto[] = [
-  { id: 'a1', code: 'KRK-01', name: 'Ładowarka 1', location: 'Kraków, Galeria Krakowska' },
-  { id: 'a2', code: 'WAW-01', name: 'Ładowarka 1', location: 'Warszawa, Centrum Konferencyjne' },
+  { id: 'a1', code: 'KRK-01', name: 'Ładowarka 1', city: 'Kraków', location: 'Kraków, Galeria Krakowska' },
+  { id: 'a2', code: 'WAW-01', name: 'Ładowarka 1', city: 'Warszawa', location: 'Warszawa, Centrum Konferencyjne' },
 ];
 
 const appWith = (findAll: ChargersRepository['findAll']) =>

@@ -7,6 +7,7 @@ import { PrismaReservationsRepository } from './modules/reservations/reservation
 import { ReservationsService } from './modules/reservations/reservations.service.js';
 import { CarbonClient } from './modules/energy/carbon.client.js';
 import { EnergyService, type Forecast } from './modules/energy/energy.service.js';
+import { PlansService } from './modules/plans/plans.service.js';
 import { AvailabilityService } from './modules/windows/windows.availability.service.js';
 import { WindowsService } from './modules/windows/windows.service.js';
 import { MemoryCacheStore } from './shared/cache/CacheStore.js';
@@ -30,10 +31,12 @@ const availabilityService = new AvailabilityService(
   chargersRepository,
   reservationsRepository,
 );
+const plansService = new PlansService(energyService, chargersRepository, reservationsRepository);
 const app = createApp(config, {
   energyService,
   windowsService,
   availabilityService,
+  plansService,
   chargersService,
   reservationsService,
 });

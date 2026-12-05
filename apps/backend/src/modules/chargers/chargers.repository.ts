@@ -10,7 +10,7 @@ export class PrismaChargersRepository implements ChargersRepository {
 
   findAll(): Promise<ChargerDto[]> {
     return this.prisma.charger.findMany({
-      select: { id: true, code: true, name: true, location: true },
+      select: { id: true, code: true, name: true, location: true, city: true },
       orderBy: { code: 'asc' },
     });
   }

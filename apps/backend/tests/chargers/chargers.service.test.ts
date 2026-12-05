@@ -6,6 +6,7 @@ const charger = (code: string): ChargerDto => ({
   id: `id-${code}`,
   code,
   name: 'Ładowarka',
+  city: 'Kraków',
   location: 'Kraków',
 });
 
