@@ -1,8 +1,10 @@
 import { isUniqueViolation } from '../../db/errors.js';
 import { ConflictError } from '../../shared/errors/ConflictError.js';
+import { TooManyRequestsError } from '../../shared/errors/TooManyRequestsError.js';
 import { UnauthorizedError } from '../../shared/errors/UnauthorizedError.js';
 import type { AccountsRepository } from './accounts.repository.js';
 import type { Credentials } from './accounts.schema.js';
+import { LoginAttempts } from './loginAttempts.js';
 import { hashPassword, spendTimeLikeAVerification, verifyPassword } from './password.js';
 import { createSessionToken } from './session.js';
 
@@ -12,11 +14,16 @@ export interface SessionDto {
 }
 
 export class AccountsService {
+  private readonly attempts: LoginAttempts;
+
   constructor(
     private readonly repository: AccountsRepository,
     private readonly secret: string,
     private readonly now: () => Date = () => new Date(),
-  ) {}
+    attempts?: LoginAttempts,
+  ) {
+    this.attempts = attempts ?? new LoginAttempts(now);
+  }
 
   // The account takes over the anonymous id of the browser it is made in, and with it every
   // reservation that was made from that browser so far.
@@ -40,13 +47,22 @@ export class AccountsService {
   }
 
   async login({ login, password }: Credentials): Promise<SessionDto> {
+    // Refused before the password is looked at: a right guess after the limit must not get in.
+    if (this.attempts.isLocked(login)) {
+      throw new TooManyRequestsError(
+        'LOGIN_LOCKED',
+        'Too many wrong passwords for this login, try again in an hour',
+      );
+    }
     const account = await this.repository.findByLogin(login);
     const valid = account
       ? await verifyPassword(password, account.passwordHash)
       : await spendTimeLikeAVerification(password);
     if (!account || !valid) {
+      this.attempts.fail(login);
       throw new UnauthorizedError('INVALID_CREDENTIALS', 'Wrong login or password');
     }
+    this.attempts.clear(login);
     return { login: account.login, token: createSessionToken(account.userId, this.secret, this.now()) };
   }
 

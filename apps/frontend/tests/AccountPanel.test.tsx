@@ -79,6 +79,17 @@ describe('AccountPanel, signed out', () => {
     expect(getSession()).toBeNull();
   });
 
+  it('says when the login is closed for an hour', async () => {
+    stub(() => jsonResponse({ code: 'LOGIN_LOCKED', message: 'x' }, 429));
+    renderWithProviders(<AccountPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mam konto' }));
+
+    await fill('janek', '00000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Spróbuj ponownie za godzinę.');
+  });
+
   it('shows a message for wrong credentials', async () => {
     stub(() => jsonResponse({ code: 'INVALID_CREDENTIALS', message: 'x' }, 401));
     renderWithProviders(<AccountPanel />);

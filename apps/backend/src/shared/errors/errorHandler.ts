@@ -6,6 +6,7 @@ import { ConflictError } from './ConflictError.js';
 import { DomainError } from './DomainError.js';
 import { IntegrationError } from './IntegrationError.js';
 import { NotFoundError } from './NotFoundError.js';
+import { TooManyRequestsError } from './TooManyRequestsError.js';
 import { UnauthorizedError } from './UnauthorizedError.js';
 
 export interface ApiErrorBody {
@@ -35,6 +36,12 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
       })),
     };
     res.status(400).json(body);
+    return;
+  }
+
+  if (error instanceof TooManyRequestsError) {
+    const body: ApiErrorBody = { code: error.code, message: error.message };
+    res.status(429).json(body);
     return;
   }
 

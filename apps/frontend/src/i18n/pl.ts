@@ -45,6 +45,7 @@ export const pl = {
   'error.BROWSER_ALREADY_LINKED':
     'Rezerwacje z tej przeglądarki należą już do konta. Zaloguj się albo wyloguj i załóż nowe konto.',
   'error.INVALID_CREDENTIALS': 'Zły login lub hasło.',
+  'error.LOGIN_LOCKED': 'Zbyt wiele błędnych haseł dla tego loginu. Spróbuj ponownie za godzinę.',
   'error.INVALID_SESSION': 'Sesja wygasła. Zaloguj się ponownie.',
   'error.fallback': 'Coś poszło nie tak. Spróbuj ponownie.',
 

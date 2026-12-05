@@ -46,6 +46,7 @@ export const en: Messages = {
   'error.BROWSER_ALREADY_LINKED':
     'The reservations of this browser already belong to an account. Sign in, or sign out and create a new account.',
   'error.INVALID_CREDENTIALS': 'Wrong login or password.',
+  'error.LOGIN_LOCKED': 'Too many wrong passwords for this login. Try again in an hour.',
   'error.INVALID_SESSION': 'The session has expired. Sign in again.',
   'error.fallback': 'Something went wrong. Please try again.',
 

@@ -128,6 +128,54 @@ describe('POST /api/accounts/login', () => {
   });
 });
 
+describe('a login that gets too many wrong passwords', () => {
+  const wrong = (app: ReturnType<typeof buildApp>, login = 'jan_kowalski') =>
+    signIn(app, { login, password: 'not-the-one' });
+
+  it('is closed after eight of them, even for the right password', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+
+    for (let i = 0; i < 8; i++) expect((await wrong(app)).status).toBe(401);
+    const right = await signIn(app, CREDENTIALS);
+
+    expect(right.status).toBe(429);
+    expect(right.body.code).toBe('LOGIN_LOCKED');
+  });
+
+  it('lets the right password in before the limit, and then starts counting again', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+
+    for (let i = 0; i < 7; i++) await wrong(app);
+    expect((await signIn(app, CREDENTIALS)).status).toBe(200);
+    for (let i = 0; i < 7; i++) await wrong(app);
+
+    expect((await signIn(app, CREDENTIALS)).status).toBe(200);
+  });
+
+  it('is closed whatever the case of the login, and a login that does not exist the same way', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+
+    for (let i = 0; i < 8; i++) await wrong(app, 'JAN_Kowalski');
+    for (let i = 0; i < 8; i++) await wrong(app, 'nobody_here');
+
+    expect((await signIn(app, CREDENTIALS)).status).toBe(429);
+    expect((await wrong(app, 'nobody_here')).body.code).toBe('LOGIN_LOCKED');
+  });
+
+  it('does not close other accounts', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+    await register(app, { login: 'anna', password: '12345678' }, USER_B);
+
+    for (let i = 0; i < 8; i++) await wrong(app);
+
+    expect((await signIn(app, { login: 'anna', password: '12345678' })).status).toBe(200);
+  });
+});
+
 describe('sessions', () => {
   it('act as the account: its reservations are mine, the browser id is not used', async () => {
     const { app } = setup();
