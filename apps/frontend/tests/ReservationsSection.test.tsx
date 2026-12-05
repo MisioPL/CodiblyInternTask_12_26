@@ -1,0 +1,317 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CalendarEntry, Charger, Reservation, Suggestion } from '../src/api/types';
+import { ReservationsSection } from '../src/features/reservations/ReservationsSection';
+import { jsonResponse } from './fixtures';
+import { renderWithProviders } from './renderWithProviders';
+
+const CHARGERS: Charger[] = [
+  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+];
+
+// "Now" is 2026-07-01 12:00 UTC, so the form defaults to 2026-07-02 10:00 London = 09:00 UTC.
+const NOW = new Date('2026-07-01T12:00:00.000Z');
+const DEFAULT_START = '2026-07-02T09:00:00.000Z';
+
+const reservation = (overrides: Partial<Reservation> = {}): Reservation => ({
+  id: 'r1',
+  chargerId: 'c1',
+  charger: { code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+  start: '2026-07-03T09:00:00.000Z',
+  end: '2026-07-03T11:00:00.000Z',
+  hours: 2,
+  planId: null,
+  createdAt: '2026-07-01T10:00:00.000Z',
+  ...overrides,
+});
+
+interface Backend {
+  mine: Reservation[];
+  busy: CalendarEntry[];
+  createResponse: () => Response;
+  deleteResponse: () => Response;
+}
+
+function stubBackend(overrides: Partial<Backend> = {}) {
+  const backend: Backend = {
+    mine: [],
+    busy: [],
+    createResponse: () => jsonResponse(reservation({ start: DEFAULT_START, end: '2026-07-02T11:00:00.000Z' }), 201),
+    deleteResponse: () => new Response(null, { status: 204 }),
+    ...overrides,
+  };
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
+    if (url.includes('/api/reservations/calendar')) return jsonResponse({ reservations: backend.busy });
+    if (method === 'POST') return backend.createResponse();
+    if (method === 'DELETE') return backend.deleteResponse();
+    return jsonResponse({ reservations: backend.mine });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return { backend, fetchMock };
+}
+
+const callsTo = (fetchMock: ReturnType<typeof vi.fn>, method: string) =>
+  fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
+
+const submit = () => screen.getByRole('button', { name: 'Zarezerwuj' });
+const charger = (code: string) => screen.findByRole('radio', { name: new RegExp(code) });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('ReservationsSection: form', () => {
+  it('starts with tomorrow 10:00, 2 h and nothing selected', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    expect(screen.getByLabelText('Data')).toHaveValue('2026-07-02');
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('10');
+    expect(screen.getByLabelText('Czas ładowania')).toHaveValue('2');
+    await charger('EV-01');
+    expect(submit()).toBeDisabled();
+  });
+
+  it('books the chosen charger with the start converted from London time', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-02'));
+    await userEvent.click(submit());
+
+    await screen.findByText(/Zarezerwowano EV-01/);
+    const [url, init] = callsTo(fetchMock, 'POST')[0]!;
+    expect(url).toBe('http://localhost:3001/api/reservations');
+    expect(JSON.parse(init!.body as string)).toEqual({ chargerId: 'c2', start: DEFAULT_START, hours: 2 });
+  });
+
+  it('sends the chosen hour and duration', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '17');
+    await userEvent.selectOptions(screen.getByLabelText('Czas ładowania'), '5');
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST')).toHaveLength(1));
+    expect(JSON.parse(callsTo(fetchMock, 'POST')[0]![1]!.body as string)).toEqual({
+      chargerId: 'c1',
+      start: '2026-07-02T16:00:00.000Z',
+      hours: 5,
+    });
+  });
+
+  it('disables chargers that are taken in the chosen slot', async () => {
+    stubBackend({
+      busy: [{ chargerId: 'c1', start: DEFAULT_START, end: '2026-07-02T11:00:00.000Z', mine: false }],
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    await waitFor(async () => expect(await charger('EV-01')).toBeDisabled());
+    expect(await charger('EV-01')).toHaveAccessibleName(/zajęta w tym terminie/);
+    expect(await charger('EV-02')).toBeEnabled();
+  });
+
+  it('refuses a start in the past without calling the server', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.clear(screen.getByLabelText('Data'));
+    await userEvent.type(screen.getByLabelText('Data'), '2026-07-01');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '5');
+    await userEvent.click(await charger('EV-01'));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('musi zaczynać się w przyszłości');
+    expect(submit()).toBeDisabled();
+    expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
+  });
+
+  it('refuses the hour skipped by a clock change', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.clear(screen.getByLabelText('Data'));
+    await userEvent.type(screen.getByLabelText('Data'), '2027-03-28');
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '1');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('zmiana czasu');
+    expect(submit()).toBeDisabled();
+  });
+});
+
+describe('ReservationsSection: conflict', () => {
+  const suggestions: Suggestion[] = [
+    {
+      kind: 'NEAREST_FREE_SLOT',
+      chargerId: 'c1',
+      charger: { code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+      start: '2026-07-02T11:00:00.000Z',
+      end: '2026-07-02T13:00:00.000Z',
+    },
+    {
+      kind: 'OTHER_CHARGER',
+      chargerId: 'c2',
+      charger: { code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+      start: DEFAULT_START,
+      end: '2026-07-02T11:00:00.000Z',
+    },
+  ];
+
+  const taken = () =>
+    jsonResponse({ code: 'SLOT_TAKEN', message: 'taken', details: { suggestions } }, 409);
+
+  it('explains the conflict and offers suggestions', async () => {
+    stubBackend({ createResponse: taken });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Ta ładowarka jest już zajęta');
+    expect(within(alert).getAllByRole('button')).toHaveLength(2);
+    expect(within(alert).getByRole('button', { name: /EV-01, najbliższy wolny termin/ })).toBeVisible();
+    expect(within(alert).getByRole('button', { name: /EV-02 \(Leeds\), wolna w tym terminie/ })).toBeVisible();
+  });
+
+  it('fills the form from a suggestion without booking it', async () => {
+    const { fetchMock } = stubBackend({ createResponse: taken });
+    renderWithProviders(<ReservationsSection />);
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    await userEvent.click(await screen.findByRole('button', { name: /EV-01, najbliższy wolny termin/ }));
+
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('12');
+    expect(screen.getByLabelText('Data')).toHaveValue('2026-07-02');
+    expect(await charger('EV-01')).toBeChecked();
+    expect(screen.queryByText(/Ta ładowarka jest już zajęta/)).not.toBeInTheDocument();
+    expect(callsTo(fetchMock, 'POST')).toHaveLength(1);
+  });
+
+  it('switches charger when the suggestion is for another one', async () => {
+    stubBackend({ createResponse: taken });
+    renderWithProviders(<ReservationsSection />);
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    await userEvent.click(await screen.findByRole('button', { name: /EV-02 \(Leeds\)/ }));
+
+    expect(await charger('EV-02')).toBeChecked();
+    expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveValue('10');
+  });
+
+  it('shows other errors as a plain message', async () => {
+    stubBackend({ createResponse: () => jsonResponse({ code: 'RATE_LIMITED', message: 'slow down' }, 429) });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+    await userEvent.click(submit());
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe('ReservationsSection: my reservations', () => {
+  it('shows an empty state', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    expect(await screen.findByText('Nie masz jeszcze żadnych rezerwacji.')).toBeVisible();
+  });
+
+  it('lists reservations with charger and hours', async () => {
+    stubBackend({ mine: [reservation()] });
+    renderWithProviders(<ReservationsSection />);
+
+    const item = (await screen.findByText('Londyn', { selector: '.hint' })).closest('li')!;
+    expect(item).toHaveTextContent('EV-01');
+    expect(item).toHaveTextContent('2 h');
+  });
+
+  it('sends the user id when loading the list', async () => {
+    const { fetchMock } = stubBackend();
+    renderWithProviders(<ReservationsSection />);
+    await screen.findByText('Nie masz jeszcze żadnych rezerwacji.');
+
+    const [, init] = callsTo(fetchMock, 'GET').find(([url]) => url.endsWith('/api/reservations'))!;
+    expect((init!.headers as Record<string, string>)['X-User-Id']).toBeTruthy();
+  });
+
+  it('marks finished reservations and offers no cancel button', async () => {
+    stubBackend({
+      mine: [reservation({ start: '2026-06-30T09:00:00.000Z', end: '2026-06-30T11:00:00.000Z' })],
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    expect(await screen.findByText('Zakończona')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Anuluj/ })).not.toBeInTheDocument();
+  });
+
+  it('cancels a reservation and removes it from the list', async () => {
+    const mine = [reservation()];
+    const { fetchMock } = stubBackend({
+      mine,
+      deleteResponse: () => {
+        mine.length = 0;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ }));
+
+    await screen.findByText('Nie masz jeszcze żadnych rezerwacji.');
+    expect(callsTo(fetchMock, 'DELETE')[0]![0]).toBe('http://localhost:3001/api/reservations/r1');
+  });
+
+  it('restores the reservation and warns when cancelling fails', async () => {
+    stubBackend({
+      mine: [reservation()],
+      deleteResponse: () => jsonResponse({ code: 'NOT_FOUND', message: 'nope' }, 404),
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ }));
+
+    expect(await screen.findByText(/Nie udało się anulować rezerwacji/)).toBeVisible();
+    expect(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ })).toBeVisible();
+  });
+
+  it('offers a retry when the list cannot be loaded', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
+      if (url.includes('/calendar')) return jsonResponse({ reservations: [] });
+      throw new TypeError('offline');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<ReservationsSection />);
+
+    const retry = await screen.findByRole('button', { name: 'Spróbuj ponownie' });
+    expect(retry).toBeVisible();
+  });
+});
+
+describe('ReservationsSection: chargers', () => {
+  it('shows an error with retry when chargers cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/api/chargers')) throw new TypeError('offline');
+      return jsonResponse({ reservations: [] });
+    }));
+    renderWithProviders(<ReservationsSection />);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('button', { name: 'Spróbuj ponownie' })).toBeVisible();
+  });
+});
