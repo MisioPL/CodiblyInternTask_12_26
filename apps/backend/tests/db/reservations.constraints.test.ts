@@ -283,6 +283,32 @@ describe('seed', () => {
     ]);
   });
 
+  it('gives every charger a city, and chargers in one location share it', async () => {
+    const chargers = await prisma.charger.findMany();
+
+    expect(chargers.every((charger) => charger.city.length > 0)).toBe(true);
+    expect(new Set(chargers.map((charger) => charger.city))).toEqual(new Set(['Kraków', 'Warszawa']));
+    for (const charger of chargers) {
+      expect(charger.code.startsWith(charger.city === 'Kraków' ? 'KRK' : 'WAW')).toBe(true);
+    }
+  });
+
+  it('restores a changed city as well as a changed name', async () => {
+    await prisma.charger.update({ where: { code: 'WAW-02' }, data: { city: 'Gdańsk' } });
+
+    await prepareChargers(prisma);
+
+    expect((await prisma.charger.findUniqueOrThrow({ where: { code: 'WAW-02' } })).city).toBe('Warszawa');
+  });
+
+  it('does not accept a charger without a city', async () => {
+    await expect(
+      withPgClient((client) =>
+        client.query("INSERT INTO chargers (code, name, location) VALUES ('X-1', 'x', 'x')"),
+      ),
+    ).rejects.toThrow(/city/);
+  });
+
   it('updates a changed name or location instead of duplicating', async () => {
     await prisma.charger.update({ where: { code: 'KRK-01' }, data: { name: 'Zmieniona' } });
 

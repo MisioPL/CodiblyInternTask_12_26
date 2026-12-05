@@ -157,7 +157,8 @@ function assignChargers(
   });
 }
 
-// Up to three plans, each one only when it is strictly cleaner than the simpler ones before it:
+// Up to three plans, each one only when it is strictly cleaner than the simpler ones before it
+// (a simpler plan that does not exist counts as the worst possible):
 //  - CONTINUOUS: one block on one charger;
 //  - WITH_BREAKS: up to `maxParts` blocks, all on the same charger;
 //  - WITH_CHARGER_CHANGE: up to `maxParts` blocks that may move between the chargers of one city.
@@ -171,17 +172,20 @@ export function findPlanVariants(grid: PlanGrid, { hours, maxParts }: PlanQuery)
   const reachOf = (chargers: readonly number[]) =>
     Array.from({ length: hourCount }, (_, t) => maxAt(runs, chargers, t));
 
+  // Without a free stretch long enough there is no continuous plan, but one with breaks or a
+  // charger change may still exist.
+  let cleanest = Number.NEGATIVE_INFINITY;
   const continuous = bestBlocks(scores, reachOf(all), hours, 1, firstHour);
-  if (!continuous) return variants;
-  const [block] = continuous.blocks as [Block];
-  variants.push({
-    kind: 'CONTINUOUS',
-    total: continuous.total,
-    blocks: assignChargers([block], all, runs),
-  });
+  if (continuous) {
+    const [block] = continuous.blocks as [Block];
+    variants.push({
+      kind: 'CONTINUOUS',
+      total: continuous.total,
+      blocks: assignChargers([block], all, runs),
+    });
+    cleanest = continuous.total;
+  }
   if (maxParts === 1) return variants;
-
-  let cleanest = continuous.total;
 
   let withBreaks: PlanVariant | null = null;
   for (const charger of all) {

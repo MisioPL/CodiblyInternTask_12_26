@@ -12,7 +12,7 @@ export async function seedChargers(prisma: PrismaClient): Promise<number> {
   for (const charger of CHARGERS) {
     await prisma.charger.upsert({
       where: { code: charger.code },
-      update: { name: charger.name, location: charger.location },
+      update: { name: charger.name, city: charger.city, location: charger.location },
       create: charger,
     });
   }
