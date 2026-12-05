@@ -153,3 +153,29 @@ describe('times across clock changes and unusual zones', () => {
     expect(range).toContain('04:00');
   });
 });
+
+describe('names of days and months follow the locale', () => {
+  it('writes a day label in Polish by default and in English on request', () => {
+    expect(formatDayLabel('2026-12-05')).toMatch(/sob/i);
+    expect(formatDayLabel('2026-12-05', 'en-GB')).toMatch(/Sat/);
+    expect(formatDayLabel('2026-12-05', 'en-GB')).toMatch(/Dec/);
+  });
+
+  it('writes a date and time in English on request, with the same clock', () => {
+    const polish = formatDateTime('2026-07-01T09:30:00Z', 'Europe/London');
+    const english = formatDateTime('2026-07-01T09:30:00Z', 'Europe/London', 'en-GB');
+
+    expect(polish).toContain('10:30');
+    expect(english).toContain('10:30');
+    expect(english).toMatch(/Wed/);
+    expect(polish).not.toBe(english);
+  });
+
+  it('passes the locale through a window range', () => {
+    const range = formatWindowRange('2026-07-01T09:00:00Z', '2026-07-01T12:00:00Z', 'UTC', 'en-GB');
+
+    expect(range).toMatch(/Wed/);
+    expect(range).toContain('09:00');
+    expect(range).toContain('12:00');
+  });
+});
