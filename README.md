@@ -142,10 +142,10 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Testy różnicowe:** szybki algorytm porównuję z prostym wyszukiwaniem siłowym. Algorytm okna z ładowarkami ma 1500 losowych przypadków z ustalonym ziarnem (wynik jest powtarzalny, a błąd da się odtworzyć po numerze przypadku), a algorytm planów z przerwami analogiczne porównanie, obok ręcznych testów przypadków brzegowych.
 - **Testy API (Supertest)** sprawdzają kody błędów i kształt odpowiedzi dla każdej ścieżki: walidację, limity zapytań, nagłówki cache (`304`), 409 z podpowiedziami i konta (rejestracja, logowanie, wygasłe i sfałszowane sesje).
 - **Czas jest wstrzykiwany**, więc testy nie zależą od zegara i strefy maszyny.
-- **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów i zgodność słowników PL/EN.
+- **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
 - **CI (GitHub Actions)** uruchamia lint, typy, testy i build obu aplikacji.
 
-Stan: backend 2273 testy w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 706 testów w 41 plikach.
+Stan: backend 2273 testy w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 712 testów w 42 plikach.
 
 ## Dodatki ponad wymagania
 

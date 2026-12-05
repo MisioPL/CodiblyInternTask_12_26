@@ -47,6 +47,7 @@ export const pl = {
   'error.INVALID_CREDENTIALS': 'Zły login lub hasło.',
   'error.LOGIN_LOCKED': 'Zbyt wiele błędnych haseł dla tego loginu. Spróbuj ponownie za godzinę.',
   'error.INVALID_SESSION': 'Sesja wygasła. Zaloguj się ponownie.',
+  'crash.text': 'Ta część strony przestała działać. Spróbuj ponownie albo odśwież stronę; reszta aplikacji działa dalej.',
   'error.fallback': 'Coś poszło nie tak. Spróbuj ponownie.',
 
   'energy.title': 'Miks energetyczny na 3 dni',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { BookingRequest } from './api/types';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ServerWakeNotice } from './components/ServerWakeNotice';
 import { ChargingWindowSection } from './features/charging-window/ChargingWindowSection';
 import { EnergyMixSection } from './features/energy-mix/EnergyMixSection';
@@ -27,10 +28,18 @@ export function App() {
         <Settings />
       </header>
       <ServerWakeNotice />
-      <EnergyMixSection />
-      <ChargingWindowSection onBook={book} />
-      <ReservationsSection prefill={prefill} />
-      <SourceStatsSection />
+      <ErrorBoundary>
+        <EnergyMixSection />
+      </ErrorBoundary>
+      <ErrorBoundary>
+        <ChargingWindowSection onBook={book} />
+      </ErrorBoundary>
+      <ErrorBoundary>
+        <ReservationsSection prefill={prefill} />
+      </ErrorBoundary>
+      <ErrorBoundary>
+        <SourceStatsSection />
+      </ErrorBoundary>
     </main>
   );
 }
