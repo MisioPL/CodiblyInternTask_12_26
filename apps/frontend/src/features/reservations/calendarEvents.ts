@@ -1,5 +1,6 @@
 import type { CalendarEntry, Charger } from '../../api/types';
 import { dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
+import { EARLIEST_VIEW_DATE } from './viewRange';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -31,10 +32,38 @@ export interface CalendarEvent {
   extendedProps: { reservationId?: string; mine: boolean };
 }
 
+// What a reservation is at `now`: not begun, in progress (charging), or over.
+export type Progress = 'upcoming' | 'live' | 'over';
+
+export function progressOf(start: string, end: string, now: Date): Progress {
+  if (Date.parse(end) <= now.getTime()) return 'over';
+  return Date.parse(start) <= now.getTime() ? 'live' : 'upcoming';
+}
+
+export interface BackgroundEvent {
+  id: string;
+  start: string;
+  end: string;
+  display: 'background';
+  classNames: string[];
+}
+
+// Everything before "now" is drawn in another colour behind the reservations.
+export function pastBackground(now: Date, timeZone: string): BackgroundEvent {
+  return {
+    id: 'past',
+    start: `${EARLIEST_VIEW_DATE}T00:00:00`,
+    end: toWallClock(now, timeZone),
+    display: 'background',
+    classNames: ['calendar-past'],
+  };
+}
+
 export function toCalendarEvents(
   entries: CalendarEntry[],
   chargers: Charger[],
   timeZone: string,
+  now: Date = new Date(),
 ): CalendarEvent[] {
   const codes = new Map(chargers.map((charger) => [charger.id, charger.code]));
 
@@ -45,7 +74,10 @@ export function toCalendarEvents(
       title: entry.mine ? `${code} (moja)` : `${code} (zajęta)`,
       start: toWallClock(entry.start, timeZone),
       end: toWallClock(entry.end, timeZone),
-      classNames: [entry.mine ? 'booking booking--mine' : 'booking booking--other'],
+      classNames: [
+        entry.mine ? 'booking booking--mine' : 'booking booking--other',
+        `booking--${progressOf(entry.start, entry.end, now)}`,
+      ],
       extendedProps: { reservationId: entry.id, mine: entry.mine },
     };
   });

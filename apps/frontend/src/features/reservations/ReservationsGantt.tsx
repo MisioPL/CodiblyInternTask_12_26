@@ -8,6 +8,8 @@ import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDayLabel, formatWindowRange } from '../../lib/format';
 import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
+import { useNow } from '../../lib/useNow';
+import { progressOf } from './calendarEvents';
 import { dayRange, hourTicks, nowMarker, placement, shiftDate } from './gantt';
 import { clampDate, isPastDay, viewLimits } from './viewRange';
 
@@ -23,7 +25,7 @@ export function ReservationsGantt() {
   const { timeZone } = useTimeZone();
   // The day is picked by its date; "today" follows the zone in use until a date is chosen.
   const [picked, setPicked] = useState<string | null>(null);
-  const now = new Date();
+  const now = useNow();
   const limits = viewLimits(now, timeZone);
   // Kept inside the limits, also when the zone changes and moves what "today" is.
   const date = clampDate(picked ?? dateInZone(now, timeZone), limits);
@@ -136,7 +138,7 @@ export function ReservationsGantt() {
                             role="img"
                             aria-label={description}
                             title={description}
-                            className={entry.mine ? 'gantt__bar gantt__bar--mine' : 'gantt__bar'}
+                            className={`gantt__bar${entry.mine ? ' gantt__bar--mine' : ''} gantt__bar--${progressOf(entry.start, entry.end, now)}`}
                             style={{ left: `${place.left}%`, width: `${place.width}%` }}
                           />
                         );

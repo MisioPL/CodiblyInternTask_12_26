@@ -157,6 +157,32 @@ describe('ReservationsGantt', () => {
     localStorage.clear();
   });
 
+  describe('what has happened and what is happening', () => {
+    it('draws a reservation that is over in its own colours, mine and other', async () => {
+      vi.setSystemTime(new Date('2026-12-05T15:00:00.000Z'));
+      stub();
+      renderWithProviders(<ReservationsGantt />);
+
+      const mine = await screen.findByRole('img', { name: /LON-01: moja rezerwacja/ });
+      const other = screen.getByRole('img', { name: /MAN-01: zajęta/ });
+
+      expect(mine).toHaveClass('gantt__bar--over', 'gantt__bar--mine');
+      expect(other).toHaveClass('gantt__bar--over');
+      expect(other).not.toHaveClass('gantt__bar--mine');
+    });
+
+    it('marks the reservation in progress, which charges', async () => {
+      vi.setSystemTime(new Date('2026-12-05T10:00:00.000Z'));
+      stub();
+      renderWithProviders(<ReservationsGantt />);
+
+      const mine = await screen.findByRole('img', { name: /LON-01: moja rezerwacja/ });
+
+      expect(mine).toHaveClass('gantt__bar--live');
+      expect(screen.getByRole('img', { name: /MAN-01: zajęta/ })).toHaveClass('gantt__bar--upcoming');
+    });
+  });
+
   describe('limits of the days that can be shown', () => {
     it('starts on 05.12.26, today, with no note about the past', async () => {
       stub();

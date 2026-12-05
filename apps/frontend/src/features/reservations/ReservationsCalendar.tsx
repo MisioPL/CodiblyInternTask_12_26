@@ -14,7 +14,8 @@ import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
-import { fromWallClock, toCalendarEvents } from './calendarEvents';
+import { useNow } from '../../lib/useNow';
+import { fromWallClock, pastBackground, toCalendarEvents } from './calendarEvents';
 import { validRangeFor, viewLimits } from './viewRange';
 
 // Stable references: FullCalendar re-initialises, and reports its dates again, when a prop changes.
@@ -50,12 +51,16 @@ export default function ReservationsCalendar() {
   const mine = useMyReservations();
   const cancel = useCancelReservation();
 
+  const now = useNow();
   const events = useMemo(
-    () => toCalendarEvents(calendar.data ?? [], chargers.data ?? [], timeZone),
-    [calendar.data, chargers.data, timeZone],
+    () => [
+      pastBackground(now, timeZone),
+      ...toCalendarEvents(calendar.data ?? [], chargers.data ?? [], timeZone, now),
+    ],
+    [calendar.data, chargers.data, timeZone, now],
   );
 
-  const today = new Date();
+  const today = now;
   const validRange = validRangeFor(viewLimits(today, timeZone));
   const viewIsPast = range ? range.to.getTime() <= today.getTime() : false;
 

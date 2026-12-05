@@ -6,6 +6,9 @@
   --border: #dee2e6;
   --accent: #2f9e44;
   --warning: #e67700;
+  --past-bg: rgba(0, 0, 0, 0.06);
+  --past-other: #c9ced3;
+  --past-mine: #7fb08b;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -423,6 +426,76 @@ button:disabled {
   cursor: pointer;
 }
 
+/* What has already happened: another grey for other people's reservations, another green for mine. */
+.booking--over.booking--other {
+  background: var(--past-other);
+}
+
+.booking--over.booking--mine {
+  background: var(--past-mine);
+}
+
+.calendar-past {
+  background: var(--past-bg);
+  opacity: 1;
+}
+
+/* A reservation in progress charges like a battery: the outline stays, the fill climbs and empties. */
+.booking--live,
+.gantt__bar--live {
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.booking--live::after,
+.gantt__bar--live::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  transform-origin: bottom;
+  animation: charging 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.gantt__bar--live::after {
+  transform-origin: left;
+  animation-name: charging-across;
+}
+
+@keyframes charging {
+  0% {
+    transform: scaleY(0);
+  }
+  85%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes charging-across {
+  0% {
+    transform: scaleX(0);
+  }
+  85%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* No motion for those who asked for none: the battery just shows as half full. */
+@media (prefers-reduced-motion: reduce) {
+  .booking--live::after,
+  .gantt__bar--live::after {
+    animation: none;
+    transform: scale(1, 0.5);
+  }
+
+  .gantt__bar--live::after {
+    transform: scale(0.5, 1);
+  }
+}
+
 .calendar-selection {
   display: flex;
   justify-content: space-between;
@@ -563,6 +636,9 @@ button:disabled {
   --border: #353d44;
   --accent: #3fb757;
   --warning: #f0a23b;
+  --past-bg: rgba(255, 255, 255, 0.06);
+  --past-other: #4b535b;
+  --past-mine: #2f6b3d;
 }
 
 @media (max-width: 640px) {
@@ -750,6 +826,15 @@ button:disabled {
 .gantt__bar--mine {
   background: var(--accent);
   opacity: 1;
+}
+
+.gantt__bar--over {
+  background: var(--past-other);
+  opacity: 1;
+}
+
+.gantt__bar--mine.gantt__bar--over {
+  background: var(--past-mine);
 }
 
 .gantt__legend {

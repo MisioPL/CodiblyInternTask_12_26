@@ -54,6 +54,30 @@ afterEach(() => {
 });
 
 describe('ReservationsCalendar', () => {
+  describe('past and present', () => {
+    it('draws a reservation that is over in its own colours, mine and other', async () => {
+      // BUSY: mine on 02.12 10:00-12:00 and somebody else's on 03.12 14:00-15:00. Both are over.
+      vi.setSystemTime(new Date('2026-12-04T12:00:00.000Z'));
+      stubBackend();
+      const { container } = renderWithProviders(<ReservationsCalendar />);
+
+      await waitFor(() => expect(container.querySelectorAll('.booking--over')).toHaveLength(2));
+      expect(container.querySelector('.booking--over.booking--mine')).not.toBeNull();
+      expect(container.querySelector('.booking--over.booking--other')).not.toBeNull();
+      expect(container.querySelector('.booking--live')).toBeNull();
+    });
+
+    it('marks the reservation in progress, which is the one that charges', async () => {
+      vi.setSystemTime(new Date('2026-12-02T11:00:00.000Z'));
+      stubBackend();
+      const { container } = renderWithProviders(<ReservationsCalendar />);
+
+      await waitFor(() => expect(container.querySelectorAll('.booking--live')).toHaveLength(1));
+      expect(container.querySelector('.booking--live')).toHaveClass('booking--mine');
+      expect(container.querySelector('.booking--upcoming.booking--other')).not.toBeNull();
+    });
+  });
+
   describe('limits of the weeks that can be shown', () => {
     const prev = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('.fc-prev-button')!;
     const next = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('.fc-next-button')!;
