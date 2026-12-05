@@ -30,6 +30,8 @@ export interface ChargingWindowResult extends WindowDto {
   sources: CleanSource[];
   searchRange: SearchRange;
   context: ContextSlot[];
+  // Other windows with exactly the same share as this one, earliest first (a few at most).
+  ties: WindowDto[];
   comparison: {
     fromNow: WindowDto | null;
     worst: WindowDto;

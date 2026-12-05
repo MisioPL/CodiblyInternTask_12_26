@@ -51,6 +51,32 @@ export function WindowResult({ result, onBook }: WindowResultProps) {
         </p>
       )}
 
+      {result.ties.length > 0 && (
+        <div className="window-ties">
+          <p className="day-card__label">{t('window.tiesTitle', { n: result.ties.length })}</p>
+          <ul className="comparison">
+            {result.ties.map((tie) => {
+              const range = formatWindowRange(tie.start, tie.end, timeZone);
+              return (
+                <li key={tie.start}>
+                  <span className="comparison__value">{formatPercent(tie.cleanShare)}</span>
+                  <span className="comparison__hint">{range}</span>
+                  {onBook && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => onBook({ start: tie.start, hours: result.hours })}
+                    >
+                      {t('window.tieBook', { range })}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <ul className="comparison">
         {comparison.fromNow ? (
           <Comparison label={t('window.fromNow')} window={comparison.fromNow} best={result.cleanShare} />

@@ -60,6 +60,8 @@ export const en: Messages = {
   'window.resultTitle': 'Best charging window ({n} h)',
   'window.averageShare': 'average share of clean energy',
   'window.book': 'Book this window',
+  'window.tiesTitle': 'Just as good ({n}):',
+  'window.tieBook': 'Book the window {range}',
   'window.partialForecast':
     'The forecast only covers data up to {until} — the window was chosen from the available range.',
   'window.fromNow': 'Start now',

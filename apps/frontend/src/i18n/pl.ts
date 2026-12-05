@@ -59,6 +59,8 @@ export const pl = {
   'window.resultTitle': 'Najlepsze okno ładowania ({n} h)',
   'window.averageShare': 'średni udział czystej energii',
   'window.book': 'Zarezerwuj to okno',
+  'window.tiesTitle': 'Tyle samo daje też ({n}):',
+  'window.tieBook': 'Zarezerwuj okno {range}',
   'window.partialForecast':
     'Prognoza obejmuje dane tylko do {until} — okno wybrano z dostępnego zakresu.',
   'window.fromNow': 'Start od teraz',

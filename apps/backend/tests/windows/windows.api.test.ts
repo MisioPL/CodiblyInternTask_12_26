@@ -129,3 +129,27 @@ describe('GET /api/charging-window', () => {
     expect(res.body.code).toBe('UPSTREAM_ERROR');
   });
 });
+
+describe('GET /api/charging-window: windows that tie', () => {
+  it('lists the other windows with the same share', async () => {
+    // Tomorrow starts at index 48. Two separate 2-hour stretches at 80, the rest at 20.
+    const app = buildApp(
+      forecast((index) => ({ wind: (index >= 60 && index < 64) || (index >= 80 && index < 84) ? 80 : 20 })),
+    );
+
+    const res = await request(app).get('/api/charging-window?hours=2');
+
+    expect(res.body.start).toBe('2026-12-04T06:00:00.000Z');
+    expect(res.body.ties).toEqual([
+      { start: '2026-12-04T16:00:00.000Z', end: '2026-12-04T18:00:00.000Z', cleanShare: 80 },
+    ]);
+  });
+
+  it('has no ties when there is one best window', async () => {
+    const app = buildApp(forecast((index) => ({ wind: index === 100 || index === 101 ? 80 : 20 })));
+
+    const res = await request(app).get('/api/charging-window?hours=1');
+
+    expect(res.body.ties).toEqual([]);
+  });
+});

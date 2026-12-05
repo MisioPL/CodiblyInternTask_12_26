@@ -3,6 +3,7 @@ import {
   ceilToSlot,
   contextAround,
   findBestWindow,
+  findTiedWindows,
   findWorstWindow,
   windowStartingAt,
 } from '../../src/modules/windows/windows.helpers.js';
@@ -272,5 +273,46 @@ describe('ceilToSlot', () => {
     ['2026-12-04T23:45:00.000Z', '2026-12-05T00:00:00.000Z'],
   ])('rounds %s up to %s', (input, expected) => {
     expect(ceilToSlot(new Date(input)).toISOString()).toBe(expected);
+  });
+});
+
+describe('findTiedWindows', () => {
+  const starts = (windows: { start: Date }[]) => windows.map((window) => window.start.toISOString());
+
+  it('lists the other windows that score exactly like the best one, earliest first', () => {
+    // 1 hour = 2 slots: pairs at 0, 3 and 6 all add up to 100 (the best one is the first).
+    const slots = makeSlots('2026-12-04T00:00:00Z', 8, wind([50, 50, 0, 50, 50, 0, 50, 50]));
+    const best = findBestWindow(slots, 1)!;
+
+    const ties = findTiedWindows(slots, 1, ['wind'], best, 5);
+
+    expect(starts([best])).toEqual(['2026-12-04T00:00:00.000Z']);
+    expect(starts(ties)).toEqual(['2026-12-04T01:30:00.000Z', '2026-12-04T03:00:00.000Z']);
+    expect(ties.every((window) => window.cleanShare === best.cleanShare)).toBe(true);
+  });
+
+  it('is empty when the best window is the only one', () => {
+    const slots = makeSlots('2026-12-04T00:00:00Z', 6, wind([10, 20, 60, 80, 30, 10]));
+
+    expect(findTiedWindows(slots, 1, ['wind'], findBestWindow(slots, 1)!, 5)).toEqual([]);
+  });
+
+  it('counts overlapping neighbours of a flat stretch as ties and stops at the limit', () => {
+    const slots = makeSlots('2026-12-04T00:00:00Z', 10, wind(Array(10).fill(40)));
+    const best = findBestWindow(slots, 1)!;
+
+    expect(findTiedWindows(slots, 1, ['wind'], best, 3)).toHaveLength(3);
+  });
+
+  it('does not join windows across a gap in the data', () => {
+    const slots = [
+      ...makeSlots('2026-12-04T00:00:00Z', 3, wind([0, 0, 50])),
+      ...makeSlots('2026-12-04T03:00:00Z', 3, wind([50, 0, 0])),
+    ];
+    const best = findBestWindow(slots, 1)!;
+
+    // The pair 50 + 50 would only exist across the gap, so it is not a window at all.
+    expect(best.cleanShare).toBe(25);
+    expect(findTiedWindows(slots, 1, ['wind'], best, 5).length).toBe(1);
   });
 });

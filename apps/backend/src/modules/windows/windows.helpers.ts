@@ -28,6 +28,42 @@ export function findBestWindow(
   return findExtremeWindow(slots, hours, sources, (candidate, current) => candidate > current);
 }
 
+// Every other window that scores exactly as high as `best` (same sum in tenths), earliest first,
+// at most `limit` of them. Windows are compared by start, so neighbours of a flat stretch count too.
+export function findTiedWindows(
+  slots: Slot[],
+  hours: number,
+  sources: readonly Fuel[],
+  best: ChargingWindow,
+  limit: number,
+): ChargingWindow[] {
+  const length = hours * SLOTS_PER_HOUR;
+  const sorted = [...slots].sort((a, b) => a.from.getTime() - b.from.getTime());
+  const bestTotal = sorted
+    .filter((slot) => slot.from.getTime() >= best.start.getTime() && slot.from.getTime() < best.end.getTime())
+    .reduce((sum, slot) => sum + scoreInTenths(slot, sources), 0);
+  const ties: ChargingWindow[] = [];
+
+  let runStart = 0;
+  let total = 0;
+  for (let index = 0; index < sorted.length && ties.length < limit; index++) {
+    const previous = sorted[index - 1];
+    const current = sorted[index] as Slot;
+    if (previous && current.from.getTime() - previous.from.getTime() !== SLOT_MS) {
+      runStart = index;
+      total = 0;
+    }
+    total += scoreInTenths(current, sources);
+    if (index - runStart + 1 > length) total -= scoreInTenths(sorted[index - length] as Slot, sources);
+
+    if (index - runStart + 1 >= length && total === bestTotal) {
+      const start = (sorted[index - length + 1] as Slot).from;
+      if (start.getTime() !== best.start.getTime()) ties.push(toWindow(start, length, total));
+    }
+  }
+  return ties;
+}
+
 export function findWorstWindow(
   slots: Slot[],
   hours: number,

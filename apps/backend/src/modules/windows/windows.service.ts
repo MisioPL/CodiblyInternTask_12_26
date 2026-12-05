@@ -1,12 +1,13 @@
 import { DomainError } from '../../shared/errors/DomainError.js';
 import { CLEAN_SOURCES, type CleanSource } from '../energy/energy.constants.js';
 import type { EnergyService, Forecast } from '../energy/energy.service.js';
-import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from './windows.constants.js';
+import { MAX_CHARGING_HOURS, MAX_TIED_WINDOWS, MIN_CHARGING_HOURS } from './windows.constants.js';
 import {
   ceilToSlot,
   contextAround,
   describeSearchRange,
   findBestWindow,
+  findTiedWindows,
   findWorstWindow,
   searchSlotsOf,
   windowStartingAt,
@@ -22,6 +23,7 @@ import type {
 // Everything that depends only on the forecast, not on the current time.
 interface SearchOutcome {
   best: ChargingWindow;
+  ties: ChargingWindow[];
   worst: ChargingWindow;
   context: ContextSlot[];
   searchRange: SearchRange;
@@ -54,6 +56,7 @@ export class WindowsService {
 
     return {
       ...toDto(outcome.best),
+      ties: outcome.ties.map(toDto),
       hours,
       sources,
       searchRange: outcome.searchRange,
@@ -101,6 +104,7 @@ function search(
 
   return {
     best,
+    ties: findTiedWindows(searchSlots, hours, sources, best, MAX_TIED_WINDOWS),
     worst,
     context: contextAround(slots, best, sources),
     searchRange: describeSearchRange(searchDates, searchSlots),
