@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { DAY_MS } from '../../shared/time.js';
 
 export const SESSION_DAYS = 30;
-const DAY_MS = 24 * 60 * 60_000;
 
 const sign = (secret: string, payload: string) =>
   createHmac('sha256', secret).update(payload).digest('base64url');

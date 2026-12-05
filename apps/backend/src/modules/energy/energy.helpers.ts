@@ -1,8 +1,7 @@
-import { ukDateOf, ukDayStart, addUkDays, type UkDate } from '../../shared/time.js';
+import { ukDateOf, ukDayStart, addUkDays, MINUTE_MS, type UkDate } from '../../shared/time.js';
 import { CLEAN_SOURCES, FUELS, SLOT_MINUTES, type Fuel } from './energy.constants.js';
+import { roundToHundredths } from './energy.scoring.js';
 import type { DayMix, EnergyMix, Slot } from './energy.types.js';
-
-const MINUTE_MS = 60_000;
 
 export function buildEnergyMix(slots: Slot[], dates: UkDate[]): EnergyMix {
   const days = dates.map((date) => buildDayMix(slots, date));
@@ -24,8 +23,8 @@ function buildDayMix(allSlots: Slot[], date: UkDate): DayMix {
 
   return {
     ...base,
-    mix: FUELS.map((fuel) => ({ fuel, perc: round(averages[fuel]) })),
-    cleanShare: round(sum(CLEAN_SOURCES.map((fuel) => averages[fuel]))),
+    mix: FUELS.map((fuel) => ({ fuel, perc: roundToHundredths(averages[fuel]) })),
+    cleanShare: roundToHundredths(sum(CLEAN_SOURCES.map((fuel) => averages[fuel]))),
   };
 }
 
@@ -46,10 +45,6 @@ export function countSlotsInDay(date: UkDate): number {
 
 function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 const REFRESH_DELAY_MS = MINUTE_MS;

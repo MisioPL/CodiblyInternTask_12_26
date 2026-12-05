@@ -1,3 +1,5 @@
+import { SLOTS_PER_HOUR } from '../energy/energy.constants.js';
+
 // The window search with charger availability, as a pure function over a grid of 30-minute slots.
 // Slot i is the half hour that starts i slots after the start of the grid.
 
@@ -36,8 +38,6 @@ export interface AvailabilityResult {
   // When the ideal window has no free charger: its longest free part, in whole hours.
   idealShorter: FoundFragment | null;
 }
-
-const SLOTS_PER_HOUR = 2;
 
 // O(T*C + T): `run[c][t]` is how many slots in a row, from t on, charger c is free. A window
 // starting at s fits charger c exactly when run[c][s] >= length, so every start is checked

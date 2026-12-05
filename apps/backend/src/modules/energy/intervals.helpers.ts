@@ -1,10 +1,7 @@
 import { ukDateOf, type UkDate } from '../../shared/time.js';
-import { CLEAN_SOURCES, FUELS, SLOT_MINUTES, type Fuel } from './energy.constants.js';
+import { CLEAN_SOURCES, FUELS, SLOT_MS, type Fuel } from './energy.constants.js';
+import { TENTHS, scoreInTenths } from './energy.scoring.js';
 import type { EnergyIntervals, Interval, IntervalFuel, Slot } from './energy.types.js';
-
-const SLOT_MS = SLOT_MINUTES * 60_000;
-// Percentages have one decimal place; working in tenths keeps the sums exact.
-const TENTHS = 10;
 
 export function buildIntervals(slots: Slot[], dates: UkDate[]): EnergyIntervals {
   const intervals = slots
@@ -15,7 +12,7 @@ export function buildIntervals(slots: Slot[], dates: UkDate[]): EnergyIntervals 
 }
 
 function toInterval(slot: Slot): Interval {
-  const cleanTotal = sumInTenths(slot, CLEAN_SOURCES);
+  const cleanTotal = scoreInTenths(slot, CLEAN_SOURCES);
 
   return {
     from: slot.from.toISOString(),
@@ -39,8 +36,4 @@ export function shareOfClean(sourceInTenths: number, cleanTotalInTenths: number)
 
 function isClean(fuel: Fuel): boolean {
   return (CLEAN_SOURCES as readonly Fuel[]).includes(fuel);
-}
-
-function sumInTenths(slot: Slot, fuels: readonly Fuel[]): number {
-  return fuels.reduce((sum, fuel) => sum + Math.round(slot.fuels[fuel] * TENTHS), 0);
 }

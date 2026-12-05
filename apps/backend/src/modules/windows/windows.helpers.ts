@@ -1,22 +1,16 @@
 import {
   CLEAN_SOURCES,
-  SLOT_MINUTES,
+  SLOT_MS,
   SLOTS_PER_HOUR,
   type Fuel,
 } from '../energy/energy.constants.js';
-import { ukDateOf, type UkDate } from '../../shared/time.js';
+import { HOUR_MS, ukDateOf, type UkDate } from '../../shared/time.js';
 import { countSlotsInDay } from '../energy/energy.helpers.js';
+import { TENTHS, roundToHundredths, scoreInTenths } from '../energy/energy.scoring.js';
 import type { Forecast } from '../energy/energy.service.js';
 import type { Slot } from '../energy/energy.types.js';
 import { CONTEXT_HOURS } from './windows.constants.js';
 import type { ChargingWindow, ContextSlot, SearchRange } from './windows.types.js';
-
-const MINUTE_MS = 60_000;
-export const SLOT_MS = SLOT_MINUTES * MINUTE_MS;
-
-// Percentages have one decimal place, so scoring in tenths keeps the sums exact
-// and makes ties between windows compare reliably.
-const TENTHS = 10;
 
 type Comparator = (candidate: number, current: number) => boolean;
 
@@ -96,7 +90,7 @@ export function contextAround(
   window: ChargingWindow,
   sources: readonly Fuel[] = CLEAN_SOURCES,
 ): ContextSlot[] {
-  const margin = CONTEXT_HOURS * 60 * MINUTE_MS;
+  const margin = CONTEXT_HOURS * HOUR_MS;
   const from = window.start.getTime() - margin;
   const to = window.end.getTime() + margin;
 
@@ -105,7 +99,7 @@ export function contextAround(
     .sort((a, b) => a.from.getTime() - b.from.getTime())
     .map((slot) => ({
       from: slot.from.toISOString(),
-      cleanShare: round(scoreInTenths(slot, sources) / TENTHS),
+      cleanShare: roundToHundredths(scoreInTenths(slot, sources) / TENTHS),
     }));
 }
 
@@ -132,7 +126,7 @@ export function describeSearchRange(dates: UkDate[], slots: Slot[]): SearchRange
 
 // Average share over `slots` slots whose scores add up to `totalInTenths`.
 export function averageShare(totalInTenths: number, slots: number): number {
-  return round(totalInTenths / (TENTHS * slots));
+  return roundToHundredths(totalInTenths / (TENTHS * slots));
 }
 
 export function ceilToSlot(instant: Date): Date {
@@ -179,14 +173,6 @@ function toWindow(start: Date, length: number, totalInTenths: number): ChargingW
   return {
     start,
     end: new Date(start.getTime() + length * SLOT_MS),
-    cleanShare: round(totalInTenths / (TENTHS * length)),
+    cleanShare: roundToHundredths(totalInTenths / (TENTHS * length)),
   };
-}
-
-export function scoreInTenths(slot: Slot, sources: readonly Fuel[]): number {
-  return sources.reduce((sum, fuel) => sum + Math.round(slot.fuels[fuel] * TENTHS), 0);
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import { HOUR_MS } from '../../shared/time.js';
 import {
-  HOUR_MS,
   MAX_CALENDAR_DAYS,
   MAX_CHARGING_HOURS,
   MIN_CHARGING_HOURS,

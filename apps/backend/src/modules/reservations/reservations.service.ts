@@ -4,10 +4,9 @@ import { ConflictError } from '../../shared/errors/ConflictError.js';
 import { DomainError } from '../../shared/errors/DomainError.js';
 import { NotFoundError } from '../../shared/errors/NotFoundError.js';
 import { logger } from '../../shared/logger.js';
+import { DAY_MS, HOUR_MS } from '../../shared/time.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
 import {
-  DAY_MS,
-  HOUR_MS,
   MAX_CHARGING_HOURS,
   MAX_RESERVATION_AHEAD_DAYS,
 } from './reservations.constants.js';

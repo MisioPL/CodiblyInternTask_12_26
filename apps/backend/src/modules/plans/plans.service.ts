@@ -1,10 +1,12 @@
 import { DomainError } from '../../shared/errors/DomainError.js';
+import { HOUR_MS } from '../../shared/time.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
 import { SLOTS_PER_HOUR, type CleanSource } from '../energy/energy.constants.js';
+import { notEnoughForecastData } from '../energy/energy.errors.js';
+import { scoreInTenths } from '../energy/energy.scoring.js';
 import type { EnergyService } from '../energy/energy.service.js';
 import type { ReservationsRepository } from '../reservations/reservations.repository.js';
-import { HOUR_MS } from '../reservations/reservations.constants.js';
-import { averageShare, scoreInTenths } from '../windows/windows.helpers.js';
+import { averageShare } from '../windows/windows.helpers.js';
 import { findPlanVariants } from './plans.algorithm.js';
 import type { ChargingPlanResult, PlanVariantDto } from './plans.types.js';
 
@@ -50,7 +52,7 @@ export class PlansService {
     const requestedEnd = readyBy ? Math.floor(readyBy.getTime() / HOUR_MS) : forecastEnd;
     const endHour = Math.min(requestedEnd, forecastEnd);
     const hourCount = endHour - firstHour;
-    if (!Number.isFinite(lastDataHour) || hourCount < hours) throw notEnoughData();
+    if (!Number.isFinite(lastDataHour) || hourCount < hours) throw notEnoughForecastData(NOT_ENOUGH_FOR_PLAN);
 
     const scores = Array.from({ length: hourCount }, (_, index) => {
       const entry = byHour.get(firstHour + index);
@@ -83,7 +85,7 @@ export class PlansService {
       },
       { hours, maxParts },
     );
-    if (found.length === 0) throw notEnoughData();
+    if (found.length === 0) throw notEnoughForecastData(NOT_ENOUGH_FOR_PLAN);
 
     const toIso = (hour: number) => new Date(gridStart + hour * HOUR_MS).toISOString();
     const variants: PlanVariantDto[] = found.map((variant) => ({
@@ -115,9 +117,4 @@ export class PlansService {
   }
 }
 
-function notEnoughData(): DomainError {
-  return new DomainError(
-    'NOT_ENOUGH_DATA',
-    'Not enough forecast data to plan a charge of the requested length before that time',
-  );
-}
+const NOT_ENOUGH_FOR_PLAN = 'Not enough forecast data to plan a charge of the requested length before that time';

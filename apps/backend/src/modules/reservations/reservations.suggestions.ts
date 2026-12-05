@@ -1,4 +1,5 @@
-import { HOUR_MS, START_STEP_MS } from './reservations.constants.js';
+import { HOUR_MS } from '../../shared/time.js';
+import { START_STEP_MS } from './reservations.constants.js';
 
 export interface BusyInterval {
   startsAt: Date;

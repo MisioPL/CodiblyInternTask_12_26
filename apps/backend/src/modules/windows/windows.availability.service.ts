@@ -1,14 +1,13 @@
-import { DomainError } from '../../shared/errors/DomainError.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
-import { SLOTS_PER_HOUR, type CleanSource } from '../energy/energy.constants.js';
+import { SLOTS_PER_HOUR, SLOT_MS, type CleanSource } from '../energy/energy.constants.js';
+import { notEnoughForecastData } from '../energy/energy.errors.js';
+import { scoreInTenths } from '../energy/energy.scoring.js';
 import type { EnergyService } from '../energy/energy.service.js';
 import type { ReservationsRepository } from '../reservations/reservations.repository.js';
 import { findAvailableWindows, type FoundWindow } from './windows.availability.js';
 import {
-  SLOT_MS,
   averageShare,
   describeSearchRange,
-  scoreInTenths,
   searchSlotsOf,
 } from './windows.helpers.js';
 import type { AvailableWindowDto, AvailableWindowResult } from './windows.types.js';
@@ -32,7 +31,7 @@ export class AvailabilityService {
     const sorted = [...slots].sort((a, b) => a.from.getTime() - b.from.getTime());
     const firstSlot = sorted[0];
     const lastSlot = sorted.at(-1);
-    if (!firstSlot || !lastSlot) throw notEnoughData();
+    if (!firstSlot || !lastSlot) throw notEnoughForecastData();
 
     // Grid of 30-minute slots from the first to the last searched one; gaps in the data are null.
     const gridStart = firstSlot.from.getTime();
@@ -66,7 +65,7 @@ export class AvailabilityService {
       length,
       firstStart,
     });
-    if (!ideal) throw notEnoughData();
+    if (!ideal) throw notEnoughForecastData();
 
     const toDto = (found: FoundWindow, slotsLong = length): AvailableWindowDto => {
       const start = gridStart + found.first * SLOT_MS;
@@ -90,11 +89,4 @@ export class AvailabilityService {
       },
     };
   }
-}
-
-function notEnoughData(): DomainError {
-  return new DomainError(
-    'NOT_ENOUGH_DATA',
-    'Not enough forecast data to find a charging window of the requested length',
-  );
 }

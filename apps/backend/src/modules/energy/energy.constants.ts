@@ -16,7 +16,10 @@ export const CLEAN_SOURCES = ['biomass', 'nuclear', 'hydro', 'wind', 'solar'] as
 
 export type CleanSource = (typeof CLEAN_SOURCES)[number];
 
+import { MINUTE_MS } from '../../shared/time.js';
+
 export const SLOT_MINUTES = 30;
 export const SLOTS_PER_HOUR = 60 / SLOT_MINUTES;
+export const SLOT_MS = SLOT_MINUTES * MINUTE_MS;
 export const FORECAST_DAYS = 3;
 export const CARBON_TIMEOUT_MS = 10_000;

@@ -1,5 +1,5 @@
-import { DomainError } from '../../shared/errors/DomainError.js';
 import { CLEAN_SOURCES, type CleanSource } from '../energy/energy.constants.js';
+import { notEnoughForecastData } from '../energy/energy.errors.js';
 import type { EnergyService, Forecast } from '../energy/energy.service.js';
 import { MAX_CHARGING_HOURS, MAX_TIED_WINDOWS, MIN_CHARGING_HOURS } from './windows.constants.js';
 import {
@@ -45,10 +45,7 @@ export class WindowsService {
 
     const outcome = this.outcomeFor(forecast, hours, sources);
     if (!outcome) {
-      throw new DomainError(
-        'NOT_ENOUGH_DATA',
-        'Not enough forecast data to find a charging window of the requested length',
-      );
+      throw notEnoughForecastData();
     }
 
     // Depends on the current time, so it is computed per request.
