@@ -1,17 +1,24 @@
+import { randomUUID } from 'node:crypto';
 import { isSlotTaken } from '../../db/errors.js';
 import { ConflictError } from '../../shared/errors/ConflictError.js';
 import { DomainError } from '../../shared/errors/DomainError.js';
 import { NotFoundError } from '../../shared/errors/NotFoundError.js';
 import { logger } from '../../shared/logger.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
-import { DAY_MS, HOUR_MS, MAX_RESERVATION_AHEAD_DAYS } from './reservations.constants.js';
+import {
+  DAY_MS,
+  HOUR_MS,
+  MAX_CHARGING_HOURS,
+  MAX_RESERVATION_AHEAD_DAYS,
+} from './reservations.constants.js';
 import { SUGGESTION_HORIZON_HOURS, findNearestFreeStart } from './reservations.suggestions.js';
-import type { CreateReservationBody } from './reservations.schema.js';
+import type { CreateReservationBody, CreateReservationPlanBody } from './reservations.schema.js';
 import type { ReservationsRepository } from './reservations.repository.js';
 import type {
   CalendarEntry,
   ChargerSummary,
   ReservationDto,
+  ReservationPlanDto,
   ReservationRecord,
   Suggestion,
 } from './reservations.types.js';
@@ -26,17 +33,7 @@ export class ReservationsService {
   ) {}
 
   async create(userId: string, { chargerId, start, hours }: CreateReservationBody): Promise<ReservationDto> {
-    if (start.getTime() <= this.now().getTime()) {
-      throw new DomainError('IN_PAST', 'The reservation must start in the future');
-    }
-    const latestStart = this.latestStart();
-    if (start.getTime() > latestStart.getTime()) {
-      throw new DomainError(
-        'TOO_FAR',
-        `The reservation cannot start more than ${MAX_RESERVATION_AHEAD_DAYS} days ahead`,
-        { latestStart: latestStart.toISOString() },
-      );
-    }
+    this.assertCanStart(start);
 
     // Overlaps and unknown chargers are rejected by the database, which is the only place
     // that can decide it reliably when requests arrive at the same time.
@@ -50,6 +47,87 @@ export class ReservationsService {
       throw new ConflictError('SLOT_TAKEN', 'The charger is already reserved in the requested time', {
         suggestions,
       });
+    }
+  }
+
+  // A plan is a few parts reserved together: all of them are saved or none. The parts must not
+  // overlap (one car cannot charge twice at once), must add up to at most 6 hours and, since a
+  // plan may change chargers only inside one city, all belong to one city.
+  async createPlan(userId: string, { parts }: CreateReservationPlanBody): Promise<ReservationPlanDto> {
+    parts.forEach((part) => this.assertCanStart(part.start));
+
+    const requested = parts.map(({ chargerId, start, hours }) => ({
+      chargerId,
+      userId,
+      startsAt: start,
+      endsAt: new Date(start.getTime() + hours * HOUR_MS),
+    }));
+    const inOrder = [...requested].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    if (inOrder.some((part, index) => index > 0 && part.startsAt < inOrder[index - 1]!.endsAt)) {
+      throw new DomainError('INVALID_PLAN', 'The parts of a plan must not overlap');
+    }
+    const totalHours = parts.reduce((sum, part) => sum + part.hours, 0);
+    if (totalHours > MAX_CHARGING_HOURS) {
+      throw new DomainError(
+        'INVALID_PLAN',
+        `A plan can charge for at most ${MAX_CHARGING_HOURS} hours in total`,
+      );
+    }
+
+    const allChargers = await this.chargers.findAll();
+    const cities = new Set(
+      requested.map(({ chargerId }) => {
+        const charger = allChargers.find((candidate) => candidate.id === chargerId);
+        if (!charger) throw new NotFoundError('Charger not found');
+        return charger.city;
+      }),
+    );
+    if (cities.size > 1) {
+      throw new DomainError('INVALID_PLAN', 'All the parts of a plan must be in one city');
+    }
+
+    try {
+      const planId = randomUUID();
+      const created = await this.repository.createPlan(planId, inOrder);
+      return { planId, hours: totalHours, reservations: created.map(toDto) };
+    } catch (error) {
+      if (!isSlotTaken(error)) throw error;
+      throw new ConflictError('SLOT_TAKEN', 'A charger is already reserved in one of the requested times', {
+        parts: await this.takenParts(requested),
+      });
+    }
+  }
+
+  // Which of the requested parts (by position in the request) collide with an existing
+  // reservation. Advice only: if the lookup fails, the conflict is still reported.
+  private async takenParts(
+    requested: { chargerId: string; startsAt: Date; endsAt: Date }[],
+  ): Promise<number[]> {
+    try {
+      const taken = await Promise.all(
+        requested.map(async (part) => {
+          const overlapping = await this.repository.findByCharger(part.chargerId, part.startsAt, part.endsAt);
+          return overlapping.length > 0;
+        }),
+      );
+      return taken.flatMap((isTaken, index) => (isTaken ? [index] : []));
+    } catch (error) {
+      logger.error('Could not find the parts of a plan that are taken', error);
+      return [];
+    }
+  }
+
+  private assertCanStart(start: Date): void {
+    if (start.getTime() <= this.now().getTime()) {
+      throw new DomainError('IN_PAST', 'The reservation must start in the future');
+    }
+    const latestStart = this.latestStart();
+    if (start.getTime() > latestStart.getTime()) {
+      throw new DomainError(
+        'TOO_FAR',
+        `The reservation cannot start more than ${MAX_RESERVATION_AHEAD_DAYS} days ahead`,
+        { latestStart: latestStart.toISOString() },
+      );
     }
   }
 

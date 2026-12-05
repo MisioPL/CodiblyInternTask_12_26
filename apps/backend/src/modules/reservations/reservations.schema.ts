@@ -4,6 +4,8 @@ import {
   MAX_CALENDAR_DAYS,
   MAX_CHARGING_HOURS,
   MIN_CHARGING_HOURS,
+  MAX_PLAN_PARTS,
+  MIN_PLAN_PARTS,
   START_STEP_MS,
 } from './reservations.constants.js';
 
@@ -18,6 +20,12 @@ export const createReservationBodySchema = z.object({
   hours: z.number().int().min(MIN_CHARGING_HOURS).max(MAX_CHARGING_HOURS),
 });
 
+// A plan is a few reservations made together: it needs at least two parts to differ from one.
+export const createReservationPlanBodySchema = z.object({
+  parts: z.array(createReservationBodySchema).min(MIN_PLAN_PARTS).max(MAX_PLAN_PARTS),
+});
+
+export type CreateReservationPlanBody = z.infer<typeof createReservationPlanBodySchema>;
 export type CreateReservationBody = z.infer<typeof createReservationBodySchema>;
 
 // Piped in two stages: the range rules only run once both values are valid dates.

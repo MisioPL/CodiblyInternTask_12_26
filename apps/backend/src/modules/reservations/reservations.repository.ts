@@ -3,12 +3,15 @@ import type { NewReservation, ReservationRecord } from './reservations.types.js'
 
 export interface ReservationsRepository {
   create(reservation: NewReservation): Promise<ReservationRecord>;
+  // All of them or none: if one part cannot be saved, nothing is. They share `planId`.
+  createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]>;
   findByUser(userId: string): Promise<ReservationRecord[]>;
   // Everyone's reservations that overlap the half-open range [from, to).
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]>;
   // Reservations of one charger that overlap the half-open range [from, to).
   findByCharger(chargerId: string, from: Date, to: Date): Promise<ReservationRecord[]>;
-  // Returns false when the user has no such reservation.
+  // Returns false when the user has no such reservation. A reservation that belongs to a plan
+  // takes all the other parts of the plan with it.
   deleteOwned(id: string, userId: string): Promise<boolean>;
 }
 
@@ -45,8 +48,24 @@ export class PrismaReservationsRepository implements ReservationsRepository {
     });
   }
 
+  createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]> {
+    return this.prisma.$transaction(
+      parts.map((part) =>
+        this.prisma.reservation.create({ data: { ...part, planId }, include: withCharger }),
+      ),
+    );
+  }
+
   async deleteOwned(id: string, userId: string): Promise<boolean> {
-    const { count } = await this.prisma.reservation.deleteMany({ where: { id, userId } });
-    return count > 0;
+    return this.prisma.$transaction(async (tx) => {
+      const found = await tx.reservation.findFirst({
+        where: { id, userId },
+        select: { planId: true },
+      });
+      if (!found) return false;
+      const where = found.planId ? { planId: found.planId, userId } : { id, userId };
+      await tx.reservation.deleteMany({ where });
+      return true;
+    });
   }
 }

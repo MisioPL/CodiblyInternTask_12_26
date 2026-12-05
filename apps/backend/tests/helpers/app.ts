@@ -16,6 +16,9 @@ const unusedReservations: ReservationsRepository = {
   create: async () => {
     throw new Error('reservations repository not provided');
   },
+  createPlan: async () => {
+    throw new Error('reservations repository not provided');
+  },
   findByUser: async () => [],
   findOverlapping: async () => [],
   findByCharger: async () => [],

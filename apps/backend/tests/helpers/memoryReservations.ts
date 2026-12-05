@@ -59,6 +59,23 @@ export class InMemoryReservations implements ReservationsRepository {
     return record;
   }
 
+  // All or nothing, like the transaction in the real repository.
+  async createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]> {
+    const before = this.rows.length;
+    try {
+      const created: ReservationRecord[] = [];
+      for (const part of parts) {
+        const record = await this.create(part);
+        record.planId = planId;
+        created.push(record);
+      }
+      return created;
+    } catch (error) {
+      this.rows.splice(before);
+      throw error;
+    }
+  }
+
   async findByUser(userId: string): Promise<ReservationRecord[]> {
     return this.rows
       .filter((row) => row.userId === userId)
@@ -77,10 +94,14 @@ export class InMemoryReservations implements ReservationsRepository {
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
+  // Cancelling one part of a plan cancels the whole plan.
   async deleteOwned(id: string, userId: string): Promise<boolean> {
-    const index = this.rows.findIndex((row) => row.id === id && row.userId === userId);
-    if (index === -1) return false;
-    this.rows.splice(index, 1);
+    const found = this.rows.find((row) => row.id === id && row.userId === userId);
+    if (!found) return false;
+    const doomed = found.planId
+      ? this.rows.filter((row) => row.planId === found.planId && row.userId === userId)
+      : [found];
+    for (const row of doomed) this.rows.splice(this.rows.indexOf(row), 1);
     return true;
   }
 }

@@ -53,3 +53,11 @@ export interface Suggestion {
   start: string;
   end: string;
 }
+
+// The parts of a plan that were reserved together.
+export interface ReservationPlanDto {
+  planId: string;
+  // All the hours of all the parts.
+  hours: number;
+  reservations: ReservationDto[];
+}

@@ -168,6 +168,7 @@ describe('ReservationsService.create', () => {
     const service = new ReservationsService(
       {
         create,
+        createPlan: vi.fn(),
         findByUser: vi.fn(),
         findOverlapping: vi.fn(),
         findByCharger: vi.fn(),

@@ -6,6 +6,7 @@ import { createChargersRouter } from './modules/chargers/chargers.router.js';
 import type { ChargersService } from './modules/chargers/chargers.service.js';
 import { createEnergyRouter } from './modules/energy/energy.router.js';
 import type { EnergyService } from './modules/energy/energy.service.js';
+import { createReservationPlansRouter } from './modules/reservations/reservations.plans.router.js';
 import { createReservationsRouter } from './modules/reservations/reservations.router.js';
 import type { ReservationsService } from './modules/reservations/reservations.service.js';
 import { createPlansRouter } from './modules/plans/plans.router.js';
@@ -43,13 +44,10 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   });
 
   app.use('/api', limiter(config.RATE_LIMIT_PER_MINUTE));
-  app.use(
-    '/api/reservations',
-    createReservationsRouter(
-      deps.reservationsService,
-      limiter(config.RESERVATION_RATE_LIMIT_PER_MINUTE),
-    ),
-  );
+  // One limit for creating anything, so that plans cannot be used to get around it.
+  const limitCreation = limiter(config.RESERVATION_RATE_LIMIT_PER_MINUTE);
+  app.use('/api/reservations', createReservationsRouter(deps.reservationsService, limitCreation));
+  app.use('/api/reservation-plans', createReservationPlansRouter(deps.reservationsService, limitCreation));
   app.use('/api/chargers', createChargersRouter(deps.chargersService));
   app.use('/api/energy', createEnergyRouter(deps.energyService));
   app.use('/api/charging-plan', createPlansRouter(deps.plansService));

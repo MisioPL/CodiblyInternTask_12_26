@@ -133,7 +133,7 @@ Użytkownik: nagłówek `X-User-Id` (UUID generowany na froncie i trzymany w loc
 | `GET /api/reservations` | rezerwacje bieżącego użytkownika |
 | `GET /api/reservations/calendar?from&to` | wszystkie zajęte terminy (cudze bez `user_id`, własne oznaczone `mine: true`) |
 | `POST /api/reservations` | `{ chargerId, start, hours }` → 201 |
-| `POST /api/reservation-plans` | (opcjonalne) kilka części jednego planu w jednej transakcji |
+| `POST /api/reservation-plans` | (opcjonalne) `{ parts: [{ chargerId, start, hours }] }` (2–3 części) → 201 `{ planId, hours, reservations }`; wszystkie części albo żadna (transakcja); przy 409 `details.parts` wskazuje zajęte części |
 | `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji (cały plan, jeśli ma `plan_id`) → 204 |
 
 Każda odpowiedź `energy` i `charging-window` ma nagłówek `ETag` z wersją danych; przy `If-None-Match` → `304`.
@@ -147,7 +147,7 @@ Jeden format: `{ "code": "SLOT_TAKEN", "message": "…", "details"?: … }`. Fro
 | 400 | błędne dane wejściowe (Zod) | `VALIDATION_ERROR` |
 | 404 | brak ładowarki / rezerwacji | `NOT_FOUND` |
 | 409 | kolizja terminu (constraint w bazie) | `SLOT_TAKEN` + `details.suggestions` |
-| 422 | reguła domenowa: termin w przeszłości lub dalej niż 31 dni, za mało danych na okno | `IN_PAST`, `TOO_FAR`, `NOT_ENOUGH_DATA` |
+| 422 | reguła domenowa: termin w przeszłości lub dalej niż 31 dni, za mało danych na okno | `IN_PAST`, `TOO_FAR`, `NOT_ENOUGH_DATA`, `INVALID_PLAN` (części planu nakładają się, razem >6 h albo w różnych miastach) |
 | 502 | Carbon API niedostępne lub zwraca złe dane | `UPSTREAM_ERROR` |
 | 500 | nieoczekiwany błąd | `INTERNAL_ERROR` |
 
