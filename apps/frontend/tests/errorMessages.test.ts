@@ -10,6 +10,7 @@ describe('getErrorMessage', () => {
     'RATE_LIMITED',
     'VALIDATION_ERROR',
     'NOT_FOUND',
+    'INVALID_PLAN',
     'INTERNAL_ERROR',
   ])(
     'has a dedicated message for %s',
@@ -48,6 +49,7 @@ describe('getErrorMessage in a chosen language', () => {
     'RATE_LIMITED',
     'VALIDATION_ERROR',
     'NOT_FOUND',
+    'INVALID_PLAN',
     'INTERNAL_ERROR',
   ];
 

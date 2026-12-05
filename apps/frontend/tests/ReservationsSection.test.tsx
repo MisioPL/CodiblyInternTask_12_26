@@ -510,3 +510,55 @@ describe('ReservationsSection: chargers', () => {
     expect(within(alert).getByRole('button', { name: 'Spróbuj ponownie' })).toBeVisible();
   });
 });
+
+describe('reservations of a plan', () => {
+  const planned = [
+    reservation({ id: 'r2', planId: 'p1', start: '2026-07-04T09:00:00.000Z', end: '2026-07-04T10:00:00.000Z', hours: 1 }),
+    reservation({ id: 'r1', planId: 'p1' }),
+    reservation({ id: 'r3', start: '2026-07-05T09:00:00.000Z', end: '2026-07-05T10:00:00.000Z', hours: 1 }),
+  ];
+
+  it('numbers the parts of a plan in time order and leaves single reservations alone', async () => {
+    stubBackend({ mine: planned });
+    renderWithProviders(<ReservationsSection />);
+
+    expect(await screen.findByText('Plan, część 1 z 2')).toBeVisible();
+    expect(screen.getByText('Plan, część 2 z 2')).toBeVisible();
+    expect(screen.getAllByText(/^Plan, część/)).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /Anuluj rezerwację/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Anuluj cały plan/ })).toHaveLength(2);
+  });
+
+  it('removes every part of the plan at once when it is cancelled', async () => {
+    const mine = [...planned];
+    const { fetchMock } = stubBackend({
+      mine,
+      deleteResponse: () => {
+        mine.splice(0, mine.length, planned[2]!);
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    const [first] = await screen.findAllByRole('button', { name: /Anuluj cały plan/ });
+    await userEvent.click(first!);
+
+    await waitFor(() => expect(screen.queryByText(/^Plan, część/)).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /Anuluj rezerwację/ })).toBeVisible();
+    expect(callsTo(fetchMock, 'DELETE')).toHaveLength(1);
+  });
+
+  it('restores the whole plan when cancelling fails', async () => {
+    stubBackend({
+      mine: planned,
+      deleteResponse: () => jsonResponse({ code: 'NOT_FOUND', message: 'nope' }, 404),
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    const [first] = await screen.findAllByRole('button', { name: /Anuluj cały plan/ });
+    await userEvent.click(first!);
+
+    expect(await screen.findByText(/Nie udało się anulować rezerwacji/)).toBeVisible();
+    expect(await screen.findAllByRole('button', { name: /Anuluj cały plan/ })).toHaveLength(2);
+  });
+});

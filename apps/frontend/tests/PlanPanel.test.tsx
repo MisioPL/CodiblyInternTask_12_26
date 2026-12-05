@@ -1,0 +1,275 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ChargingPlanResult, PlanVariant } from '../src/api/types';
+import { PlanPanel } from '../src/features/charging-window/PlanPanel';
+import { jsonResponse, makePlan } from './fixtures';
+import { renderWithProviders } from './renderWithProviders';
+
+const PARAMS = { hours: 3, sources: ['wind', 'solar', 'hydro', 'nuclear', 'biomass'] as never[] };
+
+const CHARGERS = [
+  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' },
+  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Londyn', city: 'Londyn' },
+];
+
+const part = (start: string, hours: number, chargerId = 'c1', cleanShare = 70) => ({
+  start,
+  end: new Date(Date.parse(start) + hours * 3_600_000).toISOString(),
+  hours,
+  chargerId,
+  cleanShare,
+});
+
+const CONTINUOUS: PlanVariant = {
+  kind: 'CONTINUOUS',
+  cleanShare: 60,
+  city: 'Londyn',
+  parts: [part('2026-12-06T10:00:00.000Z', 3, 'c1', 60)],
+};
+const WITH_BREAKS: PlanVariant = {
+  kind: 'WITH_BREAKS',
+  cleanShare: 66.5,
+  city: 'Londyn',
+  parts: [part('2026-12-06T02:00:00.000Z', 2, 'c1'), part('2026-12-06T12:00:00.000Z', 1, 'c1')],
+};
+const WITH_CHANGE: PlanVariant = {
+  kind: 'WITH_CHARGER_CHANGE',
+  cleanShare: 70,
+  city: 'Londyn',
+  parts: [part('2026-12-06T02:00:00.000Z', 2, 'c1'), part('2026-12-06T12:00:00.000Z', 1, 'c2')],
+};
+
+interface Setup {
+  plan?: ChargingPlanResult;
+  planResponse?: () => Response;
+  bookResponse?: () => Response;
+}
+
+function stub({ plan = makePlan({ variants: [CONTINUOUS, WITH_BREAKS, WITH_CHANGE] }), ...rest }: Setup = {}) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
+    if (url.includes('/api/reservation-plans')) {
+      return rest.bookResponse?.() ?? jsonResponse({ planId: 'p1', hours: 3, reservations: [] }, 201);
+    }
+    if (url.includes('/api/charging-plan')) return rest.planResponse?.() ?? jsonResponse(plan);
+    throw new Error(`unexpected ${init?.method ?? 'GET'} ${url}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+const planUrls = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.map(([url]) => url as string).filter((url) => url.includes('/api/charging-plan'));
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('PlanPanel', () => {
+  it('searches at once with every part allowed and shows the variants', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+
+    expect(await screen.findByText('Ciągłe ładowanie')).toBeVisible();
+    expect(screen.getByText('Z przerwami, jedna ładowarka')).toBeVisible();
+    expect(screen.getByText('Z przerwami i zmianą ładowarki')).toBeVisible();
+    expect(planUrls(fetchMock)).toEqual(['http://localhost:3001/api/charging-plan?hours=3&maxParts=3']);
+  });
+
+  it('shows how much cleaner each variant is than the continuous one', async () => {
+    stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+
+    expect(await screen.findByText(/\+6\.5 p\.p\. względem ciągłego/)).toBeVisible();
+    expect(screen.getByText(/\+10\.0 p\.p\. względem ciągłego/)).toBeVisible();
+  });
+
+  it('lists the parts with the charger codes', async () => {
+    stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+
+    await screen.findByText('Z przerwami i zmianą ładowarki');
+    await waitFor(() => expect(screen.getAllByText(/EV-02/).length).toBeGreaterThan(0));
+    expect(screen.getAllByText(/· 2 h · EV-01/).length).toBe(2);
+  });
+
+  it('shows the other variants when there is no continuous one', async () => {
+    stub({ plan: makePlan({ variants: [WITH_BREAKS] }) });
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+
+    expect(await screen.findByText('Z przerwami, jedna ładowarka')).toBeVisible();
+    expect(screen.queryByText('Ciągłe ładowanie')).not.toBeInTheDocument();
+    expect(screen.queryByText(/p\.p\. względem ciągłego/)).not.toBeInTheDocument();
+  });
+
+  it('shows a loading placeholder while the plans are searched', async () => {
+    vi.stubGlobal('fetch', (url: string) =>
+      url.endsWith('/api/chargers')
+        ? Promise.resolve(jsonResponse({ chargers: CHARGERS }))
+        : new Promise<Response>(() => undefined),
+    );
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+
+    expect(await screen.findByText('Szukam planów…')).toBeInTheDocument();
+  });
+
+  it('asks again with the chosen number of parts', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+
+    await userEvent.selectOptions(screen.getByLabelText('Najwięcej części'), '2');
+
+    await waitFor(() =>
+      expect(planUrls(fetchMock)).toContain('http://localhost:3001/api/charging-plan?hours=3&maxParts=2'),
+    );
+  });
+
+  it('converts the "ready by" time from the chosen zone to UTC', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+
+    // London in December is UTC.
+    await userEvent.type(screen.getByLabelText('Gotowe do'), '2026-12-06T07:30');
+
+    await waitFor(() =>
+      expect(planUrls(fetchMock).some((url) => url.includes('readyBy=2026-12-06T07%3A30%3A00.000Z'))).toBe(true),
+    );
+  });
+
+  it('warns about a time that does not exist instead of asking the server', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+    const before = planUrls(fetchMock).length;
+
+    // The clocks in London skip 01:00-02:00 on 2027-03-28.
+    await userEvent.type(screen.getByLabelText('Gotowe do'), '2027-03-28T01:30');
+
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(planUrls(fetchMock)).toHaveLength(before);
+  });
+
+  it('notes that the plan was cut where the forecast ends', async () => {
+    stub({
+      plan: makePlan({
+        variants: [WITH_BREAKS],
+        searchRange: { until: '2026-12-06T12:00:00.000Z', complete: false },
+      }),
+    });
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+
+    expect(await screen.findByRole('note')).toHaveTextContent(/Prognoza sięga tylko do/);
+  });
+
+  it('shows no note when the whole range was searched', async () => {
+    stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('offers a retry when the search fails', async () => {
+    let calls = 0;
+    stub({
+      planResponse: () =>
+        ++calls === 1
+          ? jsonResponse({ code: 'NOT_ENOUGH_DATA', message: 'x' }, 422)
+          : jsonResponse(makePlan({ variants: [CONTINUOUS] })),
+    });
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+
+    const alert = await screen.findByRole('alert');
+    await userEvent.click(within(alert).getByRole('button', { name: 'Spróbuj ponownie' }));
+
+    expect(await screen.findByText('Ciągłe ładowanie')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  describe('booking', () => {
+    it('reserves all the parts of a plan in one request', async () => {
+      const fetchMock = stub({
+        bookResponse: () => jsonResponse({ planId: 'p1', hours: 3, reservations: [{}, {}] }, 201),
+      });
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Z przerwami i zmianą ładowarki');
+
+      const card = screen.getByText('Z przerwami i zmianą ładowarki').closest('article')!;
+      await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Zarezerwowano plan: 2 części, razem 3 h.');
+      const [, init] = fetchMock.mock.calls.find(([url]) => (url as string).includes('/api/reservation-plans'))!;
+      expect(init?.method).toBe('POST');
+      expect(JSON.parse(init!.body as string)).toEqual({
+        parts: [
+          { chargerId: 'c1', start: '2026-12-06T02:00:00.000Z', hours: 2 },
+          { chargerId: 'c2', start: '2026-12-06T12:00:00.000Z', hours: 1 },
+        ],
+      });
+    });
+
+    it('searches again after a plan has been reserved', async () => {
+      const fetchMock = stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Z przerwami i zmianą ładowarki');
+      const before = planUrls(fetchMock).length;
+
+      const card = screen.getByText('Z przerwami, jedna ładowarka').closest('article')!;
+      await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+
+      await waitFor(() => expect(planUrls(fetchMock).length).toBeGreaterThan(before));
+    });
+
+    it('says which parts were taken when somebody was faster', async () => {
+      stub({
+        bookResponse: () =>
+          jsonResponse({ code: 'SLOT_TAKEN', message: 'x', details: { parts: [1] } }, 409),
+      });
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Z przerwami, jedna ładowarka');
+
+      const card = screen.getByText('Z przerwami, jedna ładowarka').closest('article')!;
+      await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Zajęte części: 2.');
+    });
+
+    it('explains an invalid plan', async () => {
+      stub({ bookResponse: () => jsonResponse({ code: 'INVALID_PLAN', message: 'raw text' }, 422) });
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Z przerwami, jedna ładowarka');
+
+      const card = screen.getByText('Z przerwami, jedna ładowarka').closest('article')!;
+      await userEvent.click(within(card).getByRole('button', { name: 'Zarezerwuj ten plan' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).not.toHaveTextContent('raw text');
+      expect(alert).not.toHaveTextContent('Zajęte części');
+    });
+
+    it('hands a plan of one block to the booking form', async () => {
+      stub();
+      const onBook = vi.fn();
+      renderWithProviders(<PlanPanel params={PARAMS} onBook={onBook} />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Zarezerwuj EV-01' }));
+
+      expect(onBook).toHaveBeenCalledWith({
+        start: '2026-12-06T10:00:00.000Z',
+        hours: 3,
+        chargerId: 'c1',
+      });
+    });
+
+    it('offers no button for a plan of one block when there is no booking form', async () => {
+      stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Ciągłe ładowanie');
+
+      const card = screen.getByText('Ciągłe ładowanie').closest('article')!;
+      expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    });
+  });
+});
