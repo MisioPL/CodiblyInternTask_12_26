@@ -44,11 +44,14 @@ interface Setup {
   plan?: ChargingPlanResult;
   planResponse?: () => Response;
   bookResponse?: () => Response;
+  // Reservations that are already there, as the calendar reports them.
+  busy?: { chargerId: string; start: string; end: string; mine: boolean }[];
 }
 
 function stub({ plan = makePlan({ variants: [CONTINUOUS, WITH_BREAKS, WITH_CHANGE] }), ...rest }: Setup = {}) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
+    if (url.includes('/api/reservations/calendar')) return jsonResponse({ reservations: rest.busy ?? [] });
     if (url.includes('/api/reservation-plans')) {
       return rest.bookResponse?.() ?? jsonResponse({ planId: 'p1', hours: 3, reservations: [] }, 201);
     }
@@ -273,6 +276,43 @@ describe('PlanPanel', () => {
 
       const card = screen.getByText('Ciągłe ładowanie').closest('article')!;
       expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('preview and overlaps', () => {
+    it('draws every part on its charger, without red when nothing is taken', async () => {
+      stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+
+      expect(await screen.findAllByRole('img', { name: /EV-01: podgląd Twojej rezerwacji/ })).not.toHaveLength(0);
+      expect(screen.getAllByRole('img', { name: /EV-02: podgląd Twojej rezerwacji/ })).toHaveLength(1);
+      expect(screen.queryByRole('img', { name: /nakłada się/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Tego planu nie można zarezerwować/)).not.toBeInTheDocument();
+    });
+
+    it('marks a part that overlaps a reservation in red and blocks only that plan', async () => {
+      // Overlaps the second part (12:00-13:00 on EV-01) of the plan with breaks, not the plan with a change.
+      stub({ busy: [{ chargerId: 'c1', start: '2026-12-06T12:30:00.000Z', end: '2026-12-06T14:00:00.000Z', mine: false }] });
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+
+      expect(await screen.findAllByRole('img', { name: /EV-01: nakłada się na istniejącą rezerwację/ })).not.toHaveLength(0);
+      const blocked = screen.getByText('Z przerwami, jedna ładowarka').closest('article')!;
+      const free = screen.getByText('Z przerwami i zmianą ładowarki').closest('article')!;
+
+      expect(within(blocked).getByRole('button', { name: 'Zarezerwuj ten plan' })).toBeDisabled();
+      expect(within(blocked).getByRole('alert')).toHaveTextContent('Tego planu nie można zarezerwować');
+      expect(within(free).getByRole('button', { name: 'Zarezerwuj ten plan' })).toBeEnabled();
+    });
+
+    it('also blocks a plan of one part, which goes through the form', async () => {
+      stub({
+        plan: makePlan({ variants: [CONTINUOUS] }),
+        busy: [{ chargerId: 'c1', start: '2026-12-06T09:00:00.000Z', end: '2026-12-06T11:00:00.000Z', mine: true }],
+      });
+      renderWithProviders(<PlanPanel params={PARAMS} onBook={vi.fn()} />);
+
+      const button = await screen.findByRole('button', { name: 'Zarezerwuj EV-01' });
+      await waitFor(() => expect(button).toBeDisabled());
     });
   });
 });

@@ -98,6 +98,7 @@ export const pl = {
   'plan.cleanerBy': '+{diff} p.p. względem ciągłego',
   'plan.summary': 'Części: {parts}, miasto: {city}',
   'plan.part': '{range} · {hours} h · {code} · {share}',
+  'plan.clash': 'Część planu nakłada się na zajęty termin (zaznaczone na czerwono). Tego planu nie można zarezerwować.',
   'plan.book': 'Zarezerwuj ten plan',
   'plan.booked': 'Zarezerwowano plan: {parts} części, razem {hours} h.',
   'plan.partsTaken': 'Zajęte części: {parts}.',
@@ -109,6 +110,8 @@ export const pl = {
   'reservation.duration': 'Czas ładowania',
   'reservation.zoneHint': 'Godziny w czasie {zone}.',
   'reservation.invalidHour': 'Tej godziny nie ma w wybranym dniu (zmiana czasu). Wybierz inną.',
+  'reservation.city': 'Miasto',
+  'reservation.chartsHint': 'Pod każdą ładowarką jest jej wykres wybranego dnia (godziny w czasie {zone}).',
   'reservation.charger': 'Ładowarka',
   'reservation.busySuffix': ' (zajęta w tym terminie)',
   'reservation.selectedBusy':
@@ -157,6 +160,10 @@ export const pl = {
   'gantt.loading': 'Ładowanie zajętości…',
   'gantt.barMine': '{code}: moja rezerwacja, {range}',
   'gantt.barBusy': '{code}: zajęta, {range}',
+  'gantt.draft': '{code}: podgląd Twojej rezerwacji, {range}',
+  'gantt.clash': '{code}: nakłada się na istniejącą rezerwację, {range}',
+  'gantt.legendDraft': 'Twoja nowa rezerwacja',
+  'gantt.legendClash': 'Nakłada się na zajęty termin',
   'gantt.legendMine': 'Moje rezerwacje',
   'gantt.legendBusy': 'Zajęte przez innych',
 

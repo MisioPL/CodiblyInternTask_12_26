@@ -7,9 +7,10 @@ import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
-import { formatDateTime, formatPercent, formatWindowRange } from '../../lib/format';
+import { formatDateTime } from '../../lib/format';
 import { zonedToUtc } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
+import { PlanVariantCard } from './PlanVariantCard';
 
 const MAX_PARTS = 3;
 const PART_CHOICES = Array.from({ length: MAX_PARTS }, (_, index) => index + 1);
@@ -122,47 +123,27 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
 
       <div className="plan__variants">
         {plan.data?.variants.map((variant) => (
-          <article key={variant.kind} className="plan-variant">
-            <h4>{t(`plan.kind.${variant.kind}`)}</h4>
-            <p className="plan-variant__value">
-              {formatPercent(variant.cleanShare)}
-              {baseline !== null && variant.kind !== 'CONTINUOUS' && (
-                <small>
-                  {' '}
-                  {t('plan.cleanerBy', { diff: (variant.cleanShare - baseline).toFixed(1) })}
-                </small>
-              )}
-            </p>
-            <p className="hint">
-              {t('plan.summary', { parts: variant.parts.length, city: variant.city })}
-            </p>
-            <ol className="plan-variant__parts">
-              {variant.parts.map((part) => (
-                <li key={part.start}>
-                  {t('plan.part', {
-                    range: formatWindowRange(part.start, part.end, timeZone),
-                    hours: part.hours,
-                    code: codeOf(part.chargerId),
-                    share: formatPercent(part.cleanShare),
-                  })}
-                </li>
-              ))}
-            </ol>
-            {(variant.parts.length > 1 || onBook) && (
-              <button
-                type="button"
-                className="secondary"
-                disabled={book.isPending}
-                onClick={() => reserve(variant)}
-              >
-                {variant.parts.length > 1
-                  ? book.isPending
-                    ? t('reservation.submitting')
-                    : t('plan.book')
-                  : t('availability.book', { code: codeOf(variant.parts[0]?.chargerId ?? '') })}
-              </button>
-            )}
-          </article>
+          <PlanVariantCard
+            key={variant.kind}
+            variant={variant}
+            cleanerBy={
+              baseline !== null && variant.kind !== 'CONTINUOUS'
+                ? (variant.cleanShare - baseline).toFixed(1)
+                : null
+            }
+            codeOf={codeOf}
+            buttonLabel={
+              variant.parts.length > 1
+                ? book.isPending
+                  ? t('reservation.submitting')
+                  : t('plan.book')
+                : onBook
+                  ? t('availability.book', { code: codeOf(variant.parts[0]?.chargerId ?? '') })
+                  : null
+            }
+            disabled={book.isPending}
+            onReserve={() => reserve(variant)}
+          />
         ))}
       </div>
 

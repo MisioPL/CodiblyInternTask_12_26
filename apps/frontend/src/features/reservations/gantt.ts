@@ -70,3 +70,19 @@ export function nowMarker(now: Date, { from, to }: DayRange): number | null {
   if (now < from || now >= to) return null;
   return ((now.getTime() - from.getTime()) / (to.getTime() - from.getTime())) * 100;
 }
+
+export interface Span {
+  start: string;
+  end: string;
+}
+
+// The parts of `draft` that lie inside taken time: where a reservation would overlap another.
+export function clashes(draft: Span, taken: readonly Span[]): Span[] {
+  const result: Span[] = [];
+  for (const entry of taken) {
+    const start = Math.max(Date.parse(draft.start), Date.parse(entry.start));
+    const end = Math.min(Date.parse(draft.end), Date.parse(entry.end));
+    if (end > start) result.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString() });
+  }
+  return result;
+}

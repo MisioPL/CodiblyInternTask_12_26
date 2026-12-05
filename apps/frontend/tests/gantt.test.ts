@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayRange, hourTicks, nowMarker, placement, shiftDate } from '../src/features/reservations/gantt';
+import { clashes, dayRange, hourTicks, nowMarker, placement, shiftDate } from '../src/features/reservations/gantt';
 
 const hours = (range: { from: Date; to: Date }) => (range.to.getTime() - range.from.getTime()) / 3_600_000;
 
@@ -98,5 +98,34 @@ describe('nowMarker', () => {
   it('is null outside the day, and the end of the day is not part of it', () => {
     expect(nowMarker(new Date('2026-12-04T23:59:00Z'), range)).toBeNull();
     expect(nowMarker(new Date('2026-12-06T00:00:00Z'), range)).toBeNull();
+  });
+});
+
+describe('clashes', () => {
+  const draft = { start: '2026-12-06T10:00:00.000Z', end: '2026-12-06T12:00:00.000Z' };
+
+  it('gives the part of the draft that lies inside each taken time', () => {
+    expect(
+      clashes(draft, [
+        { start: '2026-12-06T09:00:00.000Z', end: '2026-12-06T10:30:00.000Z' },
+        { start: '2026-12-06T11:30:00.000Z', end: '2026-12-06T13:00:00.000Z' },
+      ]),
+    ).toEqual([
+      { start: '2026-12-06T10:00:00.000Z', end: '2026-12-06T10:30:00.000Z' },
+      { start: '2026-12-06T11:30:00.000Z', end: '2026-12-06T12:00:00.000Z' },
+    ]);
+  });
+
+  it('is empty when the times only touch or do not meet', () => {
+    expect(
+      clashes(draft, [
+        { start: '2026-12-06T08:00:00.000Z', end: '2026-12-06T10:00:00.000Z' },
+        { start: '2026-12-06T12:00:00.000Z', end: '2026-12-06T14:00:00.000Z' },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('gives the whole draft when it lies inside a taken time', () => {
+    expect(clashes(draft, [{ start: '2026-12-06T00:00:00.000Z', end: '2026-12-07T00:00:00.000Z' }])).toEqual([draft]);
   });
 });

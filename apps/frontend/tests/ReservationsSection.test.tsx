@@ -68,7 +68,15 @@ const callsTo = (fetchMock: ReturnType<typeof vi.fn>, method: string) =>
   fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
 
 const submit = () => screen.getByRole('button', { name: 'Zarezerwuj' });
-const charger = (code: string) => screen.findByRole('radio', { name: new RegExp(code) });
+const CITY_OF: Record<string, string> = { 'EV-01': 'Londyn', 'EV-02': 'Leeds' };
+
+// The chargers of one city are shown at a time, so the city of the charger is chosen first.
+async function charger(code: string) {
+  const select = (await screen.findByLabelText('Miasto')) as HTMLSelectElement;
+  await screen.findByRole('option', { name: CITY_OF[code] });
+  if (select.value !== CITY_OF[code]) await userEvent.selectOptions(select, CITY_OF[code]!);
+  return screen.findByRole('radio', { name: new RegExp(code) });
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
@@ -163,15 +171,52 @@ describe('ReservationsSection: form', () => {
     });
   });
 
-  it('disables chargers that are taken in the chosen slot', async () => {
+  it('marks chargers that are taken in the chosen slot but lets them be chosen to see the overlap', async () => {
     stubBackend({
       busy: [{ chargerId: 'c1', start: DEFAULT_START, end: '2026-07-02T11:00:00.000Z', mine: false }],
     });
     renderWithProviders(<ReservationsSection />);
 
-    await waitFor(async () => expect(await charger('EV-01')).toBeDisabled());
-    expect(await charger('EV-01')).toHaveAccessibleName(/zajęta w tym terminie/);
-    expect(await charger('EV-02')).toBeEnabled();
+    const taken = await charger('EV-01');
+    await waitFor(() => expect(taken).toHaveAccessibleName(/zajęta w tym terminie/));
+    expect(taken).toBeEnabled();
+  });
+
+  it('blocks the button and shows the overlap in red when the chosen charger is taken', async () => {
+    const { fetchMock } = stubBackend({
+      busy: [{ chargerId: 'c1', start: '2026-07-02T09:30:00.000Z', end: '2026-07-02T10:30:00.000Z', mine: false }],
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    expect(await screen.findByRole('img', { name: /EV-01: nakłada się na istniejącą rezerwację/ })).toBeVisible();
+    expect(screen.getByRole('img', { name: /EV-01: podgląd Twojej rezerwacji/ })).toBeVisible();
+    expect(submit()).toBeDisabled();
+    expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
+  });
+
+  it('draws the new reservation without any red on a free charger', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+
+    expect(await screen.findByRole('img', { name: /EV-01: podgląd Twojej rezerwacji/ })).toBeVisible();
+    expect(screen.queryByRole('img', { name: /nakłada się/ })).not.toBeInTheDocument();
+    expect(submit()).toBeEnabled();
+  });
+
+  it('draws the preview on the chosen charger only, and moves it with the choice', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+
+    await userEvent.click(await charger('EV-01'));
+    expect(await screen.findAllByRole('img', { name: /podgląd Twojej rezerwacji/ })).toHaveLength(1);
+
+    await userEvent.click(await charger('EV-02'));
+    expect(await screen.findByRole('img', { name: /EV-02: podgląd/ })).toBeVisible();
+    expect(screen.queryByRole('img', { name: /EV-01: podgląd/ })).not.toBeInTheDocument();
   });
 
   it('refuses a start in the past without calling the server', async () => {
@@ -576,16 +621,31 @@ describe('reservations of a plan', () => {
   });
 });
 
-describe('chargers grouped by city', () => {
-  it('shows the chargers of each city together under the name of the city', async () => {
+describe('city and chargers', () => {
+  it('offers the cities in a drop-down and shows the chargers of the chosen one', async () => {
     stubBackend();
     renderWithProviders(<ReservationsSection />);
 
-    const london = await screen.findByRole('group', { name: 'Londyn' });
-    const leeds = screen.getByRole('group', { name: 'Leeds' });
+    const select = await screen.findByLabelText('Miasto');
+    await screen.findByRole('option', { name: 'Leeds' });
+    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['Londyn', 'Leeds']);
+    expect(await screen.findByRole('radio', { name: /EV-01/ })).toBeVisible();
+    expect(screen.queryByRole('radio', { name: /EV-02/ })).not.toBeInTheDocument();
 
-    expect(within(london).getByRole('radio', { name: /EV-01/ })).toBeVisible();
-    expect(within(london).queryByRole('radio', { name: /EV-02/ })).not.toBeInTheDocument();
-    expect(within(leeds).getByRole('radio', { name: /EV-02/ })).toBeVisible();
+    await userEvent.selectOptions(select, 'Leeds');
+
+    expect(screen.getByRole('radio', { name: /EV-02/ })).toBeVisible();
+    expect(screen.queryByRole('radio', { name: /EV-01/ })).not.toBeInTheDocument();
+  });
+
+  it('forgets the charger when the city is changed', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+    await userEvent.click(await charger('EV-01'));
+
+    await userEvent.selectOptions(screen.getByLabelText('Miasto'), 'Leeds');
+
+    expect(screen.getByRole('radio', { name: /EV-02/ })).not.toBeChecked();
+    expect(submit()).toBeDisabled();
   });
 });

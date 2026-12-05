@@ -9,6 +9,7 @@
   --past-bg: rgba(0, 0, 0, 0.06);
   --past-other: #c9ced3;
   --past-mine: #7fb08b;
+  --danger: #c92a2a;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -324,8 +325,29 @@ button:disabled {
 }
 
 .charger--busy {
-  opacity: 0.5;
-  cursor: not-allowed;
+  border-color: var(--danger);
+}
+
+.plan-variant__chart {
+  margin-top: 4px;
+}
+
+.charger-block {
+  display: grid;
+  gap: 4px;
+}
+
+.chargers {
+  overflow-x: auto;
+}
+
+.chargers .gantt__row {
+  grid-template-columns: minmax(480px, 1fr);
+  margin-bottom: 0;
+}
+
+.chargers .gantt__label {
+  display: none;
 }
 
 button.secondary {
@@ -639,6 +661,7 @@ button:disabled {
   --past-bg: rgba(255, 255, 255, 0.06);
   --past-other: #4b535b;
   --past-mine: #2f6b3d;
+  --danger: #ff6b6b;
 }
 
 @media (max-width: 640px) {
@@ -835,6 +858,46 @@ button:disabled {
 
 .gantt__bar--mine.gantt__bar--over {
   background: var(--past-mine);
+}
+
+.gantt__draft {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.gantt__clash {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--danger),
+    var(--danger) 4px,
+    color-mix(in srgb, var(--danger) 55%, transparent) 4px,
+    color-mix(in srgb, var(--danger) 55%, transparent) 8px
+  );
+  border: 2px solid var(--danger);
+  border-radius: 4px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.gantt__swatch--draft {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border: 2px dashed var(--accent);
+  box-sizing: border-box;
+  opacity: 1;
+}
+
+.gantt__swatch--clash {
+  background: var(--danger);
+  opacity: 1;
 }
 
 .gantt__legend {

@@ -5,12 +5,12 @@ import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
-import { formatDayLabel, formatWindowRange } from '../../lib/format';
+import { formatDayLabel } from '../../lib/format';
 import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
-import { progressOf } from './calendarEvents';
-import { dayRange, hourTicks, nowMarker, placement, shiftDate } from './gantt';
+import { DayAxis, DayTrack } from './DayTrack';
+import { dayRange, hourTicks, shiftDate } from './gantt';
 import { clampDate, isPastDay, viewLimits } from './viewRange';
 
 function groupByCity(chargers: Charger[]): Map<string, Charger[]> {
@@ -35,7 +35,6 @@ export function ReservationsGantt() {
   const calendar = useCalendar(range);
 
   const ticks = range ? hourTicks(range, timeZone) : [];
-  const nowAt = range ? nowMarker(now, range) : null;
   // A failing charger list is already reported by the reservation form above.
   const failure = calendar.error;
 
@@ -102,48 +101,20 @@ export function ReservationsGantt() {
 
       {range && chargers.data && calendar.data && (
         <div className="gantt__chart">
-          <div className="gantt__row gantt__row--axis" aria-hidden="true">
-            <span className="gantt__label" />
-            <div className="gantt__track">
-              {ticks.map((tick) => (
-                <span key={tick.left} className="gantt__tick" style={{ left: `${tick.left}%` }}>
-                  {tick.label}
-                </span>
-              ))}
-            </div>
-          </div>
+          <DayAxis ticks={ticks} />
           {[...groupByCity(chargers.data)].map(([city, inCity]) => (
             <div key={city} className="gantt__city">
               <div className="gantt__city-name">{city}</div>
               {inCity.map((charger) => (
                 <div key={charger.id} className="gantt__row">
                   <span className="gantt__label">{charger.code}</span>
-                  <div className="gantt__track">
-                    {ticks.map((tick) => (
-                      <span key={tick.left} className="gantt__grid" style={{ left: `${tick.left}%` }} />
-                    ))}
-                    {nowAt !== null && <span className="gantt__now" style={{ left: `${nowAt}%` }} />}
-                    {calendar.data
-                      .filter((entry) => entry.chargerId === charger.id)
-                      .map((entry) => {
-                        const place = placement(entry.start, entry.end, range);
-                        if (!place) return null;
-                        const description = t(entry.mine ? 'gantt.barMine' : 'gantt.barBusy', {
-                          code: charger.code,
-                          range: formatWindowRange(entry.start, entry.end, timeZone),
-                        });
-                        return (
-                          <div
-                            key={`${entry.start}-${entry.end}`}
-                            role="img"
-                            aria-label={description}
-                            title={description}
-                            className={`gantt__bar${entry.mine ? ' gantt__bar--mine' : ''} gantt__bar--${progressOf(entry.start, entry.end, now)}`}
-                            style={{ left: `${place.left}%`, width: `${place.width}%` }}
-                          />
-                        );
-                      })}
-                  </div>
+                  <DayTrack
+                    code={charger.code}
+                    range={range}
+                    ticks={ticks}
+                    now={now}
+                    entries={calendar.data.filter((entry) => entry.chargerId === charger.id)}
+                  />
                 </div>
               ))}
             </div>

@@ -7,8 +7,8 @@ import { jsonResponse, makeAvailability, makePlan, makeWindowResult } from './fi
 import { renderWithProviders } from './renderWithProviders';
 
 const CHARGERS = [
-  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn' },
-  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+  { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' },
+  { id: 'c2', code: 'EV-02', name: 'Dwa', location: 'Leeds', city: 'Leeds' },
 ];
 
 function stubBackend(window = makeWindowResult(), availability = makeAvailability()) {
@@ -87,7 +87,7 @@ describe('book this window', () => {
 
     const form = screen.getByLabelText('Data').closest('form')!;
     const radios = await within(form).findAllByRole('radio');
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(1);
     for (const radio of radios) expect(radio).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Zarezerwuj' })).toBeDisabled();
     const posts = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST');
@@ -131,7 +131,7 @@ describe('book from the availability panel', () => {
     expect(screen.getByLabelText('Godzina rozpoczęcia')).toHaveDisplayValue('04:30');
     expect(screen.getByLabelText('Czas ładowania')).toHaveValue('2');
     expect(await screen.findByRole('radio', { name: /EV-02/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /EV-01/ })).not.toBeChecked();
+    expect(screen.queryByRole('radio', { name: /EV-01/ })).not.toBeInTheDocument();
   });
 
   it('does not select a charger for the plain "book this window" button', async () => {
@@ -142,7 +142,7 @@ describe('book from the availability panel', () => {
 
     const form = screen.getByLabelText('Data').closest('form')!;
     const radios = await within(form).findAllByRole('radio');
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(1);
     for (const radio of radios) expect(radio).not.toBeChecked();
   });
 });
@@ -165,7 +165,7 @@ describe('availability after a reservation', () => {
             {
               id: 'r1',
               chargerId: 'c1',
-              charger: { code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+              charger: { code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' },
               start: '2026-12-05T04:00:00.000Z',
               end: '2026-12-05T06:00:00.000Z',
               hours: 2,

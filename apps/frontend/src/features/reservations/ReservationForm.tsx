@@ -11,6 +11,8 @@ import { formatDateTime, formatWindowRange } from '../../lib/format';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../lib/sources';
 import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
+import { DayAxis, DayTrack } from './DayTrack';
+import { dayRange, hourTicks } from './gantt';
 import { SuggestionList } from './SuggestionList';
 import {
   MAX_RESERVATION_AHEAD_DAYS,
@@ -65,6 +67,25 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const forecastEnd = useForecastEnd().data;
   const calendar = useCalendar(slot ? { from: slot.start, to: slot.end } : null);
 
+  // The chosen day on each charger's own chart, with the new reservation drawn on it.
+  const day = dayRange(date, timeZone);
+  const dayCalendar = useCalendar(day);
+  const ticks = day ? hourTicks(day, timeZone) : [];
+  const draft = slot ? { start: slot.start.toISOString(), end: slot.end.toISOString() } : null;
+
+  const byCity = groupByCity(chargers.data ?? []);
+  const cities = [...byCity.keys()];
+  const [pickedCity, setPickedCity] = useState<string | null>(null);
+  const chosenCharger = chargers.data?.find((charger) => charger.id === chargerId);
+  // The city of the chosen charger (a suggestion may pick one elsewhere), else the first one.
+  const city = pickedCity ?? chosenCharger?.city ?? cities[0] ?? '';
+  const inCity = byCity.get(city) ?? [];
+
+  const changeCity = (next: string) => {
+    setPickedCity(next);
+    if (chosenCharger && chosenCharger.city !== next) setChargerId('');
+  };
+
   // Chargers that are taken for any part of the chosen slot are greyed out.
   const busy = new Set(calendar.data?.map((entry) => entry.chargerId));
   const selectedIsBusy = busy.has(chargerId);
@@ -84,6 +105,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const pick = (suggestion: Suggestion) => {
     const fields = suggestionToFields(suggestion, timeZone);
     setChargerId(fields.chargerId);
+    setPickedCity(null);
     setDate(fields.date);
     setMinutes(fields.minutes);
     create.reset();
@@ -161,21 +183,33 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         </p>
       )}
 
+      <div className="field">
+        <label htmlFor="reservation-city">{t('reservation.city')}</label>
+        <select id="reservation-city" value={city} onChange={(event) => changeCity(event.target.value)}>
+          {cities.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <fieldset className="field">
         <legend>{t('reservation.charger')}</legend>
-        {[...groupByCity(chargers.data ?? [])].map(([city, inCity]) => (
-          <div key={city} className="chargers" role="group" aria-label={city}>
-            <h4 className="chargers__city">{city}</h4>
-            {inCity.map((charger) => {
-              const taken = busy.has(charger.id);
-              return (
-                <label key={charger.id} className={taken ? 'charger charger--busy' : 'charger'}>
+        <p className="hint">{t('reservation.chartsHint', { zone: timeZone })}</p>
+        <div className="chargers">
+          {day && <DayAxis ticks={ticks} />}
+          {inCity.map((charger) => {
+            const taken = busy.has(charger.id);
+            const chosen = chargerId === charger.id;
+            return (
+              <div key={charger.id} className="charger-block">
+                <label className={taken ? 'charger charger--busy' : 'charger'}>
                   <input
                     type="radio"
                     name="charger"
                     value={charger.id}
-                    checked={chargerId === charger.id}
-                    disabled={taken}
+                    checked={chosen}
                     onChange={() => setChargerId(charger.id)}
                   />
                   <span>
@@ -183,10 +217,28 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
                     {taken && t('reservation.busySuffix')}
                   </span>
                 </label>
-              );
-            })}
-          </div>
-        ))}
+                {day && dayCalendar.data && (
+                  <div className="gantt__row">
+                    <DayTrack
+                      code={charger.code}
+                      range={day}
+                      ticks={ticks}
+                      now={now}
+                      entries={dayCalendar.data.filter((entry) => entry.chargerId === charger.id)}
+                      draft={chosen ? draft : null}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <p className="gantt__legend">
+          <span className="gantt__swatch gantt__swatch--draft" /> {t('gantt.legendDraft')}{' '}
+          <span className="gantt__swatch gantt__swatch--clash" /> {t('gantt.legendClash')}{' '}
+          <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
+          <span className="gantt__swatch" /> {t('gantt.legendBusy')}
+        </p>
         {selectedIsBusy && (
           <p role="alert" className="warning">
             {t('reservation.selectedBusy')}
