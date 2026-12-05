@@ -2,6 +2,8 @@ import type { Express } from 'express';
 import { createApp } from '../../src/app.js';
 import type { CarbonClient } from '../../src/modules/energy/carbon.client.js';
 import type { ChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
+import { AccountsService } from '../../src/modules/accounts/accounts.service.js';
+import type { AccountsRepository, AccountRecord } from '../../src/modules/accounts/accounts.repository.js';
 import { ChargersService } from '../../src/modules/chargers/chargers.service.js';
 import type { ReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
 import { ReservationsService } from '../../src/modules/reservations/reservations.service.js';
@@ -25,6 +27,26 @@ const unusedReservations: ReservationsRepository = {
   deleteOwned: async () => false,
 };
 
+export const TEST_SESSION_SECRET = 'test-secret-test-secret-test-secret-0123456789';
+
+// Accounts kept in memory, enforcing the same two unique rules as the table.
+export function memoryAccounts(): AccountsRepository {
+  const accounts: AccountRecord[] = [];
+  return {
+    create: async (account) => {
+      if (accounts.some((item) => item.login === account.login || item.userId === account.userId)) {
+        throw Object.assign(new Error('unique'), {
+          meta: { driverAdapterError: { cause: { originalCode: '23505' } } },
+        });
+      }
+      accounts.push(account);
+      return account;
+    },
+    findByLogin: async (login) => accounts.find((item) => item.login === login) ?? null,
+    findByUserId: async (userId) => accounts.find((item) => item.userId === userId) ?? null,
+  };
+}
+
 export type FetchGeneration = CarbonClient['fetchGeneration'];
 
 export const DEFAULT_NOW = () => new Date('2026-12-03T10:00:00Z');
@@ -37,6 +59,8 @@ export interface BuildAppOptions {
   chargers?: ChargersRepository;
   reservations?: ReservationsRepository;
   reservationRateLimit?: number;
+  authRateLimit?: number;
+  accounts?: AccountsRepository;
 }
 
 export function buildApp(
@@ -64,6 +88,8 @@ export function buildApp(
       TRUST_PROXY: options.trustProxy ?? 0,
       RATE_LIMIT_PER_MINUTE: options.rateLimit ?? 1000,
       RESERVATION_RATE_LIMIT_PER_MINUTE: options.reservationRateLimit ?? 1000,
+      AUTH_RATE_LIMIT_PER_MINUTE: options.authRateLimit ?? 1000,
+      SESSION_SECRET: TEST_SESSION_SECRET,
     },
     {
       energyService,
@@ -72,6 +98,8 @@ export function buildApp(
       plansService,
       chargersService,
       reservationsService,
+      accountsService: new AccountsService(options.accounts ?? memoryAccounts(), TEST_SESSION_SECRET, now),
+      now,
     },
   );
 }

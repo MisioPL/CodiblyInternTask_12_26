@@ -1,0 +1,61 @@
+import { isUniqueViolation } from '../../db/errors.js';
+import { ConflictError } from '../../shared/errors/ConflictError.js';
+import { UnauthorizedError } from '../../shared/errors/UnauthorizedError.js';
+import type { AccountsRepository } from './accounts.repository.js';
+import type { Credentials } from './accounts.schema.js';
+import { hashPassword, spendTimeLikeAVerification, verifyPassword } from './password.js';
+import { createSessionToken } from './session.js';
+
+export interface SessionDto {
+  login: string;
+  token: string;
+}
+
+export class AccountsService {
+  constructor(
+    private readonly repository: AccountsRepository,
+    private readonly secret: string,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  // The account takes over the anonymous id of the browser it is made in, and with it every
+  // reservation that was made from that browser so far.
+  async register(userId: string, { login, password }: Credentials): Promise<SessionDto> {
+    if (await this.repository.findByUserId(userId)) {
+      throw new ConflictError(
+        'BROWSER_ALREADY_LINKED',
+        'The reservations of this browser already belong to an account',
+      );
+    }
+    if (await this.repository.findByLogin(login)) throw loginTaken();
+
+    try {
+      await this.repository.create({ login, passwordHash: await hashPassword(password), userId });
+    } catch (error) {
+      // Somebody took the login, or this browser, between the checks above and the insert.
+      if (isUniqueViolation(error)) throw loginTaken();
+      throw error;
+    }
+    return { login, token: createSessionToken(userId, this.secret, this.now()) };
+  }
+
+  async login({ login, password }: Credentials): Promise<SessionDto> {
+    const account = await this.repository.findByLogin(login);
+    const valid = account
+      ? await verifyPassword(password, account.passwordHash)
+      : await spendTimeLikeAVerification(password);
+    if (!account || !valid) {
+      throw new UnauthorizedError('INVALID_CREDENTIALS', 'Wrong login or password');
+    }
+    return { login: account.login, token: createSessionToken(account.userId, this.secret, this.now()) };
+  }
+
+  async whoIs(userId: string): Promise<{ login: string } | null> {
+    const account = await this.repository.findByUserId(userId);
+    return account && { login: account.login };
+  }
+}
+
+function loginTaken(): ConflictError {
+  return new ConflictError('LOGIN_TAKEN', 'This login is already taken');
+}

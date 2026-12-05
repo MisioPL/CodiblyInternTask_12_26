@@ -1,4 +1,5 @@
 import { API_URL } from '../config';
+import { getSession, setSession } from '../lib/session';
 import { getUserId } from '../lib/userId';
 import type { ApiErrorBody } from './types';
 
@@ -21,12 +22,18 @@ interface RequestOptions {
   // Adds the anonymous user id. Only for user-specific calls, since a custom header makes the
   // browser send a preflight request first.
   asUser?: boolean;
+  // With `asUser`: act as the anonymous browser even if an account is signed in (creating one).
+  anonymous?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, signal, asUser = false } = options;
+  const { method = 'GET', body, signal, asUser = false, anonymous = false } = options;
   const headers: Record<string, string> = {};
-  if (asUser) headers['X-User-Id'] = getUserId();
+  const session = anonymous ? null : getSession();
+  if (asUser) {
+    if (session) headers['Authorization'] = `Bearer ${session.token}`;
+    else headers['X-User-Id'] = getUserId();
+  }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   let response: Response;
@@ -43,7 +50,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!response.ok) {
-    throw await toApiError(response);
+    const error = await toApiError(response);
+    // The server no longer accepts the session (it has expired): the browser signs out.
+    if (error.code === 'INVALID_SESSION' && session) setSession(null);
+    throw error;
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
@@ -55,6 +65,16 @@ export function apiGet<T>(path: string, signal?: AbortSignal, asUser = false): P
 
 export function apiPost<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: 'POST', body, asUser: true });
+}
+
+// Without any identity: signing in happens before there is one.
+export function apiPostPublic<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'POST', body });
+}
+
+// Creating an account: the anonymous identity of this browser is what the account takes over.
+export function apiPostAnonymous<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'POST', body, asUser: true, anonymous: true });
 }
 
 export function apiDelete(path: string): Promise<void> {

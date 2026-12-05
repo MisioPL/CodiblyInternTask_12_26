@@ -2,6 +2,7 @@
 const EXCLUSION_VIOLATION = '23P01';
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
+const UNIQUE_VIOLATION = '23505';
 
 // Prisma reports errors raised by the Postgres driver as P2039 and keeps the original SQLSTATE
 // in `meta.driverAdapterError.cause.originalCode`. The lookup is duck-typed on purpose so
@@ -34,3 +35,7 @@ export const isForeignKeyViolation = (error: unknown): boolean =>
 // A CHECK constraint failed (start on a half hour, whole-hour length, 1-6 h, end after start).
 export const isCheckViolation = (error: unknown): boolean =>
   postgresCodeOf(error) === CHECK_VIOLATION;
+
+// A UNIQUE constraint failed (for example a login that is taken).
+export const isUniqueViolation = (error: unknown): boolean =>
+  postgresCodeOf(error) === UNIQUE_VIOLATION;

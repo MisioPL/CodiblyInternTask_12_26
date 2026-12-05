@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-const envSchema = z.object({
+const DEV_SESSION_SECRET = 'development-only-secret-do-not-use-in-production';
+
+const envSchema = z
+  .object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   CORS_ORIGIN: z.url(),
@@ -12,7 +15,19 @@ const envSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
   // Stricter limit for creating reservations, counted per client on top of the general one.
   RESERVATION_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
-});
+  // Stricter limit for registering and signing in, counted per client (guessing passwords).
+  AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+  // Signs the session tokens of accounts. Required in production, where a leaked or guessable
+  // value would let anybody sign in as anybody.
+  SESSION_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
+  })
+  .transform((env, context) => {
+    if (env.SESSION_SECRET === undefined && env.NODE_ENV === 'production') {
+      context.addIssue({ code: 'custom', path: ['SESSION_SECRET'], message: 'is required in production' });
+      return z.NEVER;
+    }
+    return { ...env, SESSION_SECRET: env.SESSION_SECRET ?? DEV_SESSION_SECRET };
+  });
 
 export type Config = z.infer<typeof envSchema>;
 

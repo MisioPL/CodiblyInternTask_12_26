@@ -42,6 +42,11 @@ export const en: Messages = {
   'error.INTERNAL_ERROR': 'An unexpected server error occurred.',
   'error.INVALID_PLAN':
     'The parts of the plan overlap, last more than 6 hours in total or are in different cities.',
+  'error.LOGIN_TAKEN': 'This login is already taken.',
+  'error.BROWSER_ALREADY_LINKED':
+    'The reservations of this browser already belong to an account. Sign in, or sign out and create a new account.',
+  'error.INVALID_CREDENTIALS': 'Wrong login or password.',
+  'error.INVALID_SESSION': 'The session has expired. Sign in again.',
   'error.fallback': 'Something went wrong. Please try again.',
 
   'energy.title': 'Energy mix for 3 days',
@@ -100,6 +105,26 @@ export const en: Messages = {
   'plan.part': '{range} · {hours} h · {code} · {share}',
   'plan.clash': 'A part of the plan overlaps a taken time (marked red). This plan cannot be booked.',
   'plan.book': 'Book this plan',
+  'account.title': 'Account',
+  'account.anonymousHint':
+    'You book anonymously: the reservations are tied to this browser and disappear from view when its data is cleared. An account lets you get back to them from any device.',
+  'account.signedIn': 'Signed in as {login}.',
+  'account.created': 'Account created, the reservations from this browser are now on it.',
+  'account.logout': 'Sign out',
+  'account.logoutTitle': 'Confirm signing out',
+  'account.logoutText': 'Sign out of {login}? The reservations stay on the account, and this browser becomes anonymous again.',
+  'account.logoutYes': 'Yes, sign out',
+  'account.modeRegister': 'Create an account',
+  'account.modeLogin': 'I have an account',
+  'account.registerHint': 'The account takes in the reservations made so far in this browser.',
+  'account.login': 'Login',
+  'account.loginHint': 'Login: 3-32 characters: a-z, 0-9, dot, underscore, hyphen. No real name.',
+  'account.password': 'Password',
+  'account.passwordHint':
+    'Password: at least 6 characters, digits only are fine. Do not use personal data (name, date of birth, phone number) or a password from another site.',
+  'account.submitRegister': 'Create account',
+  'account.submitLogin': 'Sign in',
+  'account.working': 'One moment…',
   'confirm.decline': 'No, go back',
   'confirm.reserveTitle': 'Confirm the reservation',
   'confirm.reserveText': 'Book charger {code} ({place}) for {range}, {hours} h?',

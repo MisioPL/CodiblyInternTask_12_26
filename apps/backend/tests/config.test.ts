@@ -69,3 +69,24 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...BASE, PORT: '70000' })).toThrow(/PORT/);
   });
 });
+
+describe('loadConfig: sessions', () => {
+  const SECRET = 'x'.repeat(32);
+
+  it('has a development secret and a limit for sign-in attempts by default', () => {
+    expect(loadConfig(BASE)).toMatchObject({ AUTH_RATE_LIMIT_PER_MINUTE: 10 });
+    expect(loadConfig(BASE).SESSION_SECRET.length).toBeGreaterThanOrEqual(32);
+  });
+
+  it('requires the secret in production', () => {
+    expect(() => loadConfig({ ...BASE, NODE_ENV: 'production' })).toThrow(/SESSION_SECRET/);
+  });
+
+  it('takes the secret that is given', () => {
+    expect(loadConfig({ ...BASE, NODE_ENV: 'production', SESSION_SECRET: SECRET }).SESSION_SECRET).toBe(SECRET);
+  });
+
+  it('refuses a secret that is short', () => {
+    expect(() => loadConfig({ ...BASE, SESSION_SECRET: 'short' })).toThrow(/SESSION_SECRET/);
+  });
+});

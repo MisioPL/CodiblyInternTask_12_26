@@ -1,6 +1,8 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPrismaClient } from './db/client.js';
+import { AccountsService } from './modules/accounts/accounts.service.js';
+import { PrismaAccountsRepository } from './modules/accounts/accounts.repository.js';
 import { PrismaChargersRepository } from './modules/chargers/chargers.repository.js';
 import { ChargersService } from './modules/chargers/chargers.service.js';
 import { PrismaReservationsRepository } from './modules/reservations/reservations.repository.js';
@@ -32,7 +34,9 @@ const availabilityService = new AvailabilityService(
   reservationsRepository,
 );
 const plansService = new PlansService(energyService, chargersRepository, reservationsRepository);
+const accountsService = new AccountsService(new PrismaAccountsRepository(prisma), config.SESSION_SECRET);
 const app = createApp(config, {
+  accountsService,
   energyService,
   windowsService,
   availabilityService,

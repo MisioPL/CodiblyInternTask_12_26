@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
+import { AccountPanel } from '../account/AccountPanel';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { ReservationForm } from './ReservationForm';
@@ -20,6 +21,7 @@ export function ReservationsSection({ prefill = null }: { prefill?: Prefill | nu
   return (
     <section ref={sectionRef} aria-labelledby="reservations-title">
       <h2 id="reservations-title">{t('reservation.title')}</h2>
+      <AccountPanel />
       <ReservationForm key={prefill?.id ?? 0} prefill={prefill} />
       <ReservationList />
       <ReservationsGantt />

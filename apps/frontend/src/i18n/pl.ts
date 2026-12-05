@@ -41,6 +41,11 @@ export const pl = {
   'error.INTERNAL_ERROR': 'Wystąpił nieoczekiwany błąd serwera.',
   'error.INVALID_PLAN':
     'Części planu nakładają się, trwają razem ponad 6 godzin albo są w różnych miastach.',
+  'error.LOGIN_TAKEN': 'Ten login jest już zajęty.',
+  'error.BROWSER_ALREADY_LINKED':
+    'Rezerwacje z tej przeglądarki należą już do konta. Zaloguj się albo wyloguj i załóż nowe konto.',
+  'error.INVALID_CREDENTIALS': 'Zły login lub hasło.',
+  'error.INVALID_SESSION': 'Sesja wygasła. Zaloguj się ponownie.',
   'error.fallback': 'Coś poszło nie tak. Spróbuj ponownie.',
 
   'energy.title': 'Miks energetyczny na 3 dni',
@@ -100,6 +105,26 @@ export const pl = {
   'plan.part': '{range} · {hours} h · {code} · {share}',
   'plan.clash': 'Część planu nakłada się na zajęty termin (zaznaczone na czerwono). Tego planu nie można zarezerwować.',
   'plan.book': 'Zarezerwuj ten plan',
+  'account.title': 'Konto',
+  'account.anonymousHint':
+    'Rezerwujesz anonimowo: rezerwacje są przypisane do tej przeglądarki i znikną z widoku, gdy wyczyścisz jej dane. Konto pozwala wrócić do nich z dowolnego urządzenia.',
+  'account.signedIn': 'Zalogowano jako {login}.',
+  'account.created': 'Konto założone, rezerwacje z tej przeglądarki są już na nim.',
+  'account.logout': 'Wyloguj',
+  'account.logoutTitle': 'Potwierdź wylogowanie',
+  'account.logoutText': 'Wylogować konto {login}? Rezerwacje zostają na koncie, a ta przeglądarka znów będzie anonimowa.',
+  'account.logoutYes': 'Tak, wyloguj',
+  'account.modeRegister': 'Załóż konto',
+  'account.modeLogin': 'Mam konto',
+  'account.registerHint': 'Konto obejmie rezerwacje zrobione do tej pory w tej przeglądarce.',
+  'account.login': 'Login',
+  'account.loginHint': 'Login: 3-32 znaki: a-z, 0-9, kropka, podkreślenie, myślnik. Bez imienia i nazwiska.',
+  'account.password': 'Hasło',
+  'account.passwordHint':
+    'Hasło: co najmniej 6 znaków, mogą to być same cyfry. Nie używaj danych osobowych (imienia, daty urodzenia, numeru telefonu) ani hasła z innych serwisów.',
+  'account.submitRegister': 'Załóż konto',
+  'account.submitLogin': 'Zaloguj się',
+  'account.working': 'Chwileczkę…',
   'confirm.decline': 'Nie, wróć',
   'confirm.reserveTitle': 'Potwierdź rezerwację',
   'confirm.reserveText': 'Zarezerwować ładowarkę {code} ({place}) na {range}, {hours} h?',

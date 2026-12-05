@@ -1011,3 +1011,31 @@ button:disabled {
   gap: 8px;
   margin-top: 16px;
 }
+
+.account {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.account h3 {
+  margin: 0;
+}
+
+.account__modes,
+.account__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.account__form .field {
+  min-width: 220px;
+  flex: 1;
+}
+
+.account__form > .hint {
+  flex-basis: 100%;
+  margin: 0;
+}

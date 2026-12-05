@@ -25,3 +25,15 @@ export function getUserId(): string {
   }
   return cached;
 }
+
+// A new anonymous identity, for a browser that has just signed out: what it books from then on
+// is not tied to the account it was signed in to.
+export function resetUserId(): string {
+  cached = crypto.randomUUID();
+  try {
+    localStorage.setItem(STORAGE_KEY, cached);
+  } catch {
+    // See getUserId.
+  }
+  return cached;
+}

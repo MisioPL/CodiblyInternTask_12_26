@@ -2,6 +2,8 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { Config } from './config.js';
+import { createAccountsRouter } from './modules/accounts/accounts.router.js';
+import type { AccountsService } from './modules/accounts/accounts.service.js';
 import { createChargersRouter } from './modules/chargers/chargers.router.js';
 import type { ChargersService } from './modules/chargers/chargers.service.js';
 import { createEnergyRouter } from './modules/energy/energy.router.js';
@@ -14,6 +16,7 @@ import type { PlansService } from './modules/plans/plans.service.js';
 import type { AvailabilityService } from './modules/windows/windows.availability.service.js';
 import { createAvailabilityRouter, createWindowsRouter } from './modules/windows/windows.router.js';
 import type { WindowsService } from './modules/windows/windows.service.js';
+import { readSession } from './shared/http/userId.js';
 import { errorHandler, notFoundHandler, type ApiErrorBody } from './shared/errors/errorHandler.js';
 
 export interface AppDependencies {
@@ -23,11 +26,19 @@ export interface AppDependencies {
   windowsService: WindowsService;
   availabilityService: AvailabilityService;
   plansService: PlansService;
+  accountsService: AccountsService;
+  // The clock the sessions are checked against.
+  now?: () => Date;
 }
 
 export type AppConfig = Pick<
   Config,
-  'CORS_ORIGIN' | 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE' | 'RESERVATION_RATE_LIMIT_PER_MINUTE'
+  | 'CORS_ORIGIN'
+  | 'TRUST_PROXY'
+  | 'RATE_LIMIT_PER_MINUTE'
+  | 'RESERVATION_RATE_LIMIT_PER_MINUTE'
+  | 'AUTH_RATE_LIMIT_PER_MINUTE'
+  | 'SESSION_SECRET'
 >;
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -44,6 +55,8 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   });
 
   app.use('/api', limiter(config.RATE_LIMIT_PER_MINUTE));
+  app.use('/api', readSession(config.SESSION_SECRET, deps.now ?? (() => new Date())));
+  app.use('/api/accounts', createAccountsRouter(deps.accountsService, limiter(config.AUTH_RATE_LIMIT_PER_MINUTE)));
   // One limit for creating anything, so that plans cannot be used to get around it.
   const limitCreation = limiter(config.RESERVATION_RATE_LIMIT_PER_MINUTE);
   app.use('/api/reservations', createReservationsRouter(deps.reservationsService, limitCreation));

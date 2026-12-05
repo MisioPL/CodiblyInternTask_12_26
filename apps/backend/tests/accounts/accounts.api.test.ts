@@ -1,0 +1,201 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { buildApp, DEFAULT_NOW } from '../helpers/app.js';
+import { CHARGER_1, InMemoryReservations, USER_A, USER_B } from '../helpers/memoryReservations.js';
+
+const START = '2026-12-10T10:00:00Z';
+
+function setup(options: Parameters<typeof buildApp>[2] = {}) {
+  const reservations = new InMemoryReservations();
+  const app = buildApp(undefined, DEFAULT_NOW, { ...options, reservations });
+  return { app, reservations };
+}
+
+const register = (app: ReturnType<typeof buildApp>, body: object, user: string | null = USER_A) => {
+  const req = request(app).post('/api/accounts');
+  if (user) req.set('X-User-Id', user);
+  return req.send(body);
+};
+const signIn = (app: ReturnType<typeof buildApp>, body: object) => request(app).post('/api/accounts/login').send(body);
+const CREDENTIALS = { login: 'Jan_Kowalski', password: '123456' };
+
+describe('POST /api/accounts', () => {
+  it('creates an account, writes the login in lower case and answers with a session', async () => {
+    const { app } = setup();
+
+    const res = await register(app, CREDENTIALS);
+
+    expect(res.status).toBe(201);
+    expect(res.body.login).toBe('jan_kowalski');
+    expect(typeof res.body.token).toBe('string');
+    expect(JSON.stringify(res.body)).not.toContain('123456');
+  });
+
+  it('keeps the reservations the browser made before it had an account', async () => {
+    const { app } = setup();
+    await request(app).post('/api/reservations').set('X-User-Id', USER_A).send({ chargerId: CHARGER_1, start: START, hours: 2 });
+
+    const { body } = await register(app, CREDENTIALS);
+    const mine = await request(app).get('/api/reservations').set('Authorization', `Bearer ${body.token}`);
+
+    expect(mine.body.reservations).toHaveLength(1);
+  });
+
+  it('refuses a login that is taken, whatever its case', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+
+    const res = await register(app, { ...CREDENTIALS, login: 'JAN_KOWALSKI' }, USER_B);
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('LOGIN_TAKEN');
+  });
+
+  it('refuses a second account for a browser that already has one', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+
+    const res = await register(app, { login: 'someone_else', password: '654321' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('BROWSER_ALREADY_LINKED');
+  });
+
+  it.each([
+    ['too short a login', { login: 'ab', password: '123456' }],
+    ['a login with a space', { login: 'jan kowalski', password: '123456' }],
+    ['a login that is an e-mail address', { login: 'jan@example.com', password: '123456' }],
+    ['a password of five characters', { login: 'janek', password: '12345' }],
+    ['no password', { login: 'janek' }],
+  ])('refuses %s', async (_name, body) => {
+    const { app } = setup();
+
+    const res = await register(app, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('needs the id of the browser', async () => {
+    const { app } = setup();
+
+    expect((await register(app, CREDENTIALS, null)).status).toBe(400);
+  });
+
+  it('accepts a password of digits only', async () => {
+    const { app } = setup();
+
+    expect((await register(app, { login: 'janek', password: '000000' })).status).toBe(201);
+  });
+});
+
+describe('POST /api/accounts/login', () => {
+  it('signs in with the login in any case and gives a session of the same owner', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+
+    const res = await signIn(app, { login: 'JAN_KOWALSKI', password: '123456' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.login).toBe('jan_kowalski');
+    const me = await request(app).get('/api/accounts/me').set('Authorization', `Bearer ${res.body.token}`);
+    expect(me.body).toEqual({ account: { login: 'jan_kowalski' } });
+  });
+
+  it('gives the same answer for a wrong password and for a login that does not exist', async () => {
+    const { app } = setup();
+    await register(app, CREDENTIALS);
+
+    const wrong = await signIn(app, { login: 'jan_kowalski', password: '999999' });
+    const unknown = await signIn(app, { login: 'nobody_here', password: '123456' });
+
+    expect(wrong.status).toBe(401);
+    expect(unknown.status).toBe(401);
+    expect(unknown.body).toEqual(wrong.body);
+    expect(wrong.body.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('lets only a few attempts through a minute, so a password cannot be guessed', async () => {
+    const { app } = setup({ authRateLimit: 3 });
+    await register(app, CREDENTIALS);
+
+    const answers = [];
+    for (let attempt = 0; attempt < 4; attempt++) {
+      answers.push((await signIn(app, { login: 'jan_kowalski', password: String(attempt).repeat(6) })).status);
+    }
+
+    expect(answers).toEqual([401, 401, 429, 429]);
+  });
+});
+
+describe('sessions', () => {
+  it('act as the account: its reservations are mine, the browser id is not used', async () => {
+    const { app } = setup();
+    const { body } = await register(app, CREDENTIALS);
+    await request(app)
+      .post('/api/reservations')
+      .set('Authorization', `Bearer ${body.token}`)
+      .send({ chargerId: CHARGER_1, start: START, hours: 2 });
+
+    const asBrowser = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+    const asOther = await request(app).get('/api/reservations').set('X-User-Id', USER_B);
+
+    expect(asBrowser.body.reservations).toHaveLength(1);
+    expect(asOther.body.reservations).toHaveLength(0);
+  });
+
+  it('are refused outright when the token is forged, so the frontend can sign in again', async () => {
+    const { app } = setup();
+
+    const res = await request(app).get('/api/reservations').set('Authorization', 'Bearer not.a.token');
+
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('INVALID_SESSION');
+  });
+
+  it('are refused when the header is not a bearer one', async () => {
+    const { app } = setup();
+
+    const res = await request(app).get('/api/reservations').set('Authorization', 'Basic abc');
+
+    expect(res.status).toBe(401);
+  });
+
+  it('are refused when they have expired', async () => {
+    let now = DEFAULT_NOW();
+    const reservations = new InMemoryReservations();
+    const app = buildApp(undefined, () => now, { reservations });
+    const { body } = await register(app, CREDENTIALS);
+
+    now = new Date(now.getTime() + 31 * 24 * 60 * 60_000);
+    const res = await request(app).get('/api/reservations').set('Authorization', `Bearer ${body.token}`);
+
+    expect(res.status).toBe(401);
+  });
+
+  it('are not needed for the anonymous way, which keeps working', async () => {
+    const { app } = setup();
+
+    const res = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('GET /api/accounts/me', () => {
+  it('says there is no account for an anonymous browser', async () => {
+    const { app } = setup();
+
+    const res = await request(app).get('/api/accounts/me').set('X-User-Id', USER_A);
+
+    expect(res.body).toEqual({ account: null });
+  });
+
+  it('is not cached by shared caches', async () => {
+    const { app } = setup();
+
+    const res = await request(app).get('/api/accounts/me').set('X-User-Id', USER_A);
+
+    expect(res.headers['cache-control']).toBe('private, no-store');
+  });
+});

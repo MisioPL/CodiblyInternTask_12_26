@@ -1,0 +1,134 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AccountPanel } from '../src/features/account/AccountPanel';
+import { getSession, resetSessionCache, setSession } from '../src/lib/session';
+import { getUserId } from '../src/lib/userId';
+import { jsonResponse } from './fixtures';
+import { renderWithProviders } from './renderWithProviders';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  resetSessionCache();
+});
+
+function stub(answer: (url: string) => Response = () => jsonResponse({ login: 'janek', token: 'tok' })) {
+  const fetchMock = vi.fn(async (...args: [string, RequestInit?]) => answer(args[0]));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+async function fill(login: string, password: string) {
+  await userEvent.type(screen.getByLabelText('Login'), login);
+  await userEvent.type(screen.getByLabelText('Hasło'), password);
+}
+
+describe('AccountPanel, signed out', () => {
+  it('explains what anonymous booking means and what an account gives', () => {
+    renderWithProviders(<AccountPanel />);
+
+    expect(screen.getByText(/Rezerwujesz anonimowo/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Załóż konto', pressed: true })).toBeVisible();
+  });
+
+  it('tells how to choose the password: digits are fine, no personal data', () => {
+    renderWithProviders(<AccountPanel />);
+
+    expect(screen.getByText(/mogą to być same cyfry/)).toBeVisible();
+    expect(screen.getByText(/Nie używaj danych osobowych/)).toBeVisible();
+  });
+
+  it('creates an account as this browser, stays signed in and says so', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<AccountPanel />);
+
+    await fill('janek', '123456');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Załóż konto' }).at(-1)!);
+
+    expect(await screen.findByText(/Zalogowano jako janek/)).toBeVisible();
+    expect(screen.getByText(/Konto założone/)).toBeVisible();
+    const [url, init] = fetchMock.mock.calls[0]! as [string, RequestInit];
+    expect(url).toBe('http://localhost:3001/api/accounts');
+    expect((init!.headers as Record<string, string>)['X-User-Id']).toBe(getUserId());
+    expect(JSON.parse(init!.body as string)).toEqual({ login: 'janek', password: '123456' });
+    expect(getSession()).toEqual({ login: 'janek', token: 'tok' });
+  });
+
+  it('signs in to an existing account', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<AccountPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mam konto' }));
+
+    await fill('janek', '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
+
+    expect(await screen.findByText(/Zalogowano jako janek/)).toBeVisible();
+    expect(fetchMock.mock.calls[0]![0]).toBe('http://localhost:3001/api/accounts/login');
+    expect(screen.queryByText(/Konto założone/)).not.toBeInTheDocument();
+  });
+
+  it('shows a message for a login that is taken and stays signed out', async () => {
+    stub(() => jsonResponse({ code: 'LOGIN_TAKEN', message: 'x' }, 409));
+    renderWithProviders(<AccountPanel />);
+
+    await fill('janek', '123456');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Załóż konto' }).at(-1)!);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ten login jest już zajęty.');
+    expect(getSession()).toBeNull();
+  });
+
+  it('shows a message for wrong credentials', async () => {
+    stub(() => jsonResponse({ code: 'INVALID_CREDENTIALS', message: 'x' }, 401));
+    renderWithProviders(<AccountPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mam konto' }));
+
+    await fill('janek', '000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Zły login lub hasło.');
+  });
+
+  it('clears the message when the other form is chosen', async () => {
+    stub(() => jsonResponse({ code: 'INVALID_CREDENTIALS', message: 'x' }, 401));
+    renderWithProviders(<AccountPanel />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mam konto' }));
+    await fill('janek', '000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Zaloguj się' }));
+    await screen.findByRole('alert');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Załóż konto' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('AccountPanel, signed in', () => {
+  it('shows the account and signs out only after a confirmation, with a new anonymous identity', async () => {
+    setSession({ login: 'janek', token: 'tok' });
+    stub();
+    const before = getUserId();
+    renderWithProviders(<AccountPanel />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Wyloguj' }));
+    expect(screen.getByRole('alertdialog', { name: 'Potwierdź wylogowanie' })).toBeVisible();
+    expect(getSession()).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Tak, wyloguj' }));
+
+    await waitFor(() => expect(getSession()).toBeNull());
+    expect(getUserId()).not.toBe(before);
+    expect(await screen.findByText(/Rezerwujesz anonimowo/)).toBeVisible();
+  });
+
+  it('stays signed in when the question is answered with no', async () => {
+    setSession({ login: 'janek', token: 'tok' });
+    renderWithProviders(<AccountPanel />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Wyloguj' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Nie, wróć' }));
+
+    expect(getSession()).not.toBeNull();
+    expect(screen.getByText(/Zalogowano jako janek/)).toBeVisible();
+  });
+});

@@ -39,3 +39,15 @@ model Reservation {
   @@index([chargerId, startsAt])
   @@map("reservations")
 }
+
+// A login and a password for an owner of reservations. `userId` is the id the reservations are
+// stored under (the anonymous id of the browser the account was made in), see the migration.
+model Account {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  login        String   @unique
+  passwordHash String   @map("password_hash")
+  userId       String   @unique @map("user_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("accounts")
+}

@@ -18,6 +18,9 @@ services:
         sync: false
       - key: TRUST_PROXY
         value: "1"
+      # Signs the sessions of accounts; Render generates a long random value once.
+      - key: SESSION_SECRET
+        generateValue: true
 
   - type: web
     name: ev-charging-web

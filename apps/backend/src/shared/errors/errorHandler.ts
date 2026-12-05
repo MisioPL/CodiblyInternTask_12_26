@@ -6,6 +6,7 @@ import { ConflictError } from './ConflictError.js';
 import { DomainError } from './DomainError.js';
 import { IntegrationError } from './IntegrationError.js';
 import { NotFoundError } from './NotFoundError.js';
+import { UnauthorizedError } from './UnauthorizedError.js';
 
 export interface ApiErrorBody {
   code: string;
@@ -54,6 +55,12 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
       ...(error.details !== undefined && { details: error.details }),
     };
     res.status(422).json(body);
+    return;
+  }
+
+  if (error instanceof UnauthorizedError) {
+    const body: ApiErrorBody = { code: error.code, message: error.message };
+    res.status(401).json(body);
     return;
   }
 
