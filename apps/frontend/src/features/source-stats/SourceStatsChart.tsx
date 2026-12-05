@@ -16,6 +16,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { SOURCES } from '../../lib/sources';
 import { axisTicks, domainEnd, type DayStart, type SourcePoint } from '../../lib/stats';
+import { TOOLTIP_STYLES } from '../../lib/chartTooltip';
 
 interface SourceStatsChartProps {
   fuel: Fuel;
@@ -50,9 +51,9 @@ export function SourceStatsChart({ fuel, points, days }: SourceStatsChartProps) 
           />
           <YAxis domain={domain} unit="%" width={48} />
           <Tooltip
+            {...TOOLTIP_STYLES}
             labelFormatter={(value) => formatDateTime(Number(value), timeZone, locale)}
             formatter={(value) => formatPercent(Number(value))}
-            itemStyle={{ color: 'var(--text)' }}
           />
           <Legend />
           {days.slice(1).map((day) => (

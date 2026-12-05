@@ -13,6 +13,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { SLOT_MS, percentDomain, toContextPoints } from '../../lib/chart';
 import { formatDateTime, formatTime } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
+import { TOOLTIP_STYLES } from '../../lib/chartTooltip';
 
 interface WindowContextChartProps {
   context: ContextSlot[];
@@ -45,6 +46,7 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
           />
           <YAxis domain={percentDomain(context.map((slot) => slot.cleanShare))} unit="%" width={48} />
           <Tooltip
+            {...TOOLTIP_STYLES}
             labelFormatter={(value) => formatDateTime(Number(value), timeZone, locale)}
             formatter={(value) => [`${Number(value).toFixed(1)}%`, t('window.chartCleanEnergy')]}
           />

@@ -12,6 +12,7 @@ import type { DayMix, Fuel } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDayLabel } from '../../lib/format';
 import { FUEL_ORDER, SOURCES } from '../../lib/sources';
+import { TOOLTIP_STYLES } from '../../lib/chartTooltip';
 
 type ChartRow = { day: string } & Partial<Record<Fuel, number>>;
 
@@ -32,9 +33,9 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
           <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" />
           <YAxis type="category" dataKey="day" width={90} />
           <Tooltip
+            {...TOOLTIP_STYLES}
             shared={false}
             formatter={(value) => `${Number(value).toFixed(1)}%`}
-            itemStyle={{ color: 'var(--text)' }}
           />
           <Legend />
           {FUEL_ORDER.map((fuel) => (
