@@ -57,7 +57,7 @@ cd apps/backend  && npm test    # lint: npm run lint, typy: npm run typecheck
 cd apps/frontend && npm test
 ```
 
-`npm test` w backendzie **wymaga działającej bazy** (patrz niżej, dlaczego). CI (GitHub Actions) uruchamia lint, typy, testy i build obu aplikacji, z usługą Postgres dla backendu. Render buduje i uruchamia usługi według `render.yaml`, a przy starcie backendu wykonuje `prisma migrate deploy`.
+`npm test` w backendzie **wymaga działającej bazy** (patrz niżej, dlaczego). CI (GitHub Actions) uruchamia lint, typy, testy i build obu aplikacji, z usługą Postgres dla backendu. Render buduje i uruchamia usługi według `render.yaml`, a przy starcie backendu wykonuje `prisma migrate deploy` i seed ładowarek (idempotentny, dodaje brakujące wiersze i nie rusza rezerwacji).
 
 ## Architektura
 
