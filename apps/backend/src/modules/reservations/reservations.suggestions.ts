@@ -12,18 +12,21 @@ const overlaps = (busy: BusyInterval[], start: number, end: number): boolean =>
   busy.some((item) => item.startsAt.getTime() < end && item.endsAt.getTime() > start);
 
 // The free slot of the same length (starting on a full hour, in the future) that is closest
-// to the requested start. At the same distance the earlier one wins. Returns null when there
-// is none within the horizon.
+// to the requested start. At the same distance the earlier one wins. A start after
+// `latestStart` is never suggested. Returns null when there is none within the horizon.
 export function findNearestFreeStart(
   busy: BusyInterval[],
   requestedStart: Date,
   hours: number,
   now: Date,
   horizonHours = SUGGESTION_HORIZON_HOURS,
+  latestStart?: Date,
 ): Date | null {
   const length = hours * HOUR_MS;
   const isFree = (start: number) =>
-    start > now.getTime() && !overlaps(busy, start, start + length);
+    start > now.getTime() &&
+    (latestStart === undefined || start <= latestStart.getTime()) &&
+    !overlaps(busy, start, start + length);
 
   for (let offset = 1; offset <= horizonHours; offset += 1) {
     const earlier = requestedStart.getTime() - offset * HOUR_MS;

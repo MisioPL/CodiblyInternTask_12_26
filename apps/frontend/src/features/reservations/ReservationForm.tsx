@@ -7,7 +7,13 @@ import { formatWindowRange } from '../../lib/format';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../lib/sources';
 import { DEFAULT_TIME_ZONE, dateInZone } from '../../lib/timeZone';
 import { SuggestionList } from './SuggestionList';
-import { readSuggestions, resolveSlot, suggestionToFields, type Prefill } from './slot';
+import {
+  MAX_RESERVATION_AHEAD_DAYS,
+  readSuggestions,
+  resolveSlot,
+  suggestionToFields,
+  type Prefill,
+} from './slot';
 
 const HOURS_OF_DAY = Array.from({ length: 24 }, (_, hour) => hour);
 const HOUR_OPTIONS = Array.from(
@@ -19,6 +25,7 @@ const DAY_MS = 24 * 60 * 60_000;
 const PROBLEM_MESSAGES = {
   INVALID_HOUR: 'Tej godziny nie ma w wybranym dniu (zmiana czasu). Wybierz inną.',
   IN_PAST: 'Rezerwacja musi zaczynać się w przyszłości.',
+  TOO_FAR: `Rezerwacja może zaczynać się najwyżej ${MAX_RESERVATION_AHEAD_DAYS} dni od teraz.`,
 } as const;
 
 const pad = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
@@ -83,6 +90,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
             type="date"
             value={date}
             min={dateInZone(now, timeZone)}
+            max={dateInZone(new Date(now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS), timeZone)}
             onChange={(event) => setDate(event.target.value)}
             required
           />

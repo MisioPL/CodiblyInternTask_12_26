@@ -145,7 +145,7 @@ Jeden format: `{ "code": "SLOT_TAKEN", "message": "…", "details"?: … }`. Fro
 | 400 | błędne dane wejściowe (Zod) | `VALIDATION_ERROR` |
 | 404 | brak ładowarki / rezerwacji | `NOT_FOUND` |
 | 409 | kolizja terminu (constraint w bazie) | `SLOT_TAKEN` + `details.suggestions` |
-| 422 | reguła domenowa: termin w przeszłości, za mało danych na okno | `IN_PAST`, `NOT_ENOUGH_DATA` |
+| 422 | reguła domenowa: termin w przeszłości lub dalej niż 31 dni, za mało danych na okno | `IN_PAST`, `TOO_FAR`, `NOT_ENOUGH_DATA` |
 | 502 | Carbon API niedostępne lub zwraca złe dane | `UPSTREAM_ERROR` |
 | 500 | nieoczekiwany błąd | `INTERNAL_ERROR` |
 
@@ -194,7 +194,7 @@ T = liczba godzin do `readyBy`, C = liczba ładowarek, H = godziny ładowania, P
 Zwróć 2–3 warianty: ciągły (p = 1), z przerwą, ze zmianą ładowarki (jeśli różne od siebie).
 To samo `reach` daje okno z dostępnością w O(T·C + T): start s jest dopuszczalny dla H godzin, gdy `reach[s] ≥ s + H`.
 
-**Rezerwacja.** Start o pełnej godzinie, 1–6 pełnych godzin, start > teraz. Kolizję wykrywa constraint w bazie;
+**Rezerwacja.** Start o pełnej godzinie, 1–6 pełnych godzin, start > teraz i nie później niż 31 dni od teraz (`TOO_FAR`). Kolizję wykrywa constraint w bazie;
 błąd Postgresa o naruszeniu exclusion constraint mapuj na 409.
 
 **Cache.** Odpowiedź Carbon API w pamięci do najbliższej pełnej lub połówkowej godziny (+1 min).

@@ -4,7 +4,7 @@ import { DomainError } from '../../shared/errors/DomainError.js';
 import { NotFoundError } from '../../shared/errors/NotFoundError.js';
 import { logger } from '../../shared/logger.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
-import { HOUR_MS } from './reservations.constants.js';
+import { DAY_MS, HOUR_MS, MAX_RESERVATION_AHEAD_DAYS } from './reservations.constants.js';
 import { SUGGESTION_HORIZON_HOURS, findNearestFreeStart } from './reservations.suggestions.js';
 import type { CreateReservationBody } from './reservations.schema.js';
 import type { ReservationsRepository } from './reservations.repository.js';
@@ -29,6 +29,14 @@ export class ReservationsService {
     if (start.getTime() <= this.now().getTime()) {
       throw new DomainError('IN_PAST', 'The reservation must start in the future');
     }
+    const latestStart = this.latestStart();
+    if (start.getTime() > latestStart.getTime()) {
+      throw new DomainError(
+        'TOO_FAR',
+        `The reservation cannot start more than ${MAX_RESERVATION_AHEAD_DAYS} days ahead`,
+        { latestStart: latestStart.toISOString() },
+      );
+    }
 
     // Overlaps and unknown chargers are rejected by the database, which is the only place
     // that can decide it reliably when requests arrive at the same time.
@@ -43,6 +51,10 @@ export class ReservationsService {
         suggestions,
       });
     }
+  }
+
+  private latestStart(): Date {
+    return new Date(this.now().getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS);
   }
 
   async listMine(userId: string): Promise<ReservationDto[]> {
@@ -118,7 +130,14 @@ export class ReservationsService {
       new Date(start.getTime() - margin),
       new Date(start.getTime() + hours * HOUR_MS + margin),
     );
-    return findNearestFreeStart(busy, start, hours, this.now());
+    return findNearestFreeStart(
+      busy,
+      start,
+      hours,
+      this.now(),
+      SUGGESTION_HORIZON_HOURS,
+      this.latestStart(),
+    );
   }
 }
 

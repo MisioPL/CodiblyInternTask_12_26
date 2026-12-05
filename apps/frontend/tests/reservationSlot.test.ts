@@ -26,8 +26,11 @@ describe('resolveSlot', () => {
   });
 
   it('rejects the hour that does not exist on a clock-change day', () => {
-    expect(resolveSlot('2026-10-25', 1, 2, LONDON, NOW)).toHaveProperty('slot');
-    expect(resolveSlot('2027-03-28', 1, 2, LONDON, NOW)).toEqual({ problem: 'INVALID_HOUR' });
+    // Close enough to the dates to stay within the 31-day limit.
+    const now = new Date('2026-10-20T12:00:00.000Z');
+    expect(resolveSlot('2026-10-25', 1, 2, LONDON, now)).toHaveProperty('slot');
+    const spring = new Date('2027-03-20T12:00:00.000Z');
+    expect(resolveSlot('2027-03-28', 1, 2, LONDON, spring)).toEqual({ problem: 'INVALID_HOUR' });
   });
 });
 

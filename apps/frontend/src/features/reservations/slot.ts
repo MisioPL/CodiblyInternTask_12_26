@@ -1,7 +1,11 @@
 import type { Suggestion } from '../../api/types';
 import { addHours, dateInZone, hourInZone, zonedToUtc } from '../../lib/timeZone';
 
-export type SlotProblem = 'INVALID_HOUR' | 'IN_PAST';
+export type SlotProblem = 'INVALID_HOUR' | 'IN_PAST' | 'TOO_FAR';
+
+// Mirrors the backend limit on how far ahead a reservation may start.
+export const MAX_RESERVATION_AHEAD_DAYS = 31;
+const DAY_MS = 24 * 60 * 60_000;
 
 export interface Slot {
   start: Date;
@@ -20,6 +24,9 @@ export function resolveSlot(
   const start = zonedToUtc(date, hour, timeZone);
   if (!start) return { problem: 'INVALID_HOUR' };
   if (start.getTime() <= now.getTime()) return { problem: 'IN_PAST' };
+  if (start.getTime() > now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS) {
+    return { problem: 'TOO_FAR' };
+  }
   return { slot: { start, end: addHours(start, hours) } };
 }
 
