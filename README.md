@@ -145,7 +145,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
 - **CI (GitHub Actions)** uruchamia lint, typy, testy i build obu aplikacji.
 
-Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 712 testów w 42 plikach.
+Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 714 testów w 42 plikach.
 
 ## Dodatki ponad wymagania
 

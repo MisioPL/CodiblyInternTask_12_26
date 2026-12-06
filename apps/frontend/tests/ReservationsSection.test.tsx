@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEntry, Charger, Reservation, Suggestion } from '../src/api/types';
@@ -520,6 +520,24 @@ describe('ReservationsSection: my reservations', () => {
 
     expect(await screen.findByText('Zakończona')).toBeVisible();
     expect(screen.queryByRole('button', { name: /Anuluj/ })).not.toBeInTheDocument();
+  });
+
+  it('marks a reservation as finished by itself when its end passes', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOW });
+    // Ends half an hour from now.
+    stubBackend({
+      mine: [reservation({ start: '2026-07-01T11:00:00.000Z', end: '2026-07-01T12:30:00.000Z' })],
+    });
+    renderWithProviders(<ReservationsSection />);
+    await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ });
+    expect(screen.queryByText('Zakończona')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31 * 60_000);
+    });
+
+    expect(screen.getByText('Zakończona')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Anuluj rezerwację EV-01/ })).not.toBeInTheDocument();
   });
 
   it('cancels a reservation and removes it from the list', async () => {

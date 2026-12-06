@@ -3,10 +3,6 @@ import { useI18n } from '../../i18n/I18nContext';
 import { formatDateTime, formatPercent, formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 
-function difference(best: number, other: number): string {
-  return `${(best - other).toFixed(1)} p.p.`;
-}
-
 function Comparison({ label, window, best }: { label: string; window: WindowDto; best: number }) {
   const { timeZone } = useTimeZone();
   const { t } = useI18n();
@@ -16,7 +12,7 @@ function Comparison({ label, window, best }: { label: string; window: WindowDto;
       <span className="comparison__value">{formatPercent(window.cleanShare)}</span>
       <span className="comparison__hint">
         {formatWindowRange(window.start, window.end, timeZone)}
-        {window.cleanShare < best && ` · ${t('window.lessBy', { diff: difference(best, window.cleanShare) })}`}
+        {window.cleanShare < best && ` · ${t('window.lessBy', { diff: t('common.percentPoints', { n: (best - window.cleanShare).toFixed(1) }) })}`}
       </span>
     </li>
   );

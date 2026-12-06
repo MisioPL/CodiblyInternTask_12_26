@@ -5,16 +5,20 @@ import type { AvailableWindowResult, ChargingWindowResult, WindowParams } from '
 
 const FIVE_MINUTES_MS = 5 * 60_000;
 
-export function buildWindowPath({ hours, sources }: WindowParams): string {
+function windowQuery({ hours, sources }: WindowParams): string {
   const query = new URLSearchParams({ hours: String(hours) });
   if (sources.length !== CLEAN_SOURCES.length) {
     query.set('sources', sources.join(','));
   }
-  return `/api/charging-window?${query.toString()}`;
+  return query.toString();
+}
+
+export function buildWindowPath(params: WindowParams): string {
+  return `/api/charging-window?${windowQuery(params)}`;
 }
 
 export function buildAvailablePath(params: WindowParams): string {
-  return buildWindowPath(params).replace('/api/charging-window?', '/api/charging-window/available?');
+  return `/api/charging-window/available?${windowQuery(params)}`;
 }
 
 export const AVAILABLE_WINDOW_KEY = ['charging-window', 'available'] as const;

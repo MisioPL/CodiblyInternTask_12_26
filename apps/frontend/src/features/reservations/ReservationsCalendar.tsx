@@ -67,7 +67,7 @@ export default function ReservationsCalendar() {
   const viewIsPast = range ? range.to.getTime() <= today.getTime() : false;
 
   const selected = mine.data?.find((reservation) => reservation.id === selectedId);
-  const selectedIsOver = selected ? new Date(selected.end).getTime() <= new Date().getTime() : false;
+  const selectedIsOver = selected ? new Date(selected.end).getTime() <= now.getTime() : false;
 
   const handleDatesSet = (arg: DatesSetArg) => {
     setWallRange({ start: arg.start, end: arg.end });

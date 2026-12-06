@@ -14,9 +14,6 @@ interface AvailabilityPanelProps {
   onBook?: (booking: BookingRequest) => void;
 }
 
-// "1.2 p.p." style difference between the ideal window and an alternative.
-const lessBy = (ideal: number, other: number) => `${(ideal - other).toFixed(1)} p.p.`;
-
 export function AvailabilityPanel({ availability, error, isPending, onRetry, onBook }: AvailabilityPanelProps) {
   const { t } = useI18n();
   const chargers = useChargers();
@@ -94,7 +91,7 @@ function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
             {t('availability.bestDetails', {
               range: range(bestAvailable),
               share: formatPercent(bestAvailable.cleanShare),
-              diff: lessBy(ideal.cleanShare, bestAvailable.cleanShare),
+              diff: t('common.percentPoints', { n: (ideal.cleanShare - bestAvailable.cleanShare).toFixed(1) }),
             })}
           </p>
           {bookButtons(bestAvailable, hours)}

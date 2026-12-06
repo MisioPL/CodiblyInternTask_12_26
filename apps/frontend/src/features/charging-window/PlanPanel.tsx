@@ -71,6 +71,13 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
     setAsking(null);
   };
 
+  // A plan of several parts is booked here; a single part goes to the reservation form, if there is one.
+  const buttonLabelFor = (variant: PlanVariant): string | null => {
+    if (variant.parts.length > 1) return book.isPending ? t('reservation.submitting') : t('plan.book');
+    if (!onBook) return null;
+    return t('availability.book', { code: codeOf(variant.parts[0]?.chargerId ?? '') });
+  };
+
   const baseline = plan.data?.variants[0]?.kind === 'CONTINUOUS' ? plan.data.variants[0].cleanShare : null;
 
   return (
@@ -142,15 +149,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
                 : null
             }
             codeOf={codeOf}
-            buttonLabel={
-              variant.parts.length > 1
-                ? book.isPending
-                  ? t('reservation.submitting')
-                  : t('plan.book')
-                : onBook
-                  ? t('availability.book', { code: codeOf(variant.parts[0]?.chargerId ?? '') })
-                  : null
-            }
+            buttonLabel={buttonLabelFor(variant)}
             disabled={book.isPending}
             onReserve={() => reserve(variant)}
           />

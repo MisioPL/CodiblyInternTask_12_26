@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
+import { useNow } from '../../lib/useNow';
 
 // Where a reservation sits among the parts of its plan, in time order.
 interface PlanPosition {
@@ -33,17 +34,19 @@ function planPositions(reservations: Reservation[]): Map<string, PlanPosition> {
 function ReservationItem({
   reservation,
   position,
+  now,
   onCancel,
   disabled,
 }: {
   reservation: Reservation;
+  now: Date;
   position: PlanPosition | undefined;
   onCancel: (id: string) => void;
   disabled: boolean;
 }) {
   const { timeZone } = useTimeZone();
   const { t } = useI18n();
-  const over = new Date(reservation.end).getTime() <= new Date().getTime();
+  const over = new Date(reservation.end).getTime() <= now.getTime();
   const range = formatWindowRange(reservation.start, reservation.end, timeZone);
   const { charger } = reservation;
 
@@ -116,6 +119,7 @@ export function ReservationList() {
   const { t } = useI18n();
   const { data, error, isPending, isError, isFetching, refetch } = useMyReservations();
   const cancel = useCancelReservation();
+  const now = useNow();
   const positions = planPositions(data ?? []);
   const [asking, setAsking] = useState<Reservation | null>(null);
   const askedPosition = asking ? positions.get(asking.id) : undefined;
@@ -156,6 +160,7 @@ export function ReservationList() {
               key={reservation.id}
               reservation={reservation}
               position={positions.get(reservation.id)}
+              now={now}
               disabled={cancel.isPending}
               onCancel={(id) => setAsking(data.find((item) => item.id === id) ?? null)}
             />

@@ -12,20 +12,21 @@ export function useEnergyMix() {
   });
 }
 
+// One query for the intervals, shared by everything that reads them, so it is asked for once.
+const intervalsQuery = {
+  queryKey: ['energy', 'intervals'],
+  queryFn: ({ signal }: { signal: AbortSignal }) => apiGet<EnergyIntervals>('/api/energy/intervals', signal),
+  staleTime: FIVE_MINUTES_MS,
+} as const;
+
 export function useEnergyIntervals() {
-  return useQuery({
-    queryKey: ['energy', 'intervals'],
-    queryFn: ({ signal }) => apiGet<EnergyIntervals>('/api/energy/intervals', signal),
-    staleTime: FIVE_MINUTES_MS,
-  });
+  return useQuery(intervalsQuery);
 }
 
 // The end of the forecast: the latest moment any interval covers. Null until data arrives.
 export function useForecastEnd() {
   return useQuery({
-    queryKey: ['energy', 'intervals'],
-    queryFn: ({ signal }) => apiGet<EnergyIntervals>('/api/energy/intervals', signal),
-    staleTime: FIVE_MINUTES_MS,
+    ...intervalsQuery,
     select: (data) =>
       data.intervals.reduce<Date | null>((latest, interval) => {
         const end = new Date(interval.to);

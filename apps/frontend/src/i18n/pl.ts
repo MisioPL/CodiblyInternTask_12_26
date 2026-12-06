@@ -5,6 +5,7 @@ export const pl = {
   'common.retry': 'Spróbuj ponownie',
   'common.loadingData': 'Ładowanie danych…',
   'common.hours': '{n} h',
+  'common.percentPoints': '{n} p.p.',
 
   'settings.timeZone': 'Strefa czasowa',
   'settings.timeZone.london': 'Londyn (Europe/London, UTC{offset})',

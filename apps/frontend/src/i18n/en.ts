@@ -6,6 +6,7 @@ export const en: Messages = {
   'common.retry': 'Try again',
   'common.loadingData': 'Loading data…',
   'common.hours': '{n} h',
+  'common.percentPoints': '{n} pp',
 
   'settings.timeZone': 'Time zone',
   'settings.timeZone.london': 'London (Europe/London, UTC{offset})',
@@ -102,7 +103,7 @@ export const en: Messages = {
   'plan.kind.CONTINUOUS': 'Continuous charge',
   'plan.kind.WITH_BREAKS': 'With breaks, one charger',
   'plan.kind.WITH_CHARGER_CHANGE': 'With breaks and a charger change',
-  'plan.cleanerBy': '+{diff} p.p. over the continuous one',
+  'plan.cleanerBy': '+{diff} pp over the continuous one',
   'plan.summary': 'Parts: {parts}, city: {city}',
   'plan.part': '{range} · {hours} h · {code} · {share}',
   'plan.clash': 'A part of the plan overlaps a taken time (marked red). This plan cannot be booked.',
