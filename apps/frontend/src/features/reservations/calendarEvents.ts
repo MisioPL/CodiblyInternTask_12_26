@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CalendarEntry, Charger } from '../../api/types';
+import type { Translate } from '../../i18n/translate';
 import { dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 import { EARLIEST_VIEW_DATE } from './viewRange';
 
@@ -74,15 +75,16 @@ export function toCalendarEvents(
   entries: CalendarEntry[],
   chargers: Charger[],
   timeZone: string,
+  t: Translate,
   now: Date = new Date(),
 ): CalendarEvent[] {
   const codes = new Map(chargers.map((charger) => [charger.id, charger.code]));
 
   return entries.map((entry, index) => {
-    const code = codes.get(entry.chargerId) ?? 'Ładowarka';
+    const code = codes.get(entry.chargerId) ?? t('calendar.unknownCharger');
     return {
       id: entry.id ?? `other-${index}`,
-      title: entry.mine ? `${code} (moja)` : `${code} (zajęta)`,
+      title: t(entry.mine ? 'calendar.eventMine' : 'calendar.eventTaken', { code }),
       start: toWallClock(entry.start, timeZone),
       end: toWallClock(entry.end, timeZone),
       classNames: [

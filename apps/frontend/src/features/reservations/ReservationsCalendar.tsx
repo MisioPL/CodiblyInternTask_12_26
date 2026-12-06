@@ -52,9 +52,9 @@ export default function ReservationsCalendar() {
   const events = useMemo(
     () => [
       pastBackground(now, timeZone),
-      ...toCalendarEvents(calendar.data ?? [], chargers.data ?? [], timeZone, now),
+      ...toCalendarEvents(calendar.data ?? [], chargers.data ?? [], timeZone, t, now),
     ],
-    [calendar.data, chargers.data, timeZone, now],
+    [calendar.data, chargers.data, timeZone, t, now],
   );
 
   const today = now;

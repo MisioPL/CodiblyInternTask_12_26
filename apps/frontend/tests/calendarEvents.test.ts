@@ -8,8 +8,11 @@ import {
   toWallClock,
   readEventProps,
 } from '../src/features/reservations/calendarEvents';
+import { translatorFor } from '../src/i18n/translate';
 
 const LONDON = 'Europe/London';
+const PL = translatorFor('pl');
+const EN = translatorFor('en');
 
 describe('toWallClock', () => {
   it('writes the zone clock as a zone-less ISO string', () => {
@@ -92,7 +95,7 @@ describe('toCalendarEvents', () => {
   const BEFORE = new Date('2026-12-05T12:00:00Z');
 
   it('marks own entries and keeps their id', () => {
-    const [mine] = toCalendarEvents(entries, chargers, LONDON, BEFORE);
+    const [mine] = toCalendarEvents(entries, chargers, LONDON, PL, BEFORE);
 
     expect(mine).toMatchObject({
       id: 'r1',
@@ -105,7 +108,7 @@ describe('toCalendarEvents', () => {
   });
 
   it('gives other entries a generated id and no reservation id', () => {
-    const [, other] = toCalendarEvents(entries, chargers, LONDON, BEFORE);
+    const [, other] = toCalendarEvents(entries, chargers, LONDON, PL, BEFORE);
 
     expect(other).toMatchObject({
       id: 'other-1',
@@ -116,8 +119,16 @@ describe('toCalendarEvents', () => {
   });
 
   it('falls back to a generic title when the charger is not known yet', () => {
-    expect(toCalendarEvents(entries, [], LONDON)[1]!.title).toBe('Ładowarka (zajęta)');
-    expect(toCalendarEvents(entries, chargers, LONDON)[2]!.title).toBe('Ładowarka (zajęta)');
+    expect(toCalendarEvents(entries, [], LONDON, PL)[1]!.title).toBe('Ładowarka (zajęta)');
+    expect(toCalendarEvents(entries, chargers, LONDON, PL)[2]!.title).toBe('Ładowarka (zajęta)');
+  });
+
+  it('writes the titles in the language of the translator', () => {
+    const [mine, other] = toCalendarEvents(entries, chargers, LONDON, EN, BEFORE);
+
+    expect(mine!.title).toBe('EV-01 (mine)');
+    expect(other!.title).toBe('EV-01 (taken)');
+    expect(toCalendarEvents(entries, [], LONDON, EN)[1]!.title).toBe('Charger (taken)');
   });
 
   it('places a half-hour booking on the half hour', () => {
@@ -129,19 +140,19 @@ describe('toCalendarEvents', () => {
       mine: true,
     };
 
-    expect(toCalendarEvents([half], chargers, LONDON)[0]).toMatchObject({
+    expect(toCalendarEvents([half], chargers, LONDON, PL)[0]).toMatchObject({
       start: '2026-12-07T10:30:00',
       end: '2026-12-07T12:30:00',
     });
   });
 
   it('returns nothing for no entries', () => {
-    expect(toCalendarEvents([], chargers, LONDON)).toEqual([]);
+    expect(toCalendarEvents([], chargers, LONDON, PL)).toEqual([]);
   });
 
   describe('what has happened and what is happening', () => {
     const classesAt = (now: string) =>
-      toCalendarEvents(entries, chargers, LONDON, new Date(now)).map((event) => event.classNames[1]);
+      toCalendarEvents(entries, chargers, LONDON, PL, new Date(now)).map((event) => event.classNames[1]);
 
     it('marks an entry that has not begun, one in progress and one that is over', () => {
       expect(classesAt('2026-12-07T09:59:00Z')).toEqual([
