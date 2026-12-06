@@ -101,7 +101,7 @@ Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszuk
 | `POST /api/reservation-plans` | `{ parts: [{ chargerId, start, hours }, …] }` (2–3 części): wszystkie części w jednej transakcji albo żadna |
 | `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji; część planu usuwa cały plan |
 
-Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 401 `INVALID_CREDENTIALS` / `INVALID_SESSION`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części) / `LOGIN_TAKEN` / `BROWSER_ALREADY_LINKED`, 422 `IN_PAST` / `TOO_FAR` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
+Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`. Frontend sprawdza też kształt każdej odpowiedzi schematem Zod (typy aplikacji wynikają z tych schematów), a odpowiedź o nieoczekiwanym kształcie to błąd `INVALID_RESPONSE`, a nie dane na ekranie. Kody: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 401 `INVALID_CREDENTIALS` / `INVALID_SESSION`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części) / `LOGIN_TAKEN` / `BROWSER_ALREADY_LINKED`, 422 `IN_PAST` / `TOO_FAR` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
 
 ## Decyzje projektowe
 
@@ -145,7 +145,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
 - **CI (GitHub Actions)** uruchamia lint, typy, testy i build obu aplikacji.
 
-Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 714 testów w 42 plikach.
+Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 719 testów w 42 plikach.
 
 ## Dodatki ponad wymagania
 

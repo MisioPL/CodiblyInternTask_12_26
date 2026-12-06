@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { CLEAN_SOURCES } from '../lib/sources';
 import { apiGet } from './client';
-import type { AvailableWindowResult, ChargingWindowResult, WindowParams } from './types';
+import { availableWindowSchema, chargingWindowSchema } from './schemas';
+import type { WindowParams } from './types';
 
 const FIVE_MINUTES_MS = 5 * 60_000;
 
@@ -29,7 +30,7 @@ export function useAvailableWindow(params: WindowParams | null) {
     queryKey: [...AVAILABLE_WINDOW_KEY, params],
     queryFn: ({ signal }) => {
       if (!params) throw new Error('Charging window params are required');
-      return apiGet<AvailableWindowResult>(buildAvailablePath(params), signal);
+      return apiGet(buildAvailablePath(params), availableWindowSchema, signal);
     },
     enabled: params !== null,
     staleTime: 15_000,
@@ -41,7 +42,7 @@ export function useChargingWindow(params: WindowParams | null) {
     queryKey: ['charging-window', params],
     queryFn: ({ signal }) => {
       if (!params) throw new Error('Charging window params are required');
-      return apiGet<ChargingWindowResult>(buildWindowPath(params), signal);
+      return apiGet(buildWindowPath(params), chargingWindowSchema, signal);
     },
     enabled: params !== null,
     staleTime: FIVE_MINUTES_MS,

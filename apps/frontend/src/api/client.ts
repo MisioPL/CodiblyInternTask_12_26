@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { API_URL } from '../config';
 import { getSession, setSession } from '../lib/session';
 import { getUserId } from '../lib/userId';
@@ -26,7 +27,12 @@ interface RequestOptions {
   anonymous?: boolean;
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+// The schema is what the response must look like; without one the call has no response body.
+async function request<S extends z.ZodType>(
+  path: string,
+  options: RequestOptions = {},
+  schema?: S,
+): Promise<z.infer<S>> {
   const { method = 'GET', body, signal, asUser = false, anonymous = false } = options;
   const headers: Record<string, string> = {};
   const session = anonymous ? null : getSession();
@@ -55,30 +61,50 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (error.code === 'INVALID_SESSION' && session) setSession(null);
     throw error;
   }
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  if (!schema) return undefined as z.infer<S>;
+  return parseResponse(response, schema);
 }
 
-export function apiGet<T>(path: string, signal?: AbortSignal, asUser = false): Promise<T> {
-  return request<T>(path, { signal, asUser });
+// A response that does not look as expected is an error of its own, not data the screen draws.
+async function parseResponse<S extends z.ZodType>(response: Response, schema: S): Promise<z.infer<S>> {
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new ApiError('INVALID_RESPONSE', 'The response is not JSON', response.status);
+  }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new ApiError('INVALID_RESPONSE', 'The response has an unexpected shape', response.status, parsed.error.issues);
+  }
+  return parsed.data;
 }
 
-export function apiPost<T>(path: string, body: unknown): Promise<T> {
-  return request<T>(path, { method: 'POST', body, asUser: true });
+export function apiGet<S extends z.ZodType>(
+  path: string,
+  schema: S,
+  signal?: AbortSignal,
+  asUser = false,
+): Promise<z.infer<S>> {
+  return request(path, { signal, asUser }, schema);
+}
+
+export function apiPost<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.infer<S>> {
+  return request(path, { method: 'POST', body, asUser: true }, schema);
 }
 
 // Without any identity: signing in happens before there is one.
-export function apiPostPublic<T>(path: string, body: unknown): Promise<T> {
-  return request<T>(path, { method: 'POST', body });
+export function apiPostPublic<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.infer<S>> {
+  return request(path, { method: 'POST', body }, schema);
 }
 
 // Creating an account: the anonymous identity of this browser is what the account takes over.
-export function apiPostAnonymous<T>(path: string, body: unknown): Promise<T> {
-  return request<T>(path, { method: 'POST', body, asUser: true, anonymous: true });
+export function apiPostAnonymous<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.infer<S>> {
+  return request(path, { method: 'POST', body, asUser: true, anonymous: true }, schema);
 }
 
-export function apiDelete(path: string): Promise<void> {
-  return request<void>(path, { method: 'DELETE', asUser: true });
+export async function apiDelete(path: string): Promise<void> {
+  await request(path, { method: 'DELETE', asUser: true });
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

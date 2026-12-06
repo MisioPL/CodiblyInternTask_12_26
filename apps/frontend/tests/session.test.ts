@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiGet, apiPost, apiPostAnonymous, apiPostPublic } from '../src/api/client';
 import { getSession, resetSessionCache, setSession } from '../src/lib/session';
 import { getUserId, resetUserId } from '../src/lib/userId';
-import { jsonResponse } from './fixtures';
+import { jsonResponse, ANY } from './fixtures';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -50,7 +50,7 @@ describe('API client with a session', () => {
     setSession({ login: 'janek', token: 'tok' });
     const fetchMock = stub();
 
-    await apiGet('/api/reservations', undefined, true);
+    await apiGet('/api/reservations', ANY, undefined, true);
 
     expect(headersOf(fetchMock)).toEqual({ Authorization: 'Bearer tok' });
   });
@@ -58,7 +58,7 @@ describe('API client with a session', () => {
   it('keeps sending the browser id when there is no session', async () => {
     const fetchMock = stub();
 
-    await apiGet('/api/reservations', undefined, true);
+    await apiGet('/api/reservations', ANY, undefined, true);
 
     expect(headersOf(fetchMock)['X-User-Id']).toBe(getUserId());
     expect(headersOf(fetchMock)).not.toHaveProperty('Authorization');
@@ -68,7 +68,7 @@ describe('API client with a session', () => {
     setSession({ login: 'janek', token: 'tok' });
     const fetchMock = stub();
 
-    await apiGet('/api/energy/mix');
+    await apiGet('/api/energy/mix', ANY);
 
     expect(headersOf(fetchMock)).toEqual({});
   });
@@ -77,7 +77,7 @@ describe('API client with a session', () => {
     setSession({ login: 'janek', token: 'tok' });
     const fetchMock = stub();
 
-    await apiPostAnonymous('/api/accounts', { login: 'x' });
+    await apiPostAnonymous('/api/accounts', { login: 'x' }, ANY);
 
     expect(headersOf(fetchMock)['X-User-Id']).toBe(getUserId());
     expect(headersOf(fetchMock)).not.toHaveProperty('Authorization');
@@ -87,7 +87,7 @@ describe('API client with a session', () => {
     setSession({ login: 'janek', token: 'old' });
     const fetchMock = stub();
 
-    await apiPostPublic('/api/accounts/login', { login: 'x' });
+    await apiPostPublic('/api/accounts/login', { login: 'x' }, ANY);
 
     expect(headersOf(fetchMock)).toEqual({ 'Content-Type': 'application/json' });
   });
@@ -96,7 +96,7 @@ describe('API client with a session', () => {
     setSession({ login: 'janek', token: 'old' });
     stub(jsonResponse({ code: 'INVALID_SESSION', message: 'x' }, 401));
 
-    await expect(apiPost('/api/reservations', {})).rejects.toBeInstanceOf(ApiError);
+    await expect(apiPost('/api/reservations', {}, ANY)).rejects.toBeInstanceOf(ApiError);
 
     expect(getSession()).toBeNull();
   });
@@ -105,7 +105,7 @@ describe('API client with a session', () => {
     setSession({ login: 'janek', token: 'tok' });
     stub(jsonResponse({ code: 'INTERNAL_ERROR', message: 'x' }, 500));
 
-    await expect(apiPost('/api/reservations', {})).rejects.toBeInstanceOf(ApiError);
+    await expect(apiPost('/api/reservations', {}, ANY)).rejects.toBeInstanceOf(ApiError);
 
     expect(getSession()).not.toBeNull();
   });

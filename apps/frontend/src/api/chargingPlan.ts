@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { CLEAN_SOURCES } from '../lib/sources';
 import { apiGet } from './client';
-import type { ChargingPlanResult, PlanParams } from './types';
+import { chargingPlanSchema } from './schemas';
+import type { PlanParams } from './types';
 
 export const PLAN_KEY = ['charging-plan'] as const;
 
@@ -18,7 +19,7 @@ export function usePlan(params: PlanParams | null) {
     queryKey: [...PLAN_KEY, params],
     queryFn: ({ signal }) => {
       if (!params) throw new Error('Plan params are required');
-      return apiGet<ChargingPlanResult>(buildPlanPath(params), signal);
+      return apiGet(buildPlanPath(params), chargingPlanSchema, signal);
     },
     enabled: params !== null,
     staleTime: 15_000,

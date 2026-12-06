@@ -67,6 +67,18 @@ const planUrls = (fetchMock: ReturnType<typeof vi.fn>) =>
 
 afterEach(() => vi.unstubAllGlobals());
 
+// A reservation as the server returns it.
+const BOOKED = {
+  id: 'r1',
+  chargerId: 'c1',
+  charger: { code: 'EV-01', name: 'Jeden', location: 'Londyn' },
+  start: '2026-12-06T02:00:00.000Z',
+  end: '2026-12-06T04:00:00.000Z',
+  hours: 2,
+  planId: 'p1',
+  createdAt: '2026-12-05T10:00:00.000Z',
+};
+
 describe('PlanPanel', () => {
   it('searches at once with every part allowed and shows the variants', async () => {
     const fetchMock = stub();
@@ -196,7 +208,18 @@ describe('PlanPanel', () => {
   describe('booking', () => {
     it('reserves all the parts of a plan in one request', async () => {
       const fetchMock = stub({
-        bookResponse: () => jsonResponse({ planId: 'p1', hours: 3, reservations: [{}, {}] }, 201),
+        bookResponse: () =>
+          jsonResponse(
+            {
+              planId: 'p1',
+              hours: 3,
+              reservations: [
+                { ...BOOKED, id: 'r1', chargerId: 'c1', hours: 2 },
+                { ...BOOKED, id: 'r2', chargerId: 'c2', hours: 1 },
+              ],
+            },
+            201,
+          ),
       });
       renderWithProviders(<PlanPanel params={PARAMS} />);
       await screen.findByText('Z przerwami i zmianą ładowarki');

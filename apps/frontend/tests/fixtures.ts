@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type {
   AvailableWindowResult,
   ChargingPlanResult,
@@ -149,3 +150,6 @@ export function makePlan(overrides: Partial<ChargingPlanResult> = {}): ChargingP
     ...overrides,
   };
 }
+
+// A schema that accepts any response, for tests of the client that are about something else.
+export const ANY = z.unknown();

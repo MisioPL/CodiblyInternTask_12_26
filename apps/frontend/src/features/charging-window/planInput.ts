@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { ApiError } from '../../api/client';
 import { zonedToUtc } from '../../lib/timeZone';
 
@@ -19,6 +20,6 @@ export function readyByInstant(
 // The parts that were taken, as the server reports them (positions in the request, from 0).
 export function takenParts(error: unknown): number[] {
   if (!(error instanceof ApiError) || error.code !== 'SLOT_TAKEN') return [];
-  const parts = (error.details as { parts?: unknown } | undefined)?.parts;
-  return Array.isArray(parts) ? parts.filter((part): part is number => typeof part === 'number') : [];
+  const parsed = z.object({ parts: z.array(z.number()) }).safeParse(error.details);
+  return parsed.success ? parsed.data.parts : [];
 }

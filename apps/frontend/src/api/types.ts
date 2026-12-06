@@ -1,51 +1,54 @@
-export type Fuel =
-  | 'biomass'
-  | 'nuclear'
-  | 'hydro'
-  | 'wind'
-  | 'solar'
-  | 'gas'
-  | 'coal'
-  | 'imports'
-  | 'other';
+import type { z } from 'zod';
+import type {
+  FUELS,
+  availableWindowSchema,
+  calendarSchema,
+  chargersSchema,
+  chargingPlanSchema,
+  chargingWindowSchema,
+  energyIntervalsSchema,
+  energyMixSchema,
+  reservationPlanResultSchema,
+  reservationSchema,
+  sessionSchema,
+  suggestionSchema,
+} from './schemas';
 
-export interface FuelShare {
-  fuel: Fuel;
-  perc: number;
-}
+// What the server sends: the types come from the schemas in schemas.ts.
+export type Fuel = (typeof FUELS)[number];
+export type EnergyMix = z.infer<typeof energyMixSchema>;
+export type DayMix = EnergyMix['days'][number];
+export type FuelShare = DayMix['mix'][number];
+export type EnergyIntervals = z.infer<typeof energyIntervalsSchema>;
+export type Interval = EnergyIntervals['intervals'][number];
+export type IntervalFuel = Interval['fuels'][number];
 
-export interface DayMix {
-  date: string;
-  mix: FuelShare[];
-  cleanShare: number | null;
-  slots: number;
-  expectedSlots: number;
-  complete: boolean;
-}
+export type ChargingWindowResult = z.infer<typeof chargingWindowSchema>;
+export type CleanSource = ChargingWindowResult['sources'][number];
+export type WindowDto = ChargingWindowResult['ties'][number];
+export type ContextSlot = ChargingWindowResult['context'][number];
+export type SearchRange = ChargingWindowResult['searchRange'];
 
-export interface EnergyMix {
-  days: DayMix[];
-  cleanestDate: string | null;
-}
+export type Charger = z.infer<typeof chargersSchema>['chargers'][number];
+// What a reservation or a suggestion says about its charger.
+export type ChargerSummary = Reservation['charger'];
+export type Reservation = z.infer<typeof reservationSchema>;
+export type CalendarEntry = z.infer<typeof calendarSchema>['reservations'][number];
+export type Suggestion = z.infer<typeof suggestionSchema>;
 
-export interface IntervalFuel {
-  fuel: Fuel;
-  perc: number;
-  shareOfClean?: number | null;
-}
+export type AvailableWindowResult = z.infer<typeof availableWindowSchema>;
+export type IdealWindowDto = AvailableWindowResult['ideal'];
+export type AvailableWindowDto = NonNullable<AvailableWindowResult['bestAvailable']>;
+export type FreeFragmentDto = NonNullable<AvailableWindowResult['idealShorter']>;
 
-export interface Interval {
-  from: string;
-  to: string;
-  date: string;
-  cleanShare: number;
-  fuels: IntervalFuel[];
-}
+export type ChargingPlanResult = z.infer<typeof chargingPlanSchema>;
+export type PlanVariant = ChargingPlanResult['variants'][number];
+export type PlanKind = PlanVariant['kind'];
+// One uninterrupted stretch of charging on one charger.
+export type PlanPart = PlanVariant['parts'][number];
 
-export interface EnergyIntervals {
-  dates: string[];
-  intervals: Interval[];
-}
+export type ReservationPlanResult = z.infer<typeof reservationPlanResultSchema>;
+export type SessionResponse = z.infer<typeof sessionSchema>;
 
 export interface ApiErrorBody {
   code: string;
@@ -53,79 +56,10 @@ export interface ApiErrorBody {
   details?: unknown;
 }
 
-export type CleanSource = 'biomass' | 'nuclear' | 'hydro' | 'wind' | 'solar';
-
-export interface WindowDto {
-  start: string;
-  end: string;
-  cleanShare: number;
-}
-
-export interface ContextSlot {
-  from: string;
-  cleanShare: number;
-}
-
-export interface SearchRange {
-  until: string;
-  complete: boolean;
-}
-
-export interface ChargingWindowResult extends WindowDto {
-  hours: number;
-  sources: CleanSource[];
-  searchRange: SearchRange;
-  context: ContextSlot[];
-  // Other windows with exactly the same share, earliest first.
-  ties: WindowDto[];
-  comparison: {
-    fromNow: WindowDto | null;
-    worst: WindowDto;
-  };
-}
-
+// What the app sends.
 export interface WindowParams {
   hours: number;
   sources: CleanSource[];
-}
-
-// What a reservation or a suggestion says about its charger.
-export interface ChargerSummary {
-  code: string;
-  name: string;
-  location: string;
-}
-
-export interface Charger extends ChargerSummary {
-  id: string;
-  city: string;
-}
-
-export interface Reservation {
-  id: string;
-  chargerId: string;
-  charger: ChargerSummary;
-  start: string;
-  end: string;
-  hours: number;
-  planId: string | null;
-  createdAt: string;
-}
-
-export interface CalendarEntry {
-  id?: string;
-  chargerId: string;
-  start: string;
-  end: string;
-  mine: boolean;
-}
-
-export interface Suggestion {
-  kind: 'NEAREST_FREE_SLOT' | 'OTHER_CHARGER';
-  chargerId: string;
-  charger: ChargerSummary;
-  start: string;
-  end: string;
 }
 
 export interface NewReservation {
@@ -134,61 +68,11 @@ export interface NewReservation {
   hours: number;
 }
 
-export interface AvailableWindowDto extends WindowDto {
-  // Chargers that are free for the whole window.
-  chargerIds: string[];
-}
-
-export interface IdealWindowDto extends AvailableWindowDto {
-  available: boolean;
-}
-
-export interface FreeFragmentDto extends AvailableWindowDto {
-  hours: number;
-}
-
-export interface AvailableWindowResult {
-  hours: number;
-  sources: CleanSource[];
-  searchRange: SearchRange;
-  ideal: IdealWindowDto;
-  bestAvailable: AvailableWindowDto | null;
-  idealShorter: FreeFragmentDto | null;
-}
-
 // What "book" buttons hand over: a start, a length and, when known, the charger.
 export interface BookingRequest {
   start: string;
   hours: number;
   chargerId?: string;
-}
-
-export type PlanKind = 'CONTINUOUS' | 'WITH_BREAKS' | 'WITH_CHARGER_CHANGE';
-
-// One uninterrupted stretch of charging on one charger.
-export interface PlanPart {
-  start: string;
-  end: string;
-  hours: number;
-  chargerId: string;
-  cleanShare: number;
-}
-
-export interface PlanVariant {
-  kind: PlanKind;
-  cleanShare: number;
-  city: string;
-  parts: PlanPart[];
-}
-
-export interface ChargingPlanResult {
-  hours: number;
-  sources: CleanSource[];
-  maxParts: number;
-  readyBy: string;
-  searchRange: SearchRange;
-  // Simplest first; each later variant is cleaner than all the earlier ones.
-  variants: PlanVariant[];
 }
 
 export interface PlanParams extends WindowParams {
@@ -199,10 +83,4 @@ export interface PlanParams extends WindowParams {
 
 export interface NewReservationPlan {
   parts: NewReservation[];
-}
-
-export interface ReservationPlanResult {
-  planId: string;
-  hours: number;
-  reservations: Reservation[];
 }

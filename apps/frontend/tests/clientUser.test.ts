@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiDelete, apiGet, apiPost } from '../src/api/client';
 import { getUserId } from '../src/lib/userId';
-import { jsonResponse } from './fixtures';
+import { jsonResponse, ANY } from './fixtures';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -15,7 +15,7 @@ describe('API client, user-scoped calls', () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}));
     vi.stubGlobal('fetch', fetchMock);
 
-    await apiGet('/api/energy/mix');
+    await apiGet('/api/energy/mix', ANY);
 
     expect(headersOf(fetchMock)).not.toHaveProperty('X-User-Id');
   });
@@ -24,7 +24,7 @@ describe('API client, user-scoped calls', () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}));
     vi.stubGlobal('fetch', fetchMock);
 
-    await apiGet('/api/reservations', undefined, true);
+    await apiGet('/api/reservations', ANY, undefined, true);
 
     expect(headersOf(fetchMock)['X-User-Id']).toBe(getUserId());
   });
@@ -33,7 +33,7 @@ describe('API client, user-scoped calls', () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 'r1' }, 201));
     vi.stubGlobal('fetch', fetchMock);
 
-    const result = await apiPost('/api/reservations', { chargerId: 'c1', hours: 2 });
+    const result = await apiPost('/api/reservations', { chargerId: 'c1', hours: 2 }, ANY);
 
     expect(result).toEqual({ id: 'r1' });
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -58,7 +58,7 @@ describe('API client, user-scoped calls', () => {
     const body = { code: 'SLOT_TAKEN', message: 'taken', details: { suggestions: [1] } };
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(body, 409)));
 
-    const error = await apiPost('/api/reservations', {}).catch((e: unknown) => e);
+    const error = await apiPost('/api/reservations', {}, ANY).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ code: 'SLOT_TAKEN', status: 409, details: { suggestions: [1] } });

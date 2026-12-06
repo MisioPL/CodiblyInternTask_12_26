@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { suggestionSchema } from '../../api/schemas';
 import type { Suggestion } from '../../api/types';
 import { addHours, dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 
@@ -40,9 +42,8 @@ export function suggestionToFields(suggestion: Suggestion, timeZone: string) {
 }
 
 export function readSuggestions(details: unknown): Suggestion[] {
-  if (typeof details !== 'object' || details === null) return [];
-  const suggestions = (details as { suggestions?: unknown }).suggestions;
-  return Array.isArray(suggestions) ? (suggestions as Suggestion[]) : [];
+  const parsed = z.object({ suggestions: z.array(suggestionSchema) }).safeParse(details);
+  return parsed.success ? parsed.data.suggestions : [];
 }
 
 // What "book this window" puts into the reservation form.

@@ -2,15 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { setSession } from '../lib/session';
 import { resetUserId } from '../lib/userId';
 import { apiPostAnonymous, apiPostPublic } from './client';
+import { sessionSchema } from './schemas';
 
 export interface Credentials {
   login: string;
   password: string;
-}
-
-interface SessionResponse {
-  login: string;
-  token: string;
 }
 
 // What the lists show depends on who is signed in, so everything is asked for again.
@@ -23,7 +19,7 @@ function useRefreshEverything() {
 export function useRegister() {
   const refresh = useRefreshEverything();
   return useMutation({
-    mutationFn: (credentials: Credentials) => apiPostAnonymous<SessionResponse>('/api/accounts', credentials),
+    mutationFn: (credentials: Credentials) => apiPostAnonymous('/api/accounts', credentials, sessionSchema),
     onSuccess: async (session) => {
       setSession(session);
       await refresh();
@@ -35,7 +31,7 @@ export function useLogin() {
   const refresh = useRefreshEverything();
   return useMutation({
     mutationFn: (credentials: Credentials) =>
-      apiPostPublic<SessionResponse>('/api/accounts/login', credentials),
+      apiPostPublic('/api/accounts/login', credentials, sessionSchema),
     onSuccess: async (session) => {
       setSession(session);
       await refresh();

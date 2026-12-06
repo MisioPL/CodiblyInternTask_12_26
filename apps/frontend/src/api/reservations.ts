@@ -2,14 +2,14 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { AVAILABLE_WINDOW_KEY } from './chargingWindow';
 import { PLAN_KEY } from './chargingPlan';
 import { apiDelete, apiGet, apiPost } from './client';
-import type {
-  CalendarEntry,
-  Charger,
-  NewReservation,
-  NewReservationPlan,
-  Reservation,
-  ReservationPlanResult,
-} from './types';
+import {
+  calendarSchema,
+  chargersSchema,
+  reservationPlanResultSchema,
+  reservationSchema,
+  reservationsSchema,
+} from './schemas';
+import type { NewReservation, NewReservationPlan, Reservation } from './types';
 
 const MINE_KEY = ['reservations', 'mine'] as const;
 
@@ -26,7 +26,7 @@ export function useChargers() {
   return useQuery({
     queryKey: ['chargers'],
     queryFn: async ({ signal }) =>
-      (await apiGet<{ chargers: Charger[] }>('/api/chargers', signal)).chargers,
+      (await apiGet('/api/chargers', chargersSchema, signal)).chargers,
     staleTime: 10 * 60_000,
   });
 }
@@ -35,7 +35,7 @@ export function useMyReservations() {
   return useQuery({
     queryKey: MINE_KEY,
     queryFn: async ({ signal }) =>
-      (await apiGet<{ reservations: Reservation[] }>('/api/reservations', signal, true)).reservations,
+      (await apiGet('/api/reservations', reservationsSchema, signal, true)).reservations,
   });
 }
 
@@ -50,11 +50,7 @@ export function useCalendar(range: { from: Date; to: Date } | null) {
         to: range.to.toISOString(),
       });
       return (
-        await apiGet<{ reservations: CalendarEntry[] }>(
-          `/api/reservations/calendar?${query.toString()}`,
-          signal,
-          true,
-        )
+        await apiGet(`/api/reservations/calendar?${query.toString()}`, calendarSchema, signal, true)
       ).reservations;
     },
     enabled: range !== null,
@@ -65,7 +61,7 @@ export function useCalendar(range: { from: Date; to: Date } | null) {
 export function useCreateReservation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (reservation: NewReservation) => apiPost<Reservation>('/api/reservations', reservation),
+    mutationFn: (reservation: NewReservation) => apiPost('/api/reservations', reservation, reservationSchema),
     onSettled: () => invalidateAfterChange(queryClient),
   });
 }
@@ -75,7 +71,7 @@ export function useCreateReservationPlan() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (plan: NewReservationPlan) =>
-      apiPost<ReservationPlanResult>('/api/reservation-plans', plan),
+      apiPost('/api/reservation-plans', plan, reservationPlanResultSchema),
     onSettled: () => invalidateAfterChange(queryClient),
   });
 }
