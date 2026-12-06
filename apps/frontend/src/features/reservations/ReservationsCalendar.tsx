@@ -3,7 +3,7 @@ import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import plLocale from '@fullcalendar/core/locales/pl';
 import type { DatesSetArg, EventClickArg } from '@fullcalendar/core';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCalendar, useCancelReservation, useChargers, useMyReservations } from '../../api/reservations';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
@@ -62,6 +62,11 @@ export default function ReservationsCalendar() {
   const viewIsPast = range ? range.to.getTime() <= today.getTime() : false;
 
   const selected = mine.data?.find((reservation) => reservation.id === selectedId);
+  // The reservation that was clicked may be on a page of the list that is not loaded yet.
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = mine;
+  useEffect(() => {
+    if (selectedId && !selected && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [selectedId, selected, hasNextPage, isFetchingNextPage, fetchNextPage]);
   const selectedIsOver = selected ? new Date(selected.end).getTime() <= now.getTime() : false;
 
   const handleDatesSet = (arg: DatesSetArg) => {
@@ -114,11 +119,7 @@ export default function ReservationsCalendar() {
       {selected && asking && (
         <CancelDialog
           reservation={selected}
-          total={
-            selected.planId
-              ? (mine.data?.filter((item) => item.planId === selected.planId).length ?? null)
-              : null
-          }
+          total={selected.plan?.total ?? null}
           onConfirm={() => {
             cancel.mutate(selected.id);
             setAsking(false);

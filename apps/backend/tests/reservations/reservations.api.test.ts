@@ -7,6 +7,7 @@ import {
   CHARGER_1,
   CHARGER_2,
   InMemoryReservations,
+  MEMORY_CHARGERS,
   UNKNOWN_CHARGER,
   USER_A,
   USER_B,
@@ -265,7 +266,50 @@ describe('GET /api/reservations', () => {
   it('returns an empty list for a new user', async () => {
     const res = await request(setup().app).get('/api/reservations').set('X-User-Id', USER_A);
 
-    expect(res.body).toEqual({ reservations: [] });
+    expect(res.body).toEqual({ reservations: [], total: 0, limit: 50, offset: 0 });
+  });
+
+  it('answers with one page and the total', async () => {
+    const { app } = setup();
+    for (const day of [10, 11, 12]) {
+      await book(app, USER_A, slot(CHARGER_1, `2026-12-${day}T10:00:00Z`, 1));
+    }
+
+    const res = await request(app).get('/api/reservations?limit=2&offset=1').set('X-User-Id', USER_A);
+
+    expect(res.status).toBe(200);
+    expect(res.body.reservations.map((item: { start: string }) => item.start)).toEqual([
+      '2026-12-11T10:00:00.000Z',
+      '2026-12-12T10:00:00.000Z',
+    ]);
+    expect(res.body).toMatchObject({ total: 3, limit: 2, offset: 1 });
+  });
+
+  it.each(['limit=0', 'limit=101', 'limit=abc', 'offset=-1', 'offset=1.5'])(
+    'refuses the page parameters %s with 400',
+    async (query) => {
+      const res = await request(setup().app).get(`/api/reservations?${query}`).set('X-User-Id', USER_A);
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    },
+  );
+
+  it('numbers the parts of a plan in the list', async () => {
+    const { app } = setup({ chargers: MEMORY_CHARGERS });
+    await request(app)
+      .post('/api/reservation-plans')
+      .set('X-User-Id', USER_A)
+      .send({
+        parts: [slot(CHARGER_1, '2026-12-10T10:00:00Z', 1), slot(CHARGER_1, '2026-12-10T14:00:00Z', 1)],
+      });
+
+    const res = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+
+    expect(res.body.reservations.map((item: { plan: unknown }) => item.plan)).toEqual([
+      { part: 1, total: 2 },
+      { part: 2, total: 2 },
+    ]);
   });
 
   it('requires a user id', async () => {

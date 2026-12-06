@@ -1,4 +1,11 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { FIVE_MINUTES_MS } from '../lib/time';
 import { AVAILABLE_WINDOW_KEY } from './chargingWindow';
 import { PLAN_KEY } from './chargingPlan';
@@ -10,9 +17,11 @@ import {
   reservationSchema,
   reservationsSchema,
 } from './schemas';
+import type { z } from 'zod';
 import type { NewReservation, NewReservationPlan, Reservation } from './types';
 
 const MINE_KEY = ['reservations', 'mine'] as const;
+const MINE_PAGE_SIZE = 50;
 
 // A reservation changes the lists, the calendar and which chargers a window or a plan can use.
 function invalidateAfterChange(queryClient: QueryClient) {
@@ -31,12 +40,28 @@ export function useChargers() {
   });
 }
 
+type ReservationPage = z.infer<typeof reservationsSchema>;
+type MineData = InfiniteData<ReservationPage, number>;
+
+// The user's reservations, one page at a time; `data` is every page loaded so far.
 export function useMyReservations() {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: MINE_KEY,
-    queryFn: async ({ signal }) =>
-      (await apiGet('/api/reservations', reservationsSchema, signal, true)).reservations,
+    initialPageParam: 0,
+    queryFn: ({ signal, pageParam }) =>
+      apiGet(
+        `/api/reservations?limit=${MINE_PAGE_SIZE}&offset=${pageParam}`,
+        reservationsSchema,
+        signal,
+        true,
+      ),
+    getNextPageParam: (last) =>
+      last.offset + last.reservations.length < last.total
+        ? last.offset + last.reservations.length
+        : undefined,
+    select: (data) => data.pages.flatMap((page) => page.reservations),
   });
+  return query;
 }
 
 // Everyone's occupied slots overlapping [from, to); `null` leaves the query off.
@@ -83,13 +108,27 @@ export function useCancelReservation() {
     mutationFn: (id: string) => apiDelete(`/api/reservations/${id}`),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: MINE_KEY });
-      const previous = queryClient.getQueryData<Reservation[]>(MINE_KEY);
-      // Cancelling one part of a plan cancels the whole plan, as the server does.
-      const planId = previous?.find((reservation) => reservation.id === id)?.planId ?? null;
-      queryClient.setQueryData<Reservation[]>(MINE_KEY, (current) =>
-        current?.filter(
-          (reservation) => reservation.id !== id && (planId === null || reservation.planId !== planId),
-        ),
+      const previous = queryClient.getQueryData<MineData>(MINE_KEY);
+      // Cancelling one part of a plan cancels the parts that have not begun, as the server does.
+      const cancelled = previous?.pages
+        .flatMap((page) => page.reservations)
+        .find((reservation) => reservation.id === id);
+      const now = Date.now();
+      const goes = (reservation: Reservation) =>
+        reservation.id === id ||
+        (cancelled?.planId != null &&
+          reservation.planId === cancelled.planId &&
+          new Date(reservation.start).getTime() > now);
+      queryClient.setQueryData<MineData>(
+        MINE_KEY,
+        (current) =>
+          current && {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              reservations: page.reservations.filter((reservation) => !goes(reservation)),
+            })),
+          },
       );
       return { previous };
     },

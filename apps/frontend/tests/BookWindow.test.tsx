@@ -18,7 +18,8 @@ function stubBackend(window = makeWindowResult(), availability = makeAvailabilit
       if (url.includes('/api/charging-window/available')) return jsonResponse(availability);
       if (url.includes('/api/charging-window')) return jsonResponse(window);
       if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
-      if (url.includes('/api/reservations')) return jsonResponse({ reservations: [] });
+      if (url.includes('/api/reservations'))
+        return jsonResponse({ reservations: [], total: 0, limit: 50, offset: 0 });
       return new Promise<Response>(() => undefined);
     }),
   );
@@ -176,12 +177,14 @@ describe('availability after a reservation', () => {
               end: '2026-12-05T06:00:00.000Z',
               hours: 2,
               planId: null,
+              plan: null,
               createdAt: '2026-12-04T12:00:00.000Z',
             },
             201,
           );
         }
-        if (url.includes('/api/reservations')) return jsonResponse({ reservations: [] });
+        if (url.includes('/api/reservations'))
+          return jsonResponse({ reservations: [], total: 0, limit: 50, offset: 0 });
         return new Promise<Response>(() => undefined);
       }),
     );

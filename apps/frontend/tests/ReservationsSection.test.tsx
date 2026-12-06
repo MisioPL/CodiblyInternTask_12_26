@@ -23,6 +23,7 @@ const reservation = (overrides: Partial<Reservation> = {}): Reservation => ({
   end: '2026-07-03T11:00:00.000Z',
   hours: 2,
   planId: null,
+  plan: null,
   createdAt: '2026-07-01T10:00:00.000Z',
   ...overrides,
 });
@@ -59,7 +60,7 @@ function stubBackend(overrides: Partial<Backend> = {}) {
     if (url.includes('/api/reservations/calendar')) return jsonResponse({ reservations: backend.busy });
     if (method === 'POST') return backend.createResponse();
     if (method === 'DELETE') return backend.deleteResponse();
-    return jsonResponse({ reservations: backend.mine });
+    return jsonResponse({ reservations: backend.mine, total: backend.mine.length, limit: 50, offset: 0 });
   });
   vi.stubGlobal('fetch', fetchMock);
   return { backend, fetchMock };
@@ -514,7 +515,7 @@ describe('ReservationsSection: my reservations', () => {
     renderWithProviders(<ReservationsSection />);
     await screen.findByText('Nie masz jeszcze żadnych rezerwacji.');
 
-    const [, init] = callsTo(fetchMock, 'GET').find(([url]) => url.endsWith('/api/reservations'))!;
+    const [, init] = callsTo(fetchMock, 'GET').find(([url]) => url.includes('/api/reservations?'))!;
     expect((init!.headers as Record<string, string>)['X-User-Id']).toBeTruthy();
   });
 
@@ -625,7 +626,7 @@ describe('ReservationsSection: chargers', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/api/chargers')) throw new TypeError('offline');
-        return jsonResponse({ reservations: [] });
+        return jsonResponse({ reservations: [], total: 0, limit: 50, offset: 0 });
       }),
     );
     renderWithProviders(<ReservationsSection />);
@@ -635,20 +636,68 @@ describe('ReservationsSection: chargers', () => {
   });
 });
 
+describe('ReservationsSection: pages of the list', () => {
+  const first = reservation({ id: 'r1' });
+  const second = reservation({
+    id: 'r2',
+    charger: { code: 'EV-02', name: 'Dwa', location: 'Leeds' },
+    start: '2026-07-04T09:00:00.000Z',
+    end: '2026-07-04T11:00:00.000Z',
+  });
+
+  function stubPages() {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
+      if (url.includes('/calendar')) return jsonResponse({ reservations: [] });
+      const offset = Number(new URL(url, 'http://localhost').searchParams.get('offset'));
+      return jsonResponse({ reservations: offset === 0 ? [first] : [second], total: 2, limit: 1, offset });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('loads the next page when "Pokaż więcej" is pressed and then hides the button', async () => {
+    const fetchMock = stubPages();
+    renderWithProviders(<ReservationsSection />);
+    await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ });
+    expect(screen.queryByRole('button', { name: /Anuluj rezerwację EV-02/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pokaż więcej' }));
+
+    expect(await screen.findByRole('button', { name: /Anuluj rezerwację EV-02/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Anuluj rezerwację EV-01/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Pokaż więcej' })).not.toBeInTheDocument();
+    const listCalls = callsTo(fetchMock, 'GET').filter(([url]) => url.includes('/api/reservations?'));
+    expect(listCalls.map(([url]) => new URL(url, 'http://localhost').searchParams.get('offset'))).toEqual([
+      '0',
+      '1',
+    ]);
+  });
+
+  it('offers no "Pokaż więcej" when the whole list fits on one page', async () => {
+    stubBackend({ mine: [first] });
+    renderWithProviders(<ReservationsSection />);
+    await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ });
+
+    expect(screen.queryByRole('button', { name: 'Pokaż więcej' })).not.toBeInTheDocument();
+  });
+});
+
 describe('reservations of a plan', () => {
   const planned = [
     reservation({
       id: 'r2',
       planId: 'p1',
+      plan: { part: 2, total: 2 },
       start: '2026-07-04T09:00:00.000Z',
       end: '2026-07-04T10:00:00.000Z',
       hours: 1,
     }),
-    reservation({ id: 'r1', planId: 'p1' }),
+    reservation({ id: 'r1', planId: 'p1', plan: { part: 1, total: 2 } }),
     reservation({ id: 'r3', start: '2026-07-05T09:00:00.000Z', end: '2026-07-05T10:00:00.000Z', hours: 1 }),
   ];
 
-  it('numbers the parts of a plan in time order and leaves single reservations alone', async () => {
+  it('shows the position of each part the server gives and leaves single reservations alone', async () => {
     stubBackend({ mine: planned });
     renderWithProviders(<ReservationsSection />);
 

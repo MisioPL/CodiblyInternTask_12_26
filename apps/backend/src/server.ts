@@ -46,6 +46,9 @@ export function startServer(): void {
     plansService,
     chargersService,
     reservationsService,
+    logRequest: (line) => {
+      logger.info(line);
+    },
   });
 
   const server = app.listen(config.PORT, () => {
@@ -59,8 +62,12 @@ export function startServer(): void {
       void prisma.$disconnect().finally(() => process.exit(exitCode));
     });
   };
-  process.on('SIGTERM', () => shutdown(0));
-  process.on('SIGINT', () => shutdown(0));
+  process.on('SIGTERM', () => {
+    shutdown(0);
+  });
+  process.on('SIGINT', () => {
+    shutdown(0);
+  });
   process.on('unhandledRejection', (reason) => {
     logger.error('Unhandled promise rejection', reason);
     shutdown(1);

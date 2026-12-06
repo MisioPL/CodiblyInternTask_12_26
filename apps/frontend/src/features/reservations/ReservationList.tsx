@@ -9,39 +9,14 @@ import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
 
-// Where a reservation sits among the parts of its plan, in time order.
-interface PlanPosition {
-  part: number;
-  total: number;
-}
-
-function planPositions(reservations: Reservation[]): Map<string, PlanPosition> {
-  const byPlan = new Map<string, Reservation[]>();
-  for (const reservation of reservations) {
-    if (reservation.planId)
-      byPlan.set(reservation.planId, [...(byPlan.get(reservation.planId) ?? []), reservation]);
-  }
-  const positions = new Map<string, PlanPosition>();
-  for (const parts of byPlan.values()) {
-    [...parts]
-      .sort((a, b) => a.start.localeCompare(b.start))
-      .forEach((reservation, index) =>
-        positions.set(reservation.id, { part: index + 1, total: parts.length }),
-      );
-  }
-  return positions;
-}
-
 function ReservationItem({
   reservation,
-  position,
   now,
   onCancel,
   disabled,
 }: {
   reservation: Reservation;
   now: Date;
-  position: PlanPosition | undefined;
   onCancel: (id: string) => void;
   disabled: boolean;
 }) {
@@ -51,7 +26,7 @@ function ReservationItem({
   // A reservation that has begun is history: the server refuses to cancel it.
   const started = new Date(reservation.start).getTime() <= now.getTime();
   const range = formatWindowRange(reservation.start, reservation.end, timeZone);
-  const { charger } = reservation;
+  const { charger, plan: position } = reservation;
 
   return (
     <li className={over ? 'reservation reservation--over' : 'reservation'}>
@@ -120,12 +95,20 @@ export function CancelDialog({
 
 export function ReservationList() {
   const { t } = useI18n();
-  const { data, error, isPending, isError, isFetching, refetch } = useMyReservations();
+  const {
+    data,
+    error,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useMyReservations();
   const cancel = useCancelReservation();
   const now = useNow();
-  const positions = planPositions(data ?? []);
   const [asking, setAsking] = useState<Reservation | null>(null);
-  const askedPosition = asking ? positions.get(asking.id) : undefined;
 
   return (
     <div className="reservation-list">
@@ -147,7 +130,7 @@ export function ReservationList() {
       {asking && (
         <CancelDialog
           reservation={asking}
-          total={askedPosition?.total ?? null}
+          total={asking.plan?.total ?? null}
           onConfirm={() => {
             cancel.mutate(asking.id);
             setAsking(null);
@@ -162,13 +145,22 @@ export function ReservationList() {
             <ReservationItem
               key={reservation.id}
               reservation={reservation}
-              position={positions.get(reservation.id)}
               now={now}
               disabled={cancel.isPending}
               onCancel={(id) => setAsking(data.find((item) => item.id === id) ?? null)}
             />
           ))}
         </ul>
+      )}
+      {hasNextPage && (
+        <button
+          type="button"
+          className="secondary"
+          disabled={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {t('reservations.showMore')}
+        </button>
       )}
     </div>
   );

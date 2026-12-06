@@ -31,7 +31,24 @@ export interface ReservationDto {
   end: string;
   hours: number;
   planId: string | null;
+  // Which part of its plan this is, in time order; null outside a plan.
+  plan: { part: number; total: number } | null;
   createdAt: string;
+}
+
+export interface ReservationPage {
+  reservations: ReservationDto[];
+  // All the reservations of the user, not only this page.
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+// Enough of a reservation to count the parts of its plan.
+export interface PlanPart {
+  id: string;
+  planId: string;
+  startsAt: Date;
 }
 
 // One occupied slot in the calendar. Other people's entries carry no id or user data.

@@ -17,6 +17,7 @@ import type { PlansService } from './modules/plans/plans.service.js';
 import type { AvailabilityService } from './modules/windows/windows.availability.service.js';
 import { createAvailabilityRouter, createWindowsRouter } from './modules/windows/windows.router.js';
 import type { WindowsService } from './modules/windows/windows.service.js';
+import { requestLogger } from './shared/http/requestLogger.js';
 import { identify } from './shared/http/identity.js';
 import { readSessionToken } from './modules/accounts/session.js';
 import { mapDatabaseError } from './db/errorMapper.js';
@@ -32,6 +33,8 @@ export interface AppDependencies {
   accountsService: AccountsService;
   // The clock the sessions are checked against.
   now?: () => Date;
+  // Where the one-line-per-request log goes; without it requests are not logged.
+  logRequest?: (line: string) => void;
 }
 
 export type AppConfig = Pick<
@@ -50,6 +53,7 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   const app = express();
 
   app.set('trust proxy', config.TRUST_PROXY);
+  if (deps.logRequest) app.use(requestLogger(deps.logRequest));
   // The API sends JSON only, so nothing it sends may be loaded or framed as a page. Its answers are
   // read by the frontend from another address, hence the resource policy.
   app.use(

@@ -174,6 +174,7 @@ export const en: Messages = {
   'reservations.loading': 'Loading reservations…',
   'reservations.cancelFailed': 'Could not cancel the reservation.',
   'reservations.none': 'You have no reservations yet.',
+  'reservations.showMore': 'Show more',
   'reservations.over': 'Finished',
   'reservations.inProgress': 'In progress',
   'reservations.cancel': 'Cancel',

@@ -4,6 +4,7 @@ import type { ReservationsRepository } from '../../src/modules/reservations/rese
 import type {
   ChargerSummary,
   NewReservation,
+  PlanPart,
   ReservationRecord,
 } from '../../src/modules/reservations/reservations.types.js';
 
@@ -75,10 +76,22 @@ export class InMemoryReservations implements ReservationsRepository {
     }
   }
 
-  async findByUser(userId: string): Promise<ReservationRecord[]> {
-    return this.rows
+  async findByUser(
+    userId: string,
+    { limit, offset }: { limit: number; offset: number },
+  ): Promise<{ records: ReservationRecord[]; total: number }> {
+    const mine = this.rows
       .filter((row) => row.userId === userId)
-      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.id.localeCompare(b.id));
+    return { records: mine.slice(offset, offset + limit), total: mine.length };
+  }
+
+  async findPlanParts(userId: string, planIds: string[]): Promise<PlanPart[]> {
+    return this.rows.flatMap((row) =>
+      row.userId === userId && row.planId && planIds.includes(row.planId)
+        ? [{ id: row.id, planId: row.planId, startsAt: row.startsAt }]
+        : [],
+    );
   }
 
   async findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]> {

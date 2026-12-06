@@ -9,12 +9,13 @@ import type { ChargersRepository } from '../chargers/chargers.repository.js';
 import { MAX_CHARGING_HOURS } from '../windows/windows.constants.js';
 import { MAX_RESERVATION_AHEAD_DAYS } from './reservations.constants.js';
 import { SUGGESTION_HORIZON_HOURS, findNearestFreeStart } from './reservations.suggestions.js';
-import type { CreateReservationBody, CreateReservationPlanBody } from './reservations.schema.js';
+import type { CreateReservationBody, CreateReservationPlanBody, ListQuery } from './reservations.schema.js';
 import type { ReservationsRepository } from './reservations.repository.js';
 import type {
   CalendarEntry,
   ChargerSummary,
   ReservationDto,
+  ReservationPage,
   ReservationPlanDto,
   ReservationRecord,
   Suggestion,
@@ -51,7 +52,7 @@ export class ReservationsService {
   // overlap (one car cannot charge twice at once), must add up to at most 6 hours and, since a
   // plan may change chargers only inside one city, all belong to one city.
   async createPlan(userId: string, { parts }: CreateReservationPlanBody): Promise<ReservationPlanDto> {
-    parts.forEach((part) => this.assertCanStart(part.start));
+    for (const part of parts) this.assertCanStart(part.start);
 
     const requested = parts.map(({ chargerId, start, hours }) => ({
       chargerId,
@@ -60,7 +61,11 @@ export class ReservationsService {
       endsAt: new Date(start.getTime() + hours * HOUR_MS),
     }));
     const inOrder = [...requested].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-    if (inOrder.some((part, index) => index > 0 && part.startsAt < inOrder[index - 1]!.endsAt)) {
+    if (
+      inOrder.some(
+        (part, index) => index > 0 && part.startsAt < (inOrder[index - 1] as (typeof inOrder)[number]).endsAt,
+      )
+    ) {
       throw new DomainError('INVALID_PLAN', 'The parts of a plan must not overlap');
     }
     const totalHours = parts.reduce((sum, part) => sum + part.hours, 0);
@@ -86,7 +91,13 @@ export class ReservationsService {
     try {
       const planId = randomUUID();
       const created = await this.repository.createPlan(planId, inOrder);
-      return { planId, hours: totalHours, reservations: created.map(toDto) };
+      return {
+        planId,
+        hours: totalHours,
+        reservations: created.map((record, index) =>
+          toDto(record, { part: index + 1, total: created.length }),
+        ),
+      };
     } catch (error) {
       if (!isSlotTaken(error)) throw error;
       throw new ConflictError('SLOT_TAKEN', 'A charger is already reserved in one of the requested times', {
@@ -132,8 +143,19 @@ export class ReservationsService {
     return new Date(this.now().getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS);
   }
 
-  async listMine(userId: string): Promise<ReservationDto[]> {
-    return (await this.repository.findByUser(userId)).map(toDto);
+  async listMine(userId: string, { limit, offset }: ListQuery): Promise<ReservationPage> {
+    const { records, total } = await this.repository.findByUser(userId, { limit, offset });
+    // A plan can start on one page and end on the next, so its parts are counted over the whole plan.
+    const planIds = [...new Set(records.flatMap((record) => (record.planId ? [record.planId] : [])))];
+    const parts = await this.repository.findPlanParts(userId, planIds);
+    const reservations = records.map((record) => {
+      const siblings = parts
+        .filter((part) => part.planId === record.planId)
+        .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.id.localeCompare(b.id));
+      const index = siblings.findIndex((part) => part.id === record.id);
+      return toDto(record, record.planId && index >= 0 ? { part: index + 1, total: siblings.length } : null);
+    });
+    return { reservations, total, limit, offset };
   }
 
   async calendar(userId: string, from: Date, to: Date): Promise<CalendarEntry[]> {
@@ -214,7 +236,7 @@ export class ReservationsService {
   }
 }
 
-function toDto(record: ReservationRecord): ReservationDto {
+function toDto(record: ReservationRecord, plan: ReservationDto['plan'] = null): ReservationDto {
   return {
     id: record.id,
     chargerId: record.chargerId,
@@ -223,6 +245,7 @@ function toDto(record: ReservationRecord): ReservationDto {
     end: record.endsAt.toISOString(),
     hours: (record.endsAt.getTime() - record.startsAt.getTime()) / HOUR_MS,
     planId: record.planId,
+    plan,
     createdAt: record.createdAt.toISOString(),
   };
 }

@@ -173,6 +173,7 @@ export const pl = {
   'reservations.loading': 'Ładowanie rezerwacji…',
   'reservations.cancelFailed': 'Nie udało się anulować rezerwacji.',
   'reservations.none': 'Nie masz jeszcze żadnych rezerwacji.',
+  'reservations.showMore': 'Pokaż więcej',
   'reservations.over': 'Zakończona',
   'reservations.inProgress': 'W trakcie',
   'reservations.cancel': 'Anuluj',

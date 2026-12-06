@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '../../src/db/client.js';
 import { PrismaReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
@@ -48,14 +49,43 @@ describe('PrismaReservationsRepository', () => {
     await book(USER_B, 'LON-02', at(9), at(10));
     await book(USER_A, 'MAN-01', at(8), at(10));
 
-    const mine = await repository.findByUser(USER_A);
+    const { records, total } = await repository.findByUser(USER_A, { limit: 50, offset: 0 });
 
-    expect(mine.map((row) => row.startsAt)).toEqual([at(8), at(14)]);
-    expect(mine.every((row) => row.userId === USER_A)).toBe(true);
+    expect(records.map((row) => row.startsAt)).toEqual([at(8), at(14)]);
+    expect(records.every((row) => row.userId === USER_A)).toBe(true);
+    expect(total).toBe(2);
   });
 
   it('returns nothing for a user without reservations', async () => {
-    expect(await repository.findByUser(USER_A)).toEqual([]);
+    expect(await repository.findByUser(USER_A, { limit: 50, offset: 0 })).toEqual({ records: [], total: 0 });
+  });
+
+  it('returns one page and the number of all the user’s reservations', async () => {
+    await book(USER_A, 'LON-01', at(8), at(9));
+    await book(USER_A, 'LON-01', at(10), at(11));
+    await book(USER_A, 'LON-01', at(12), at(13));
+    await book(USER_B, 'LON-02', at(8), at(9));
+
+    const second = await repository.findByUser(USER_A, { limit: 1, offset: 1 });
+
+    expect(second.records.map((row) => row.startsAt)).toEqual([at(10)]);
+    expect(second.total).toBe(3);
+    expect((await repository.findByUser(USER_A, { limit: 5, offset: 3 })).records).toEqual([]);
+  });
+
+  it('finds the parts of the user’s plans', async () => {
+    const planId = randomUUID();
+    const parts = await repository.createPlan(planId, [
+      { chargerId: chargerIds['LON-01']!, userId: USER_A, startsAt: at(8), endsAt: at(9) },
+      { chargerId: chargerIds['LON-01']!, userId: USER_A, startsAt: at(12), endsAt: at(13) },
+    ]);
+    await book(USER_A, 'LON-02', at(8), at(9));
+
+    const found = await repository.findPlanParts(USER_A, [planId]);
+
+    expect(found.map((part) => part.id).sort()).toEqual(parts.map((part) => part.id).sort());
+    expect(await repository.findPlanParts(USER_B, [planId])).toEqual([]);
+    expect(await repository.findPlanParts(USER_A, [])).toEqual([]);
   });
 
   describe('findOverlapping', () => {

@@ -50,7 +50,7 @@ export class PlansService {
 
     const scores = Array.from({ length: hourCount }, (_, index) => {
       const entry = byHour.get(firstHour + index);
-      return entry && entry.slots === SLOTS_PER_HOUR ? entry.total : null;
+      return entry?.slots === SLOTS_PER_HOUR ? entry.total : null;
     });
 
     const gridStart = firstHour * HOUR_MS;
@@ -117,7 +117,7 @@ function toVariantDto(
   return {
     kind: variant.kind,
     cleanShare: averageShare(variant.total, scoresToSlots(variant)),
-    city: chargers[variant.blocks[0]!.charger]!.city,
+    city: chargerAt(chargers, variant.blocks[0]?.charger).city,
     parts: variant.blocks.map((block) => {
       const total = scores
         .slice(block.first, block.first + block.hours)
@@ -126,7 +126,7 @@ function toVariantDto(
         start: toIso(block.first),
         end: toIso(block.first + block.hours),
         hours: block.hours,
-        chargerId: chargers[block.charger]!.id,
+        chargerId: chargerAt(chargers, block.charger).id,
         cleanShare: averageShare(total, block.hours * SLOTS_PER_HOUR),
       };
     }),
@@ -135,3 +135,10 @@ function toVariantDto(
 
 const scoresToSlots = (variant: PlanVariant) =>
   variant.blocks.reduce((sum, block) => sum + block.hours, 0) * SLOTS_PER_HOUR;
+
+// The algorithm only returns indexes of chargers it was given, so a missing one is a bug.
+function chargerAt(chargers: readonly ChargerDto[], index: number | undefined): ChargerDto {
+  const charger = index === undefined ? undefined : chargers[index];
+  if (!charger) throw new Error('The plan points at a charger that does not exist');
+  return charger;
+}

@@ -6,12 +6,12 @@ export function createEnergyRouter(service: EnergyService): Router {
 
   // The body only depends on the data version, so it doubles as the ETag and a matching
   // If-None-Match gets a 304 without building the response.
-  const respond = <T>(
+  const respond = (
     req: Request,
     res: Response,
     forecast: Forecast,
     variant: string,
-    build: (forecast: Forecast) => T,
+    build: (forecast: Forecast) => unknown,
   ): void => {
     res.set('Cache-Control', `public, max-age=${service.maxAgeSeconds(forecast)}`);
     res.set('ETag', `"${forecast.dataVersion}-${variant}"`);

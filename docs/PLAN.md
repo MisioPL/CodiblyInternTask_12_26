@@ -132,7 +132,7 @@ Użytkownik: nagłówek `X-User-Id` (UUID generowany na froncie i trzymany w loc
 | `GET /api/charging-window/available?hours=3&sources=…` | okno z dostępnością: `ideal` (+ czy wolne), `bestAvailable`, `idealShorter` |
 | `GET /api/charging-plan?hours=4&readyBy=…&maxParts=3` | (opcjonalne) 2–3 warianty planu z przerwami / zmianą ładowarki |
 | `GET /api/chargers` | lista ładowarek |
-| `GET /api/reservations` | rezerwacje bieżącego użytkownika |
+| `GET /api/reservations` | rezerwacje bieżącego użytkownika, stronami (`limit`, `offset`, w odpowiedzi `total`) |
 | `GET /api/reservations/calendar?from&to` | wszystkie zajęte terminy (cudze bez `user_id`, własne oznaczone `mine: true`) |
 | `POST /api/reservations` | `{ chargerId, start, hours }` → 201 |
 | `POST /api/reservation-plans` | (opcjonalne) `{ parts: [{ chargerId, start, hours }] }` (2–3 części) → 201 `{ planId, hours, reservations }`; wszystkie części albo żadna (transakcja); przy 409 `details.parts` wskazuje zajęte części |

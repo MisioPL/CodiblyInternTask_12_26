@@ -79,6 +79,7 @@ const BOOKED = {
   end: '2026-12-06T04:00:00.000Z',
   hours: 2,
   planId: 'p1',
+  plan: { part: 1, total: 2 },
   createdAt: '2026-12-05T10:00:00.000Z',
 };
 

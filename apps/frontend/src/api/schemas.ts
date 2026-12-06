@@ -64,11 +64,19 @@ const reservation = z.object({
   end: z.string(),
   hours: z.number(),
   planId: z.string().nullable(),
+  // Which part of its plan this is, in time order; null outside a plan.
+  plan: z.object({ part: z.number(), total: z.number() }).nullable(),
   createdAt: z.string(),
 });
 
 export const reservationSchema = reservation;
-export const reservationsSchema = z.object({ reservations: z.array(reservation) });
+// One page of the user's reservations; `total` counts all of them.
+export const reservationsSchema = z.object({
+  reservations: z.array(reservation),
+  total: z.number(),
+  limit: z.number(),
+  offset: z.number(),
+});
 
 export const calendarSchema = z.object({
   reservations: z.array(

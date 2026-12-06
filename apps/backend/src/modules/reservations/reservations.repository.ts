@@ -1,12 +1,18 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaClient } from '../../db/client.js';
-import type { NewReservation, ReservationRecord } from './reservations.types.js';
+import type { NewReservation, PlanPart, ReservationRecord } from './reservations.types.js';
 
 export interface ReservationsRepository {
   create(reservation: NewReservation): Promise<ReservationRecord>;
   // All of them or none: if one part cannot be saved, nothing is. They share `planId`.
   createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]>;
-  findByUser(userId: string): Promise<ReservationRecord[]>;
+  // One page of the user's reservations, earliest first, with how many there are in all.
+  findByUser(
+    userId: string,
+    page: { limit: number; offset: number },
+  ): Promise<{ records: ReservationRecord[]; total: number }>;
+  // Every part of the given plans of the user, to number the parts.
+  findPlanParts(userId: string, planIds: string[]): Promise<PlanPart[]>;
   // Everyone's reservations that overlap the half-open range [from, to).
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]>;
   // Reservations of one charger that overlap the half-open range [from, to).
@@ -43,12 +49,30 @@ export class PrismaReservationsRepository implements ReservationsRepository {
     });
   }
 
-  findByUser(userId: string): Promise<ReservationRecord[]> {
-    return this.prisma.reservation.findMany({
-      where: { userId },
-      include: withCharger,
-      orderBy: { startsAt: 'asc' },
+  async findByUser(
+    userId: string,
+    { limit, offset }: { limit: number; offset: number },
+  ): Promise<{ records: ReservationRecord[]; total: number }> {
+    const [records, total] = await this.prisma.$transaction([
+      this.prisma.reservation.findMany({
+        where: { userId },
+        include: withCharger,
+        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.reservation.count({ where: { userId } }),
+    ]);
+    return { records, total };
+  }
+
+  async findPlanParts(userId: string, planIds: string[]): Promise<PlanPart[]> {
+    if (planIds.length === 0) return [];
+    const rows = await this.prisma.reservation.findMany({
+      where: { userId, planId: { in: planIds } },
+      select: { id: true, planId: true, startsAt: true },
     });
+    return rows.flatMap((row) => (row.planId === null ? [] : [{ ...row, planId: row.planId }]));
   }
 
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]> {

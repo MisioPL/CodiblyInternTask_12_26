@@ -1,4 +1,5 @@
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
+import type { ChargerDto } from '../chargers/chargers.types.js';
 import { SLOTS_PER_HOUR, SLOT_MS, type CleanSource } from '../energy/energy.constants.js';
 import { notEnoughForecastData } from '../energy/energy.errors.js';
 import { scoreInTenths } from '../energy/energy.scoring.js';
@@ -65,7 +66,7 @@ export class AvailabilityService {
         start: new Date(start).toISOString(),
         end: new Date(start + slotsLong * SLOT_MS).toISOString(),
         cleanShare: averageShare(found.total, slotsLong),
-        chargerIds: found.chargers.map((index) => chargers[index]!.id),
+        chargerIds: found.chargers.map((index) => (chargers[index] as ChargerDto).id),
       };
     };
 

@@ -22,6 +22,7 @@ const MINE: Reservation = {
   end: '2026-12-08T12:00:00.000Z',
   hours: 2,
   planId: null,
+  plan: null,
   createdAt: '2026-12-01T10:00:00.000Z',
 };
 
@@ -46,9 +47,8 @@ function stubBackend(
       return jsonResponse({ reservations: options.busy ?? BUSY });
     }
     if (init?.method === 'DELETE') return new Response(null, { status: 204 });
-    return jsonResponse({
-      reservations: options.mine ?? [{ ...MINE, start: BUSY[0]!.start, end: BUSY[0]!.end }],
-    });
+    const mine = options.mine ?? [{ ...MINE, start: BUSY[0]!.start, end: BUSY[0]!.end }];
+    return jsonResponse({ reservations: mine, total: mine.length, limit: 50, offset: 0 });
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;

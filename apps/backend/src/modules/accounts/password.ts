@@ -5,9 +5,10 @@ const SALT_LENGTH = 16;
 
 function derive(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    scrypt(password.normalize('NFKC'), salt, KEY_LENGTH, (error, key) =>
-      error ? reject(error) : resolve(key),
-    );
+    scrypt(password.normalize('NFKC'), salt, KEY_LENGTH, (error, key) => {
+      if (error) reject(error);
+      else resolve(key);
+    });
   });
 }
 

@@ -3,6 +3,7 @@ import { getUserId } from '../../shared/http/identity.js';
 import {
   calendarQuerySchema,
   createReservationBodySchema,
+  listQuerySchema,
   reservationIdParamsSchema,
 } from './reservations.schema.js';
 import type { ReservationsService } from './reservations.service.js';
@@ -27,7 +28,8 @@ export function createReservationsRouter(
   });
 
   router.get('/', async (req, res) => {
-    res.json({ reservations: await service.listMine(getUserId(req)) });
+    const userId = getUserId(req);
+    res.json(await service.listMine(userId, listQuerySchema.parse(req.query)));
   });
 
   router.get('/calendar', async (req, res) => {

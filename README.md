@@ -96,7 +96,7 @@ Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszuk
 | `POST /api/accounts` | `{ login, password }`: zakłada konto i przejmuje rezerwacje tej przeglądarki (nagłówek `X-User-Id`), zwraca sesję |
 | `POST /api/accounts/login` | `{ login, password }`: zwraca sesję (`token`) |
 | `GET /api/accounts/me` | konto, na które działa to żądanie, albo `null` |
-| `GET /api/reservations` | moje rezerwacje (nagłówek `Authorization: Bearer …` albo, bez konta, `X-User-Id`) |
+| `GET /api/reservations` | moje rezerwacje, stronami (`?limit=1..100`, domyślnie 50, i `offset`); odpowiedź ma `total`, a każda część planu numer `plan: { part, total }` liczony po całym planie (nagłówek `Authorization: Bearer …` albo, bez konta, `X-User-Id`) |
 | `GET /api/reservations/calendar?from&to` | zajęte terminy wszystkich ładowarek (cudze anonimowe, moje z `mine: true`) |
 | `POST /api/reservations` | `{ chargerId, start, hours }` |
 | `POST /api/reservation-plans` | `{ parts: [{ chargerId, start, hours }, …] }` (2–3 części): wszystkie części w jednej transakcji albo żadna |
@@ -149,7 +149,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2292 testy w 49 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 744 testy w 46 plikach.
+Stan: backend 2310 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 747 testów w 46 plikach.
 
 ## Dodatki ponad wymagania
 

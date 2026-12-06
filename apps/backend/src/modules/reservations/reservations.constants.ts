@@ -9,3 +9,7 @@ export const MAX_RESERVATION_AHEAD_DAYS = 31;
 
 // A reservation plan has two or three parts (one part is an ordinary reservation).
 export const MIN_PLAN_PARTS = 2;
+
+// The list of a user's reservations comes in pages of at most this many.
+export const DEFAULT_PAGE_SIZE = 50;
+export const MAX_PAGE_SIZE = 100;

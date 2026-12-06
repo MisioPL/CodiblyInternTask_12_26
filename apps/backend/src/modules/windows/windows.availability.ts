@@ -78,7 +78,7 @@ export function findAvailableWindows({
   }
 
   const idealShorter =
-    ideal && ideal.chargers.length === 0
+    ideal?.chargers.length === 0
       ? longestFreeFragment(ideal.first, length, runs, sums, chargersFreeFor)
       : null;
 

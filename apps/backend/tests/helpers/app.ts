@@ -21,7 +21,8 @@ const unusedReservations: ReservationsRepository = {
   createPlan: async () => {
     throw new Error('reservations repository not provided');
   },
-  findByUser: async () => [],
+  findByUser: async () => ({ records: [], total: 0 }),
+  findPlanParts: async () => [],
   findOverlapping: async () => [],
   findByCharger: async () => [],
   findOwned: async () => null,
@@ -61,6 +62,7 @@ export interface BuildAppOptions {
   reservations?: ReservationsRepository;
   reservationRateLimit?: number;
   authRateLimit?: number;
+  logRequest?: (line: string) => void;
   accounts?: AccountsRepository;
 }
 
@@ -101,6 +103,7 @@ export function buildApp(
       reservationsService,
       accountsService: new AccountsService(options.accounts ?? memoryAccounts(), TEST_SESSION_SECRET, now),
       now,
+      ...(options.logRequest && { logRequest: options.logRequest }),
     },
   );
 }

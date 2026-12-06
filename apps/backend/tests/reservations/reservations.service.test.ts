@@ -172,6 +172,7 @@ describe('ReservationsService.create', () => {
         create,
         createPlan: vi.fn(),
         findByUser: vi.fn(),
+        findPlanParts: vi.fn(),
         findOverlapping: vi.fn(),
         findByCharger: vi.fn(),
         findOwned: vi.fn(),
@@ -188,6 +189,8 @@ describe('ReservationsService.create', () => {
   });
 });
 
+const PAGE = { limit: 50, offset: 0 };
+
 describe('ReservationsService.listMine', () => {
   it('returns only the user’s reservations sorted by start', async () => {
     const { book, service } = setup();
@@ -195,14 +198,57 @@ describe('ReservationsService.listMine', () => {
     await book(USER_B, CHARGER_2, '2026-12-11T10:00:00Z', 1);
     await book(USER_A, CHARGER_2, '2026-12-10T10:00:00Z', 2);
 
-    const mine = await service.listMine(USER_A);
+    const mine = await service.listMine(USER_A, PAGE);
 
-    expect(mine.map((item) => item.start)).toEqual(['2026-12-10T10:00:00.000Z', '2026-12-12T10:00:00.000Z']);
-    expect(mine[0]!.hours).toBe(2);
+    expect(mine.reservations.map((item) => item.start)).toEqual([
+      '2026-12-10T10:00:00.000Z',
+      '2026-12-12T10:00:00.000Z',
+    ]);
+    expect(mine.reservations[0]!.hours).toBe(2);
+    expect(mine.total).toBe(2);
   });
 
   it('returns an empty list for a user without reservations', async () => {
-    expect(await setup().service.listMine(USER_A)).toEqual([]);
+    expect(await setup().service.listMine(USER_A, PAGE)).toEqual({
+      reservations: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    });
+  });
+
+  it('returns the requested page and the total', async () => {
+    const { book, service } = setup();
+    await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 1);
+    await book(USER_A, CHARGER_1, '2026-12-11T10:00:00Z', 1);
+    await book(USER_A, CHARGER_1, '2026-12-12T10:00:00Z', 1);
+
+    const page = await service.listMine(USER_A, { limit: 1, offset: 1 });
+
+    expect(page.reservations.map((item) => item.start)).toEqual(['2026-12-11T10:00:00.000Z']);
+    expect(page).toMatchObject({ total: 3, limit: 1, offset: 1 });
+  });
+
+  it('numbers the parts of a plan over the whole plan, even when a page holds only one of them', async () => {
+    const { service } = setup();
+    await service.createPlan(USER_A, {
+      parts: [
+        { chargerId: CHARGER_1, start: new Date('2026-12-10T10:00:00Z'), hours: 1 },
+        { chargerId: CHARGER_1, start: new Date('2026-12-10T14:00:00Z'), hours: 1 },
+        { chargerId: CHARGER_1, start: new Date('2026-12-10T18:00:00Z'), hours: 1 },
+      ],
+    });
+
+    const page = await service.listMine(USER_A, { limit: 1, offset: 2 });
+
+    expect(page.reservations[0]!.plan).toEqual({ part: 3, total: 3 });
+  });
+
+  it('gives no plan position to a reservation outside a plan', async () => {
+    const { book, service } = setup();
+    await book(USER_A, CHARGER_1, '2026-12-10T10:00:00Z', 1);
+
+    expect((await service.listMine(USER_A, PAGE)).reservations[0]!.plan).toBeNull();
   });
 });
 

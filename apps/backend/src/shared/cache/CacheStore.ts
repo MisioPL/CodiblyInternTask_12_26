@@ -10,17 +10,18 @@ export class MemoryCacheStore<V> implements CacheStore<V> {
 
   constructor(private readonly now: () => Date = () => new Date()) {}
 
-  async get(key: string): Promise<V | undefined> {
+  get(key: string): Promise<V | undefined> {
     const entry = this.entries.get(key);
-    if (!entry) return undefined;
+    if (!entry) return Promise.resolve(undefined);
     if (entry.expiresAt <= this.now().getTime()) {
       this.entries.delete(key);
-      return undefined;
+      return Promise.resolve(undefined);
     }
-    return entry.value;
+    return Promise.resolve(entry.value);
   }
 
-  async set(key: string, value: V, ttlMs: number): Promise<void> {
+  set(key: string, value: V, ttlMs: number): Promise<void> {
     this.entries.set(key, { value, expiresAt: this.now().getTime() + ttlMs });
+    return Promise.resolve();
   }
 }
