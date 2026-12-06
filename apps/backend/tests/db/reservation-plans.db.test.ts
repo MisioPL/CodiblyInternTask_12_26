@@ -15,7 +15,8 @@ let repository: PrismaReservationsRepository;
 let app: ReturnType<typeof buildApp>;
 let ids: Record<string, string>;
 
-const at = (hour: number, day = 10) => `2026-12-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00Z`;
+const at = (hour: number, day = 10) =>
+  `2026-12-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00Z`;
 const part = (code: string, hour: number, hours = 2, day = 10) => ({
   chargerId: ids[code]!,
   start: at(hour, day),
@@ -54,7 +55,10 @@ describe('plans on a real database', () => {
     expect(stored).toHaveLength(2);
     expect(new Set(stored.map((row) => row.planId))).toEqual(new Set([res.body.planId]));
     expect(stored.map((row) => row.userId)).toEqual([USER_A, USER_A]);
-    expect(stored.map((row) => row.startsAt.toISOString())).toEqual([at(10).replace('Z', '.000Z'), at(14).replace('Z', '.000Z')]);
+    expect(stored.map((row) => row.startsAt.toISOString())).toEqual([
+      at(10).replace('Z', '.000Z'),
+      at(14).replace('Z', '.000Z'),
+    ]);
   });
 
   it('shows the plan in the list of the user and in the calendar', async () => {
@@ -127,9 +131,7 @@ describe('plans on a real database', () => {
   it('answers every one of ten simultaneous identical plans with 201 or 409, and keeps one', async () => {
     const parts = [part('LON-01', 10), part('LON-02', 14)];
 
-    const results = await Promise.all(
-      Array.from({ length: 10 }, () => bookPlan(randomUUID(), parts)),
-    );
+    const results = await Promise.all(Array.from({ length: 10 }, () => bookPlan(randomUUID(), parts)));
 
     const statuses = results.map((res) => res.status);
     expect(statuses.filter((status) => status === 201)).toHaveLength(1);
@@ -165,7 +167,10 @@ describe('plans on a real database', () => {
       const results = await Promise.all([bookPlan(USER_A, a), bookPlan(USER_B, b)]);
 
       // These two plans do not collide with each other at all, so both must succeed.
-      expect(results.map((res) => res.status), `round ${round}`).toEqual([201, 201]);
+      expect(
+        results.map((res) => res.status),
+        `round ${round}`,
+      ).toEqual([201, 201]);
       expect(await rows(), `round ${round}`).toHaveLength(4);
     }
   });

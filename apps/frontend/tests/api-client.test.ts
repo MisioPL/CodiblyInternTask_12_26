@@ -21,9 +21,7 @@ describe('apiGet', () => {
   it('turns a standard error body into an ApiError', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        jsonResponse({ code: 'UPSTREAM_ERROR', message: 'Provider down' }, 502),
-      ),
+      vi.fn().mockResolvedValue(jsonResponse({ code: 'UPSTREAM_ERROR', message: 'Provider down' }, 502)),
     );
 
     const error = await apiGet('/api/test', ANY).catch((e: unknown) => e);

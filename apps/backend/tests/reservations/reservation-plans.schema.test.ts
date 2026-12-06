@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createReservationPlanBodySchema } from '../../src/modules/reservations/reservations.schema.js';
 
 const CHARGER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const part = (start = '2026-12-10T10:00:00Z', hours = 2, chargerId = CHARGER) => ({ chargerId, start, hours });
+const part = (start = '2026-12-10T10:00:00Z', hours = 2, chargerId = CHARGER) => ({
+  chargerId,
+  start,
+  hours,
+});
 const parse = (body: unknown) => createReservationPlanBodySchema.safeParse(body);
 
 describe('createReservationPlanBodySchema', () => {

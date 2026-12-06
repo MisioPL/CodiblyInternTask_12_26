@@ -6,10 +6,7 @@ import { NotFoundError } from '../../shared/errors/NotFoundError.js';
 import { logger } from '../../shared/logger.js';
 import { DAY_MS, HOUR_MS } from '../../shared/time.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
-import {
-  MAX_CHARGING_HOURS,
-  MAX_RESERVATION_AHEAD_DAYS,
-} from './reservations.constants.js';
+import { MAX_CHARGING_HOURS, MAX_RESERVATION_AHEAD_DAYS } from './reservations.constants.js';
 import { SUGGESTION_HORIZON_HOURS, findNearestFreeStart } from './reservations.suggestions.js';
 import type { CreateReservationBody, CreateReservationPlanBody } from './reservations.schema.js';
 import type { ReservationsRepository } from './reservations.repository.js';
@@ -151,12 +148,7 @@ export class ReservationsService {
   }
 
   // Advice only: if looking for alternatives fails, the conflict is still reported without them.
-  private async suggest(
-    chargerId: string,
-    start: Date,
-    end: Date,
-    hours: number,
-  ): Promise<Suggestion[]> {
+  private async suggest(chargerId: string, start: Date, end: Date, hours: number): Promise<Suggestion[]> {
     try {
       const [allChargers, nearest, busyNow] = await Promise.all([
         this.chargers.findAll(),
@@ -210,14 +202,7 @@ export class ReservationsService {
       new Date(start.getTime() - margin),
       new Date(start.getTime() + hours * HOUR_MS + margin),
     );
-    return findNearestFreeStart(
-      busy,
-      start,
-      hours,
-      this.now(),
-      SUGGESTION_HORIZON_HOURS,
-      this.latestStart(),
-    );
+    return findNearestFreeStart(busy, start, hours, this.now(), SUGGESTION_HORIZON_HOURS, this.latestStart());
   }
 }
 

@@ -14,10 +14,7 @@ let chargerId: string;
 let otherChargerId: string;
 
 const book = (user: string, id: string, start: string, hours: number) =>
-  request(app)
-    .post('/api/reservations')
-    .set('X-User-Id', user)
-    .send({ chargerId: id, start, hours });
+  request(app).post('/api/reservations').set('X-User-Id', user).send({ chargerId: id, start, hours });
 
 beforeAll(async () => {
   prisma = createTestPrisma();
@@ -115,9 +112,7 @@ describe('reservations on a real database', () => {
   it('refuses to cancel a foreign reservation and keeps it', async () => {
     const created = await book(USER_A, chargerId, '2026-12-10T10:00:00Z', 2);
 
-    const res = await request(app)
-      .delete(`/api/reservations/${created.body.id}`)
-      .set('X-User-Id', USER_B);
+    const res = await request(app).delete(`/api/reservations/${created.body.id}`).set('X-User-Id', USER_B);
 
     expect(res.status).toBe(404);
     expect(await prisma.reservation.count()).toBe(1);

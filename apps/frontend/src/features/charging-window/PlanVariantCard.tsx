@@ -53,9 +53,7 @@ export function PlanVariantCard({
       <h4>{t(`plan.kind.${variant.kind}`)}</h4>
       <p className="plan-variant__value">
         {formatPercent(variant.cleanShare)}
-        {cleanerBy !== null && (
-          <small> {t('plan.cleanerBy', { diff: cleanerBy })}</small>
-        )}
+        {cleanerBy !== null && <small> {t('plan.cleanerBy', { diff: cleanerBy })}</small>}
       </p>
       <p className="hint">{t('plan.summary', { parts: variant.parts.length, city: variant.city })}</p>
       <ol className="plan-variant__parts">

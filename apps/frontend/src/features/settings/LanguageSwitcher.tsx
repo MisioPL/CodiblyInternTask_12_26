@@ -9,7 +9,11 @@ export function LanguageSwitcher() {
   return (
     <div className="setting">
       <label htmlFor="language">{t('settings.language')}</label>
-      <select id="language" value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
+      <select
+        id="language"
+        value={language}
+        onChange={(event) => setLanguage(event.target.value as Language)}
+      >
         {LANGUAGES.map((value) => (
           <option key={value} value={value}>
             {NAMES[value]}

@@ -38,10 +38,7 @@ describe('GET /api/chargers', () => {
 
     const res = await request(appWith(async () => reversed)).get('/api/chargers');
 
-    expect(res.body.chargers.map((charger: ChargerDto) => charger.code)).toEqual([
-      'MAN-01',
-      'LON-01',
-    ]);
+    expect(res.body.chargers.map((charger: ChargerDto) => charger.code)).toEqual(['MAN-01', 'LON-01']);
   });
 
   it('ignores unknown query parameters', async () => {

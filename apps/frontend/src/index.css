@@ -10,7 +10,12 @@
   --past-other: #c9ced3;
   --past-mine: #7fb08b;
   --danger: #c92a2a;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: var(--text);
   background: var(--bg);
 }

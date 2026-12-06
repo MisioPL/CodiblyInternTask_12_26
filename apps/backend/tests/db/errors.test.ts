@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isCheckViolation,
-  isForeignKeyViolation,
-  isSlotTaken,
-  postgresCodeOf,
-} from '../../src/db/errors.js';
+import { isCheckViolation, isForeignKeyViolation, isSlotTaken, postgresCodeOf } from '../../src/db/errors.js';
 
 // Shape of a Prisma error that wraps a Postgres driver error.
 const prismaError = (originalCode: string) => ({

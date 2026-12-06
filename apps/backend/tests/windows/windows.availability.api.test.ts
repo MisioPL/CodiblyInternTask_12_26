@@ -14,13 +14,11 @@ import { makeSlots } from '../helpers/slots.js';
 // "Now" in buildApp is 2026-12-03T10:00Z, so index 0 is today 00:00Z and tomorrow starts at 48.
 // The peak of wind 80 sits at 2026-12-05 02:00-04:00Z (indexes 100-103); everything else is 20.
 function forecast(peak = [100, 104]): FetchGeneration {
-  return vi
-    .fn<FetchGeneration>()
-    .mockResolvedValue(
-      makeSlots('2026-12-03T00:00:00Z', 144, (index) => ({
-        wind: index >= peak[0]! && index < peak[1]! ? 80 : 20,
-      })),
-    );
+  return vi.fn<FetchGeneration>().mockResolvedValue(
+    makeSlots('2026-12-03T00:00:00Z', 144, (index) => ({
+      wind: index >= peak[0]! && index < peak[1]! ? 80 : 20,
+    })),
+  );
 }
 
 function setup(fetchGeneration: FetchGeneration = forecast()) {
@@ -82,7 +80,12 @@ describe('GET /api/charging-window/available', () => {
 
     const res = await available();
 
-    expect(res.body.ideal).toMatchObject({ start: PEAK_START, end: PEAK_END, available: false, chargerIds: [] });
+    expect(res.body.ideal).toMatchObject({
+      start: PEAK_START,
+      end: PEAK_END,
+      available: false,
+      chargerIds: [],
+    });
     // The best window that avoids the taken hours is a flat one.
     expect(res.body.bestAvailable.cleanShare).toBe(20);
     expect(new Date(res.body.bestAvailable.end).getTime()).toBeLessThanOrEqual(Date.parse(PEAK_START));

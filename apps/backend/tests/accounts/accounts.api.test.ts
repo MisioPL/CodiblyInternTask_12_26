@@ -16,7 +16,8 @@ const register = (app: ReturnType<typeof buildApp>, body: object, user: string |
   if (user) req.set('X-User-Id', user);
   return req.send(body);
 };
-const signIn = (app: ReturnType<typeof buildApp>, body: object) => request(app).post('/api/accounts/login').send(body);
+const signIn = (app: ReturnType<typeof buildApp>, body: object) =>
+  request(app).post('/api/accounts/login').send(body);
 const CREDENTIALS = { login: 'Jan_Kowalski', password: '12345678' };
 
 describe('POST /api/accounts', () => {
@@ -33,7 +34,10 @@ describe('POST /api/accounts', () => {
 
   it('keeps the reservations the browser made before it had an account', async () => {
     const { app } = setup();
-    await request(app).post('/api/reservations').set('X-User-Id', USER_A).send({ chargerId: CHARGER_1, start: START, hours: 2 });
+    await request(app)
+      .post('/api/reservations')
+      .set('X-User-Id', USER_A)
+      .send({ chargerId: CHARGER_1, start: START, hours: 2 });
 
     const { body } = await register(app, CREDENTIALS);
     const mine = await request(app).get('/api/reservations').set('Authorization', `Bearer ${body.token}`);
@@ -121,7 +125,9 @@ describe('POST /api/accounts/login', () => {
 
     const answers = [];
     for (let attempt = 0; attempt < 4; attempt++) {
-      answers.push((await signIn(app, { login: 'jan_kowalski', password: String(attempt).repeat(8) })).status);
+      answers.push(
+        (await signIn(app, { login: 'jan_kowalski', password: String(attempt).repeat(8) })).status,
+      );
     }
 
     expect(answers).toEqual([401, 401, 429, 429]);

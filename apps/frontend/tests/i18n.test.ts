@@ -43,7 +43,9 @@ describe('translatorFor', () => {
   });
 
   it('leaves an unknown placeholder visible', () => {
-    expect(translatorFor('pl')('reservation.success', { code: 'KRK-1' })).toBe('Zarezerwowano KRK-1: {range}.');
+    expect(translatorFor('pl')('reservation.success', { code: 'KRK-1' })).toBe(
+      'Zarezerwowano KRK-1: {range}.',
+    );
   });
 
   it('returns the text as it is when no params are given', () => {

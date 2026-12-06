@@ -39,7 +39,9 @@ describe('TimeZoneSwitcher', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-05T12:00:00Z') });
     renderWithProviders(<TimeZoneSwitcher />, { timeZoneProvider: true });
 
-    const options = within(selector()).getAllByRole('option').map((option) => option.textContent);
+    const options = within(selector())
+      .getAllByRole('option')
+      .map((option) => option.textContent);
 
     expect(options).toHaveLength(3);
     expect(options[0]).toBe('Londyn (Europe/London, UTC+0)');

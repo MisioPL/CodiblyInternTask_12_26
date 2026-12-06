@@ -115,4 +115,3 @@ function toDto(window: ChargingWindow): WindowDto {
     cleanShare: window.cleanShare,
   };
 }
-

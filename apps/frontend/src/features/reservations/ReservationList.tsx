@@ -18,7 +18,8 @@ interface PlanPosition {
 function planPositions(reservations: Reservation[]): Map<string, PlanPosition> {
   const byPlan = new Map<string, Reservation[]>();
   for (const reservation of reservations) {
-    if (reservation.planId) byPlan.set(reservation.planId, [...(byPlan.get(reservation.planId) ?? []), reservation]);
+    if (reservation.planId)
+      byPlan.set(reservation.planId, [...(byPlan.get(reservation.planId) ?? []), reservation]);
   }
   const positions = new Map<string, PlanPosition>();
   for (const parts of byPlan.values()) {

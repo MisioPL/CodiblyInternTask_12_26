@@ -34,13 +34,21 @@ describe('toWallClock', () => {
 
 describe('fromWallClock', () => {
   it('turns a UTC-marked wall clock into the real instant', () => {
-    expect(fromWallClock(new Date('2026-12-07T00:00:00Z'), LONDON).toISOString()).toBe('2026-12-07T00:00:00.000Z');
-    expect(fromWallClock(new Date('2026-07-01T00:00:00Z'), LONDON).toISOString()).toBe('2026-06-30T23:00:00.000Z');
+    expect(fromWallClock(new Date('2026-12-07T00:00:00Z'), LONDON).toISOString()).toBe(
+      '2026-12-07T00:00:00.000Z',
+    );
+    expect(fromWallClock(new Date('2026-07-01T00:00:00Z'), LONDON).toISOString()).toBe(
+      '2026-06-30T23:00:00.000Z',
+    );
   });
 
   it('keeps the minutes of a half-hour wall clock', () => {
-    expect(fromWallClock(new Date('2026-12-07T10:30:00Z'), LONDON).toISOString()).toBe('2026-12-07T10:30:00.000Z');
-    expect(fromWallClock(new Date('2026-07-01T10:30:00Z'), LONDON).toISOString()).toBe('2026-07-01T09:30:00.000Z');
+    expect(fromWallClock(new Date('2026-12-07T10:30:00Z'), LONDON).toISOString()).toBe(
+      '2026-12-07T10:30:00.000Z',
+    );
+    expect(fromWallClock(new Date('2026-07-01T10:30:00Z'), LONDON).toISOString()).toBe(
+      '2026-07-01T09:30:00.000Z',
+    );
   });
 
   it('inverts toWallClock on the half hour too', () => {
@@ -57,14 +65,24 @@ describe('fromWallClock', () => {
 
   it('moves a skipped wall hour to the next existing one', () => {
     // 01:00 does not exist in London on 2027-03-28.
-    expect(fromWallClock(new Date('2027-03-28T01:00:00Z'), LONDON).toISOString()).toBe('2027-03-28T01:00:00.000Z');
+    expect(fromWallClock(new Date('2027-03-28T01:00:00Z'), LONDON).toISOString()).toBe(
+      '2027-03-28T01:00:00.000Z',
+    );
   });
 });
 
 describe('toCalendarEvents', () => {
-  const chargers: Charger[] = [{ id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' }];
+  const chargers: Charger[] = [
+    { id: 'c1', code: 'EV-01', name: 'Jeden', location: 'Londyn', city: 'Londyn' },
+  ];
   const entries: CalendarEntry[] = [
-    { id: 'r1', chargerId: 'c1', start: '2026-12-07T10:00:00.000Z', end: '2026-12-07T12:00:00.000Z', mine: true },
+    {
+      id: 'r1',
+      chargerId: 'c1',
+      start: '2026-12-07T10:00:00.000Z',
+      end: '2026-12-07T12:00:00.000Z',
+      mine: true,
+    },
     { chargerId: 'c1', start: '2026-12-08T10:00:00.000Z', end: '2026-12-08T11:00:00.000Z', mine: false },
     { chargerId: 'unknown', start: '2026-12-09T10:00:00.000Z', end: '2026-12-09T11:00:00.000Z', mine: false },
   ];
@@ -135,7 +153,11 @@ describe('toCalendarEvents', () => {
         'booking--upcoming',
         'booking--upcoming',
       ]);
-      expect(classesAt('2026-12-08T12:00:00Z')).toEqual(['booking--over', 'booking--over', 'booking--upcoming']);
+      expect(classesAt('2026-12-08T12:00:00Z')).toEqual([
+        'booking--over',
+        'booking--over',
+        'booking--upcoming',
+      ]);
     });
   });
 });

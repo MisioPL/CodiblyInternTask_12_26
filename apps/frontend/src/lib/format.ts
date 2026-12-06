@@ -16,8 +16,8 @@ function formatter(kind: Kind, timeZone: string, locale: string): Intl.DateTimeF
         ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
         : kind === 'weekday'
           ? { weekday: 'short' }
-          // The parts of this one are put together by hand, so the order is the same in every language.
-          : { day: '2-digit', month: '2-digit', year: '2-digit' };
+          : // The parts of this one are put together by hand, so the order is the same in every language.
+            { day: '2-digit', month: '2-digit', year: '2-digit' };
     cached = new Intl.DateTimeFormat(kind === 'numericDate' ? 'en-GB' : locale, { ...options, timeZone });
     formatterCache.set(key, cached);
   }

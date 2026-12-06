@@ -48,8 +48,7 @@ const bookPlan = (app: Express, user: string | undefined, body: unknown) => {
   if (user) req.set('X-User-Id', user);
   return req.send(body as object);
 };
-const mine = (app: Express, user = USER_A) =>
-  request(app).get('/api/reservations').set('X-User-Id', user);
+const mine = (app: Express, user = USER_A) => request(app).get('/api/reservations').set('X-User-Id', user);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -88,7 +87,10 @@ describe('POST /api/reservation-plans', () => {
     const list = await mine(app);
 
     expect(list.body.reservations).toHaveLength(2);
-    expect(list.body.reservations.map((r: { planId: string }) => r.planId)).toEqual([body.planId, body.planId]);
+    expect(list.body.reservations.map((r: { planId: string }) => r.planId)).toEqual([
+      body.planId,
+      body.planId,
+    ]);
   });
 
   it('gives different plans different ids', async () => {
@@ -401,7 +403,10 @@ describe('DELETE /api/reservations/:id for a plan', () => {
     const plan = await planOf(app);
     await request(app).delete(`/api/reservations/${plan.reservations[0]!.id}`).set('X-User-Id', USER_A);
 
-    const again = await request(app).post('/api/reservations').set('X-User-Id', USER_B).send(part(CHARGER_2, SECOND));
+    const again = await request(app)
+      .post('/api/reservations')
+      .set('X-User-Id', USER_B)
+      .send(part(CHARGER_2, SECOND));
 
     expect(again.status).toBe(201);
   });
@@ -441,7 +446,10 @@ describe('DELETE /api/reservations/:id for a plan', () => {
 
   it('keeps cancelling a single reservation as before', async () => {
     const { app, repository } = setup();
-    const a = await request(app).post('/api/reservations').set('X-User-Id', USER_A).send(part(CHARGER_1, FIRST));
+    const a = await request(app)
+      .post('/api/reservations')
+      .set('X-User-Id', USER_A)
+      .send(part(CHARGER_1, FIRST));
     await request(app).post('/api/reservations').set('X-User-Id', USER_A).send(part(CHARGER_2, SECOND));
 
     const res = await request(app).delete(`/api/reservations/${a.body.id}`).set('X-User-Id', USER_A);

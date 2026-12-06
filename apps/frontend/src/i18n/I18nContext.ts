@@ -1,5 +1,12 @@
 import { createContext, useContext } from 'react';
-import { DEFAULT_LANGUAGE, LANGUAGES, localeFor, translatorFor, type Language, type Translate } from './translate';
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGES,
+  localeFor,
+  translatorFor,
+  type Language,
+  type Translate,
+} from './translate';
 
 export const LANGUAGE_STORAGE_KEY = 'ev-charging-language';
 

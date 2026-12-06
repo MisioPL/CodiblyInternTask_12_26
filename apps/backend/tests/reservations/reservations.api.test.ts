@@ -333,9 +333,7 @@ describe('GET /api/reservations/calendar', () => {
     ['a range over 62 days', '?from=2026-01-01T00:00:00Z&to=2026-12-31T00:00:00Z'],
     ['dates that are not dates', '?from=dzis&to=jutro'],
   ])('answers 400 for %s', async (_name, query) => {
-    const res = await request(setup().app)
-      .get(`/api/reservations/calendar${query}`)
-      .set('X-User-Id', USER_A);
+    const res = await request(setup().app).get(`/api/reservations/calendar${query}`).set('X-User-Id', USER_A);
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');

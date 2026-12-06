@@ -5,7 +5,6 @@ import { apiGet } from './client';
 import { availableWindowSchema, chargingWindowSchema } from './schemas';
 import type { WindowParams } from './types';
 
-
 function windowQuery({ hours, sources }: WindowParams): string {
   const query = new URLSearchParams({ hours: String(hours) });
   if (sources.length !== CLEAN_SOURCES.length) {

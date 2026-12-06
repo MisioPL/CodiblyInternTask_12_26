@@ -14,7 +14,13 @@ interface AvailabilityPanelProps {
   onBook?: (booking: BookingRequest) => void;
 }
 
-export function AvailabilityPanel({ availability, error, isPending, onRetry, onBook }: AvailabilityPanelProps) {
+export function AvailabilityPanel({
+  availability,
+  error,
+  isPending,
+  onRetry,
+  onBook,
+}: AvailabilityPanelProps) {
   const { t } = useI18n();
   const chargers = useChargers();
   const codeOf = (id: string) =>
@@ -48,7 +54,9 @@ export function AvailabilityPanel({ availability, error, isPending, onRetry, onB
           </button>
         </div>
       )}
-      {availability && <AvailabilityBody availability={availability} bookButtons={bookButtons} codeOf={codeOf} />}
+      {availability && (
+        <AvailabilityBody availability={availability} bookButtons={bookButtons} codeOf={codeOf} />
+      )}
     </div>
   );
 }
@@ -71,7 +79,8 @@ function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
     return (
       <div className="availability__option">
         <p>
-          {t('availability.idealFree', idealParams)} <strong>{ideal.chargerIds.map(codeOf).join(', ')}</strong>.
+          {t('availability.idealFree', idealParams)}{' '}
+          <strong>{ideal.chargerIds.map(codeOf).join(', ')}</strong>.
         </p>
         {bookButtons(ideal, hours)}
       </div>
@@ -91,7 +100,9 @@ function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
             {t('availability.bestDetails', {
               range: range(bestAvailable),
               share: formatPercent(bestAvailable.cleanShare),
-              diff: t('common.percentPoints', { n: (ideal.cleanShare - bestAvailable.cleanShare).toFixed(1) }),
+              diff: t('common.percentPoints', {
+                n: (ideal.cleanShare - bestAvailable.cleanShare).toFixed(1),
+              }),
             })}
           </p>
           {bookButtons(bestAvailable, hours)}

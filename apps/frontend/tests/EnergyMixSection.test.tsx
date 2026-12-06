@@ -11,7 +11,10 @@ afterEach(() => {
 
 describe('EnergyMixSection', () => {
   it('shows a loading message while the request is in flight', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined)),
+    );
 
     renderWithProviders(<EnergyMixSection />);
 

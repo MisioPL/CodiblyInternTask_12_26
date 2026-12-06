@@ -16,7 +16,13 @@ const CHARGERS: Charger[] = [
 const NOW = new Date('2026-12-05T12:00:00.000Z');
 
 const ENTRIES: CalendarEntry[] = [
-  { id: 'r1', chargerId: 'c1', start: '2026-12-05T09:00:00.000Z', end: '2026-12-05T11:00:00.000Z', mine: true },
+  {
+    id: 'r1',
+    chargerId: 'c1',
+    start: '2026-12-05T09:00:00.000Z',
+    end: '2026-12-05T11:00:00.000Z',
+    mine: true,
+  },
   { chargerId: 'c3', start: '2026-12-05T13:00:00.000Z', end: '2026-12-05T14:00:00.000Z', mine: false },
   { chargerId: 'c2', start: '2026-12-07T09:00:00.000Z', end: '2026-12-07T10:00:00.000Z', mine: false },
 ];
@@ -32,7 +38,9 @@ function stub(calendar: () => Response | Promise<Response> = () => jsonResponse(
 }
 
 const calendarUrls = (fetchMock: ReturnType<typeof vi.fn>) =>
-  fetchMock.mock.calls.map(([url]) => new URL(url as string)).filter((url) => url.pathname.endsWith('/calendar'));
+  fetchMock.mock.calls
+    .map(([url]) => new URL(url as string))
+    .filter((url) => url.pathname.endsWith('/calendar'));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
@@ -132,7 +140,11 @@ describe('ReservationsGantt', () => {
 
   it('offers a retry when the reservations cannot be loaded', async () => {
     let calls = 0;
-    stub(() => (++calls === 1 ? jsonResponse({ code: 'INTERNAL_ERROR', message: 'x' }, 500) : jsonResponse({ reservations: ENTRIES })));
+    stub(() =>
+      ++calls === 1
+        ? jsonResponse({ code: 'INTERNAL_ERROR', message: 'x' }, 500)
+        : jsonResponse({ reservations: ENTRIES }),
+    );
     renderWithProviders(<ReservationsGantt />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));

@@ -111,7 +111,13 @@ describe('book from the availability panel', () => {
     stubBackend(
       makeWindowResult(),
       makeAvailability({
-        ideal: { start: '2026-12-05T03:30:00.000Z', end: '2026-12-05T06:30:00.000Z', cleanShare: 66, available: false, chargerIds: [] },
+        ideal: {
+          start: '2026-12-05T03:30:00.000Z',
+          end: '2026-12-05T06:30:00.000Z',
+          cleanShare: 66,
+          available: false,
+          chargerIds: [],
+        },
         bestAvailable: null,
         idealShorter: {
           start: '2026-12-05T04:30:00.000Z',

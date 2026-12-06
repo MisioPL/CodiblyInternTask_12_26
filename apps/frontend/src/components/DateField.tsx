@@ -25,7 +25,11 @@ export function DateField({ id, value, onChange, min, max, required }: DateField
   const complete = draft !== null && /^\d{2}\.\d{2}\.(\d{2}|\d{4})$/.test(draft);
   const parsed = complete ? parseDate(draft) : null;
   const problem =
-    complete && parsed === null ? 'date.invalid' : parsed && !isWithin(parsed, min, max) ? 'date.outOfRange' : null;
+    complete && parsed === null
+      ? 'date.invalid'
+      : parsed && !isWithin(parsed, min, max)
+        ? 'date.outOfRange'
+        : null;
 
   const handleChange = (text: string) => {
     const masked = maskDate(text);
@@ -59,7 +63,16 @@ export function DateField({ id, value, onChange, min, max, required }: DateField
           aria-label={t('date.pick')}
           onClick={() => picker.current?.showPicker?.()}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+            focusable="false"
+          >
             <rect x="3" y="5" width="18" height="16" rx="2" />
             <path d="M3 10h18M8 3v4M16 3v4" />
           </svg>

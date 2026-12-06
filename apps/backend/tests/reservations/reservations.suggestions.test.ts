@@ -108,9 +108,9 @@ describe('findNearestFreeStart', () => {
     it('suggests a start on the half hour when that is the closest free one', () => {
       // Busy 08:00-11:30; asking for 10:00-11:00. Later fits from 11:30 (1.5 h), earlier only
       // from 07:00 (3 h).
-      expect(
-        findNearestFreeStart([between(8 * 60, 11 * 60 + 30)], at(10), 1, NOW)?.toISOString(),
-      ).toBe(minute(11 * 60 + 30).toISOString());
+      expect(findNearestFreeStart([between(8 * 60, 11 * 60 + 30)], at(10), 1, NOW)?.toISOString()).toBe(
+        minute(11 * 60 + 30).toISOString(),
+      );
     });
 
     it('does not fit a slot into a gap that ends on the half hour when it is too short', () => {
@@ -139,9 +139,9 @@ describe('findNearestFreeStart', () => {
     it('does not suggest a start after the latest allowed one, also on the half hour', () => {
       const latest = minute(10 * 60 + 30);
 
-      expect(findNearestFreeStart([between(8 * 60, 11 * 60)], at(10), 1, NOW, 48, latest)?.toISOString()).toBe(
-        at(7).toISOString(),
-      );
+      expect(
+        findNearestFreeStart([between(8 * 60, 11 * 60)], at(10), 1, NOW, 48, latest)?.toISOString(),
+      ).toBe(at(7).toISOString());
     });
   });
 

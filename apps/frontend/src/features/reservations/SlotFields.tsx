@@ -39,7 +39,11 @@ export function SlotFields(props: SlotFieldsProps) {
     <div className="reservation-fields">
       <div className="field">
         <label htmlFor="reservation-city">{t('reservation.city')}</label>
-        <select id="reservation-city" value={props.city} onChange={(event) => props.onCity(event.target.value)}>
+        <select
+          id="reservation-city"
+          value={props.city}
+          onChange={(event) => props.onCity(event.target.value)}
+        >
           {props.cities.map((name) => (
             <option key={name} value={name}>
               {name}

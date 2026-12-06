@@ -78,9 +78,7 @@ describe('WindowsService.findBestWindow', () => {
     const slots = threeDays((index) => ({ wind: index === 21 ? 100 : 30 }));
     const now = () => new Date('2026-12-03T10:10:00Z');
 
-    const result = await serviceWith({ dates: WINTER_DATES, slots }, now).findBestWindow(1, [
-      ...ALL,
-    ]);
+    const result = await serviceWith({ dates: WINTER_DATES, slots }, now).findBestWindow(1, [...ALL]);
 
     // Next boundary after 10:10 is 10:30 (slot index 21): (100 + 30) / 2.
     expect(result.comparison.fromNow).toEqual({
@@ -163,10 +161,7 @@ describe('WindowsService.findBestWindow', () => {
   });
 
   it('throws NOT_ENOUGH_DATA when tomorrow and the day after have too few slots', async () => {
-    const slots = [
-      ...makeSlots('2026-12-03T00:00:00Z', 48),
-      makeSlot('2026-12-04T00:00:00Z', { wind: 50 }),
-    ];
+    const slots = [...makeSlots('2026-12-03T00:00:00Z', 48), makeSlot('2026-12-04T00:00:00Z', { wind: 50 })];
 
     const error = await serviceWith({ dates: WINTER_DATES, slots })
       .findBestWindow(1, [...ALL])

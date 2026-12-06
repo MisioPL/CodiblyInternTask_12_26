@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clashes, dayRange, hourTicks, nowMarker, placement, shiftDate } from '../src/features/reservations/gantt';
+import {
+  clashes,
+  dayRange,
+  hourTicks,
+  nowMarker,
+  placement,
+  shiftDate,
+} from '../src/features/reservations/gantt';
 
 const hours = (range: { from: Date; to: Date }) => (range.to.getTime() - range.from.getTime()) / 3_600_000;
 
@@ -41,7 +48,10 @@ describe('placement', () => {
   const range = dayRange('2026-12-05', 'UTC')!;
 
   it('gives the position and width as a share of the day', () => {
-    expect(placement('2026-12-05T06:00:00Z', '2026-12-05T09:00:00Z', range)).toEqual({ left: 25, width: 12.5 });
+    expect(placement('2026-12-05T06:00:00Z', '2026-12-05T09:00:00Z', range)).toEqual({
+      left: 25,
+      width: 12.5,
+    });
   });
 
   it('cuts a reservation at the edges of the day', () => {
@@ -74,13 +84,22 @@ describe('hourTicks', () => {
     const ticks = hourTicks(dayRange('2026-07-01', 'Europe/London')!, 'Europe/London');
 
     expect(ticks.map((tick) => tick.label)).toEqual([
-      '00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00',
+      '00:00',
+      '03:00',
+      '06:00',
+      '09:00',
+      '12:00',
+      '15:00',
+      '18:00',
+      '21:00',
     ]);
     expect(ticks[1]!.left).toBeCloseTo(12.5);
   });
 
   it('counts elapsed hours, so the labels jump over the missing hour when the clocks go forward', () => {
-    const labels = hourTicks(dayRange('2027-03-28', 'Europe/London')!, 'Europe/London').map((tick) => tick.label);
+    const labels = hourTicks(dayRange('2027-03-28', 'Europe/London')!, 'Europe/London').map(
+      (tick) => tick.label,
+    );
 
     // The third elapsed hour is 04:00 on the wall clock, because 01:00-02:00 does not exist.
     expect(labels.slice(0, 3)).toEqual(['00:00', '04:00', '07:00']);
@@ -126,6 +145,8 @@ describe('clashes', () => {
   });
 
   it('gives the whole draft when it lies inside a taken time', () => {
-    expect(clashes(draft, [{ start: '2026-12-06T00:00:00.000Z', end: '2026-12-07T00:00:00.000Z' }])).toEqual([draft]);
+    expect(clashes(draft, [{ start: '2026-12-06T00:00:00.000Z', end: '2026-12-07T00:00:00.000Z' }])).toEqual([
+      draft,
+    ]);
   });
 });

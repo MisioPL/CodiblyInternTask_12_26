@@ -14,10 +14,7 @@ function take(free: boolean[][], charger: number, from: number, to: number): voi
   for (let hour = from; hour < to; hour++) free[charger]![hour] = false;
 }
 
-const grid = (
-  scores: (number | null)[],
-  overrides: Partial<PlanGrid> = {},
-): PlanGrid => ({
+const grid = (scores: (number | null)[], overrides: Partial<PlanGrid> = {}): PlanGrid => ({
   scores,
   free: allFree(1, scores.length),
   cities: [0],
@@ -116,10 +113,10 @@ describe('findPlanVariants', () => {
     take(free, 1, 0, 2);
     take(free, 1, 4, 6);
 
-    const variants = findPlanVariants(
-      grid([100, 100, 100, 100, 100, 100], { free, cities: [0, 0] }),
-      { hours: 4, maxParts: 2 },
-    );
+    const variants = findPlanVariants(grid([100, 100, 100, 100, 100, 100], { free, cities: [0, 0] }), {
+      hours: 4,
+      maxParts: 2,
+    });
 
     // No single charger is free for four hours, so there is no continuous plan at all.
     expect(variants).toEqual([
@@ -160,7 +157,9 @@ describe('findPlanVariants', () => {
     // The gap leaves no four hours in a row, so only the plan with a break remains.
     expect(kinds(variants)).toEqual(['WITH_BREAKS']);
     expect(variants[0]?.total).toBe(3200);
-    expect(variants[0]?.blocks.some((block) => block.first <= 2 && block.first + block.hours > 2)).toBe(false);
+    expect(variants[0]?.blocks.some((block) => block.first <= 2 && block.first + block.hours > 2)).toBe(
+      false,
+    );
   });
 
   it('starts no earlier than the first hour', () => {
@@ -243,7 +242,8 @@ function bruteForce(
 function runsOf(free: readonly (readonly boolean[])[], hourCount: number): number[][] {
   return free.map((row) => {
     const run = new Array<number>(hourCount + 1).fill(0);
-    for (let hour = hourCount - 1; hour >= 0; hour--) run[hour] = row[hour] ? (run[hour + 1] as number) + 1 : 0;
+    for (let hour = hourCount - 1; hour >= 0; hour--)
+      run[hour] = row[hour] ? (run[hour + 1] as number) + 1 : 0;
     return run;
   });
 }
@@ -261,7 +261,9 @@ describe('against brute force', () => {
         Array.from({ length: hourCount }, () => rng.next() < 0.8),
       );
       const runs = runsOf(free, hourCount);
-      const reach = Array.from({ length: hourCount }, (_, hour) => Math.max(...runs.map((run) => run[hour] as number)));
+      const reach = Array.from({ length: hourCount }, (_, hour) =>
+        Math.max(...runs.map((run) => run[hour] as number)),
+      );
       const context = JSON.stringify({ round, hourCount, hours, maxParts, firstHour });
 
       const found = bestBlocks(scores, reach, hours, maxParts, firstHour);
@@ -281,7 +283,10 @@ describe('against brute force', () => {
       }
       const recomputed = found.blocks.reduce(
         (sum, block) =>
-          sum + scores.slice(block.first, block.first + block.hours).reduce<number>((s, score) => s + (score ?? 0), 0),
+          sum +
+          scores
+            .slice(block.first, block.first + block.hours)
+            .reduce<number>((s, score) => s + (score ?? 0), 0),
         0,
       );
       expect(recomputed, context).toBe(found.total);
@@ -319,11 +324,15 @@ describe('against brute force', () => {
         cleanest = continuous;
       }
       if (maxParts > 1) {
-        const breaks = Math.max(-1, ...everyCharger.map((charger) => best(reachOf([charger]), maxParts) ?? -1));
+        const breaks = Math.max(
+          -1,
+          ...everyCharger.map((charger) => best(reachOf([charger]), maxParts) ?? -1),
+        );
         const change = Math.max(
           -1,
           ...[...new Set(cities)].map(
-            (city) => best(reachOf(everyCharger.filter((charger) => cities[charger] === city)), maxParts) ?? -1,
+            (city) =>
+              best(reachOf(everyCharger.filter((charger) => cities[charger] === city)), maxParts) ?? -1,
           ),
         );
         if (breaks > cleanest) {
@@ -341,7 +350,10 @@ describe('against brute force', () => {
       ).toEqual(expected);
 
       for (const variant of variants) {
-        expect(variant.blocks.reduce((sum, block) => sum + block.hours, 0), context).toBe(hours);
+        expect(
+          variant.blocks.reduce((sum, block) => sum + block.hours, 0),
+          context,
+        ).toBe(hours);
         for (const block of variant.blocks) {
           expect(runs[block.charger]![block.first] as number, context).toBeGreaterThanOrEqual(block.hours);
         }

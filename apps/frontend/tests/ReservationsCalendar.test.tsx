@@ -26,11 +26,19 @@ const MINE: Reservation = {
 };
 
 const BUSY: CalendarEntry[] = [
-  { id: 'r1', chargerId: 'c1', start: '2026-12-02T10:00:00.000Z', end: '2026-12-02T12:00:00.000Z', mine: true },
+  {
+    id: 'r1',
+    chargerId: 'c1',
+    start: '2026-12-02T10:00:00.000Z',
+    end: '2026-12-02T12:00:00.000Z',
+    mine: true,
+  },
   { chargerId: 'c2', start: '2026-12-03T14:00:00.000Z', end: '2026-12-03T15:00:00.000Z', mine: false },
 ];
 
-function stubBackend(options: { busy?: CalendarEntry[]; calendarFails?: boolean; mine?: Reservation[] } = {}) {
+function stubBackend(
+  options: { busy?: CalendarEntry[]; calendarFails?: boolean; mine?: Reservation[] } = {},
+) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/api/chargers')) return jsonResponse({ chargers: CHARGERS });
     if (url.includes('/api/reservations/calendar')) {
@@ -38,7 +46,9 @@ function stubBackend(options: { busy?: CalendarEntry[]; calendarFails?: boolean;
       return jsonResponse({ reservations: options.busy ?? BUSY });
     }
     if (init?.method === 'DELETE') return new Response(null, { status: 204 });
-    return jsonResponse({ reservations: options.mine ?? [{ ...MINE, start: BUSY[0]!.start, end: BUSY[0]!.end }] });
+    return jsonResponse({
+      reservations: options.mine ?? [{ ...MINE, start: BUSY[0]!.start, end: BUSY[0]!.end }],
+    });
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -120,7 +130,7 @@ describe('ReservationsCalendar', () => {
       expect(next(container)).toBeDisabled();
       expect(prev(container)).toBeEnabled();
     });
- });
+  });
 
   it('writes the dates as dd.mm.rr in the title and over the days', async () => {
     stubBackend();
@@ -138,9 +148,7 @@ describe('ReservationsCalendar', () => {
     const fetchMock = stubBackend();
     renderWithProviders(<ReservationsCalendar />);
 
-    await waitFor(() =>
-      expect(fetchMock.mock.calls.some(([url]) => url.includes('/calendar'))).toBe(true),
-    );
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.includes('/calendar'))).toBe(true));
     const url = new URL(fetchMock.mock.calls.find(([u]) => u.includes('/calendar'))![0]);
     expect(url.searchParams.get('from')).toBe('2026-11-30T00:00:00.000Z');
     expect(url.searchParams.get('to')).toBe('2026-12-07T00:00:00.000Z');
@@ -174,7 +182,7 @@ describe('ReservationsCalendar', () => {
     expect(within(details).getByRole('button', { name: 'Anuluj rezerwację' })).toBeEnabled();
   });
 
-  it('shows nothing for somebody else\'s booking', async () => {
+  it("shows nothing for somebody else's booking", async () => {
     stubBackend();
     renderWithProviders(<ReservationsCalendar />);
 

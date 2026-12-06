@@ -67,12 +67,7 @@ export function makeWindowResult(overrides: Partial<ChargingWindowResult> = {}):
   };
 }
 
-
-export function makeInterval(
-  from: string,
-  date: string,
-  perc: Partial<Record<Fuel, number>> = {},
-): Interval {
+export function makeInterval(from: string, date: string, perc: Partial<Record<Fuel, number>> = {}): Interval {
   const wind = perc.wind ?? 20;
   const solar = perc.solar ?? 10;
   return {

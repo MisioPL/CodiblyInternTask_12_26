@@ -66,7 +66,10 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
 
   app.use('/api', limiter(config.RATE_LIMIT_PER_MINUTE));
   app.use('/api', readSession(config.SESSION_SECRET, deps.now ?? (() => new Date())));
-  app.use('/api/accounts', createAccountsRouter(deps.accountsService, limiter(config.AUTH_RATE_LIMIT_PER_MINUTE)));
+  app.use(
+    '/api/accounts',
+    createAccountsRouter(deps.accountsService, limiter(config.AUTH_RATE_LIMIT_PER_MINUTE)),
+  );
   // One limit for creating anything, so that plans cannot be used to get around it.
   const limitCreation = limiter(config.RESERVATION_RATE_LIMIT_PER_MINUTE);
   app.use('/api/reservations', createReservationsRouter(deps.reservationsService, limitCreation));

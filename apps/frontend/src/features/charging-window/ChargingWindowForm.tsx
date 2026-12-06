@@ -50,7 +50,11 @@ export function ChargingWindowForm({ onSubmit, isLoading }: ChargingWindowFormPr
         onChange={setSources}
         allowEmpty
       />
-      {sources.length === 0 && <p role="alert" className="warning">{t('window.pickSource')}</p>}
+      {sources.length === 0 && (
+        <p role="alert" className="warning">
+          {t('window.pickSource')}
+        </p>
+      )}
 
       <button type="submit" disabled={sources.length === 0 || isLoading}>
         {t('window.submit')}

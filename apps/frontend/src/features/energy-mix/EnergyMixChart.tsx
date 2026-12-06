@@ -1,18 +1,9 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import type { DayMix, Fuel } from "../../api/types";
-import { useI18n } from "../../i18n/I18nContext";
-import { formatDayLabel, formatPercent } from "../../lib/format";
-import { FUEL_ORDER, SOURCES } from "../../lib/sources";
-import { TOOLTIP_STYLES } from "../../lib/chartTooltip";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { DayMix, Fuel } from '../../api/types';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatDayLabel, formatPercent } from '../../lib/format';
+import { FUEL_ORDER, SOURCES } from '../../lib/sources';
+import { TOOLTIP_STYLES } from '../../lib/chartTooltip';
 
 type ChartRow = { day: string } & Partial<Record<Fuel, number>>;
 
@@ -27,20 +18,11 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
   const { t, locale } = useI18n();
   return (
     <>
-      <div className="chart" role="img" aria-label={t("energy.chartLabel")}>
+      <div className="chart" role="img" aria-label={t('energy.chartLabel')}>
         <ResponsiveContainer width="100%" height={240}>
-          <BarChart
-            data={toChartRows(days, locale)}
-            layout="vertical"
-            margin={{ left: 8, right: 16 }}
-          >
+          <BarChart data={toChartRows(days, locale)} layout="vertical" margin={{ left: 8, right: 16 }}>
             <CartesianGrid horizontal={false} strokeOpacity={0.3} />
-            <XAxis
-              type="number"
-              domain={[0, 100]}
-              ticks={[0, 25, 50, 75, 100]}
-              unit="%"
-            />
+            <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" />
             <YAxis type="category" dataKey="day" width={90} />
             <Tooltip
               {...TOOLTIP_STYLES}
@@ -62,10 +44,10 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
       </div>
       {/* The chart is a picture for a screen reader; the same numbers as a table. */}
       <table className="visually-hidden">
-        <caption>{t("energy.chartLabel")}</caption>
+        <caption>{t('energy.chartLabel')}</caption>
         <thead>
           <tr>
-            <th scope="col">{t("chart.day")}</th>
+            <th scope="col">{t('chart.day')}</th>
             {FUEL_ORDER.map((fuel) => (
               <th key={fuel} scope="col">
                 {t(`fuel.${fuel}`)}
@@ -79,9 +61,7 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
               <th scope="row">{formatDayLabel(day.date, locale)}</th>
               {FUEL_ORDER.map((fuel) => {
                 const share = day.mix.find((entry) => entry.fuel === fuel);
-                return (
-                  <td key={fuel}>{share ? formatPercent(share.perc) : "–"}</td>
-                );
+                return <td key={fuel}>{share ? formatPercent(share.perc) : '–'}</td>;
               })}
             </tr>
           ))}

@@ -27,9 +27,13 @@ describe('CarbonClient', () => {
 
   it('wraps network failures in IntegrationError and keeps the cause', async () => {
     const failure = new Error('connect ECONNREFUSED');
-    const client = new CarbonClient('https://example.test', {
-      get: vi.fn().mockRejectedValue(failure),
-    }, 0);
+    const client = new CarbonClient(
+      'https://example.test',
+      {
+        get: vi.fn().mockRejectedValue(failure),
+      },
+      0,
+    );
 
     const error = await client.fetchGeneration(new Date(), new Date()).catch((e: unknown) => e);
 
@@ -38,13 +42,15 @@ describe('CarbonClient', () => {
   });
 
   it('throws IntegrationError when the payload is invalid', async () => {
-    const client = new CarbonClient('https://example.test', {
-      get: vi.fn().mockResolvedValue({ data: { unexpected: true } }),
-    }, 0);
-
-    await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(
-      IntegrationError,
+    const client = new CarbonClient(
+      'https://example.test',
+      {
+        get: vi.fn().mockResolvedValue({ data: { unexpected: true } }),
+      },
+      0,
     );
+
+    await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(IntegrationError);
   });
 
   describe('a failed request', () => {
@@ -67,9 +73,7 @@ describe('CarbonClient', () => {
       const get = vi.fn().mockRejectedValue(new Error('down'));
       const client = new CarbonClient('https://example.test', { get }, 0);
 
-      await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(
-        IntegrationError,
-      );
+      await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(IntegrationError);
       expect(get).toHaveBeenCalledTimes(2);
     });
 
@@ -80,9 +84,7 @@ describe('CarbonClient', () => {
       const get = vi.fn().mockRejectedValue(refusedWith(404));
       const client = new CarbonClient('https://example.test', { get }, 0);
 
-      await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(
-        IntegrationError,
-      );
+      await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(IntegrationError);
       expect(get).toHaveBeenCalledTimes(1);
     });
 
@@ -101,9 +103,7 @@ describe('CarbonClient', () => {
       const get = vi.fn().mockResolvedValue({ data: { unexpected: true } });
       const client = new CarbonClient('https://example.test', { get }, 0);
 
-      await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(
-        IntegrationError,
-      );
+      await expect(client.fetchGeneration(new Date(), new Date())).rejects.toBeInstanceOf(IntegrationError);
       expect(get).toHaveBeenCalledTimes(1);
     });
   });

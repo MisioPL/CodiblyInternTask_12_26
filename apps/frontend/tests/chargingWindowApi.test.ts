@@ -26,9 +26,9 @@ describe('buildWindowPath', () => {
 
 describe('buildAvailablePath', () => {
   it('uses the availability endpoint with the same parameters', () => {
-    expect(
-      buildAvailablePath({ hours: 3, sources: ['wind', 'solar', 'hydro', 'nuclear', 'biomass'] }),
-    ).toBe('/api/charging-window/available?hours=3');
+    expect(buildAvailablePath({ hours: 3, sources: ['wind', 'solar', 'hydro', 'nuclear', 'biomass'] })).toBe(
+      '/api/charging-window/available?hours=3',
+    );
     expect(buildAvailablePath({ hours: 2, sources: ['wind', 'solar'] })).toBe(
       '/api/charging-window/available?hours=2&sources=wind%2Csolar',
     );

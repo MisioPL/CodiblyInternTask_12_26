@@ -42,7 +42,9 @@ describe('language switching', () => {
     expect(screen.getByLabelText('Theme')).toBeInTheDocument();
     expect(screen.getByLabelText('Time zone')).toBeInTheDocument();
     // The offset depends on the date (summer time), so only its shape is checked here.
-    expect(screen.getByRole('option', { name: /^London \(Europe\/London, UTC[+-]\d\)$/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: /^London \(Europe\/London, UTC[+-]\d\)$/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Dark' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Strefa czasowa')).not.toBeInTheDocument();
   });

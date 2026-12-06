@@ -26,8 +26,7 @@ function invalidateAfterChange(queryClient: QueryClient) {
 export function useChargers() {
   return useQuery({
     queryKey: ['chargers'],
-    queryFn: async ({ signal }) =>
-      (await apiGet('/api/chargers', chargersSchema, signal)).chargers,
+    queryFn: async ({ signal }) => (await apiGet('/api/chargers', chargersSchema, signal)).chargers,
     staleTime: 2 * FIVE_MINUTES_MS,
   });
 }
@@ -50,9 +49,8 @@ export function useCalendar(range: { from: Date; to: Date } | null) {
         from: range.from.toISOString(),
         to: range.to.toISOString(),
       });
-      return (
-        await apiGet(`/api/reservations/calendar?${query.toString()}`, calendarSchema, signal, true)
-      ).reservations;
+      return (await apiGet(`/api/reservations/calendar?${query.toString()}`, calendarSchema, signal, true))
+        .reservations;
     },
     enabled: range !== null,
     staleTime: 15_000,

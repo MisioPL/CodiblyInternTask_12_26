@@ -18,7 +18,8 @@ export const en: Messages = {
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',
 
-  'wake.notice': 'Waking the server up… Free hosting sleeps when idle, so the first load can take up to a minute.',
+  'wake.notice':
+    'Waking the server up… Free hosting sleeps when idle, so the first load can take up to a minute.',
 
   'fuel.wind': 'Wind',
   'fuel.solar': 'Solar',
@@ -50,7 +51,8 @@ export const en: Messages = {
   'error.LOGIN_LOCKED': 'Too many wrong passwords for this login. Try again in an hour.',
   'error.INVALID_RESPONSE': 'The server answered in an unexpected way. Try again in a moment.',
   'error.INVALID_SESSION': 'The session has expired. Sign in again.',
-  'crash.text': 'This part of the page stopped working. Try again or reload the page; the rest of the app keeps working.',
+  'crash.text':
+    'This part of the page stopped working. Try again or reload the page; the rest of the app keeps working.',
   'error.fallback': 'Something went wrong. Please try again.',
 
   'energy.title': 'Energy mix for 3 days',
@@ -116,7 +118,8 @@ export const en: Messages = {
   'account.created': 'Account created, the reservations from this browser are now on it.',
   'account.logout': 'Sign out',
   'account.logoutTitle': 'Confirm signing out',
-  'account.logoutText': 'Sign out of {login}? The reservations stay on the account, and this browser becomes anonymous again.',
+  'account.logoutText':
+    'Sign out of {login}? The reservations stay on the account, and this browser becomes anonymous again.',
   'account.logoutYes': 'Yes, sign out',
   'account.modeRegister': 'Create an account',
   'account.modeLogin': 'I have an account',
@@ -138,7 +141,8 @@ export const en: Messages = {
   'confirm.planYes': 'Yes, book the plan',
   'confirm.cancelTitle': 'Confirm the cancellation',
   'confirm.cancelText': 'Cancel the reservation {code}, {range}?',
-  'confirm.cancelPlanText': 'Cancel the whole plan ({total} parts)? Every one of its reservations goes: {code}, {range} and the rest.',
+  'confirm.cancelPlanText':
+    'Cancel the whole plan ({total} parts)? Every one of its reservations goes: {code}, {range} and the rest.',
   'confirm.cancelYes': 'Yes, cancel',
   'plan.booked': 'Plan booked: {parts} parts, {hours} h in total.',
   'plan.partsTaken': 'Parts that are taken: {parts}.',
@@ -217,7 +221,8 @@ export const en: Messages = {
   'stats.summaryOfMany': 'The summary is for the sum of the selected sources.',
   'sources.selectAll': 'Select all',
   'sources.clear': 'Clear (keeps one)',
-  'window.sourcesHint': 'I look for the window in which the combined share of the selected sources is the highest.',
+  'window.sourcesHint':
+    'I look for the window in which the combined share of the selected sources is the highest.',
   'stats.noData': 'No data to show.',
   'stats.average': 'Average',
   'stats.max': 'Maximum',

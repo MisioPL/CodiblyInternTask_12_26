@@ -57,11 +57,7 @@ export function SourceChips<T extends Fuel>({
       <div className="chips">
         {options.map((source) => (
           <label key={source} className="chip">
-            <input
-              type="checkbox"
-              checked={selected.includes(source)}
-              onChange={() => toggle(source)}
-            />
+            <input type="checkbox" checked={selected.includes(source)} onChange={() => toggle(source)} />
             <span style={{ borderColor: SOURCES[source].color }}>{t(`fuel.${source}`)}</span>
           </label>
         ))}

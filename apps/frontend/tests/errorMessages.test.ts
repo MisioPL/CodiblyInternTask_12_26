@@ -12,15 +12,12 @@ describe('getErrorMessage', () => {
     'NOT_FOUND',
     'INVALID_PLAN',
     'INTERNAL_ERROR',
-  ])(
-    'has a dedicated message for %s',
-    (code) => {
-      const message = getErrorMessage(new ApiError(code, 'raw server text', 500));
+  ])('has a dedicated message for %s', (code) => {
+    const message = getErrorMessage(new ApiError(code, 'raw server text', 500));
 
-      expect(message).not.toContain('raw server text');
-      expect(message.length).toBeGreaterThan(0);
-    },
-  );
+    expect(message).not.toContain('raw server text');
+    expect(message.length).toBeGreaterThan(0);
+  });
 
   it('gives different messages for different codes', () => {
     const network = getErrorMessage(new ApiError('NETWORK_ERROR', '', 0));
@@ -70,7 +67,9 @@ describe('getErrorMessage in a chosen language', () => {
   });
 
   it('falls back in the chosen language', () => {
-    expect(getErrorMessage(new Error('boom'), translatorFor('en'))).toBe('Something went wrong. Please try again.');
+    expect(getErrorMessage(new Error('boom'), translatorFor('en'))).toBe(
+      'Something went wrong. Please try again.',
+    );
     expect(getErrorMessage(new ApiError('NEW_CODE', '', 500), translatorFor('pl'))).toBe(
       'Coś poszło nie tak. Spróbuj ponownie.',
     );

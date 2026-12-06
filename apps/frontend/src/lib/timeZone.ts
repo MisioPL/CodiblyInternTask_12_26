@@ -48,12 +48,7 @@ export function formatUtcOffset(timeZone: string, at: Date = new Date()): string
 
 // The instant at which the wall clock in `timeZone` shows `date` (YYYY-MM-DD) at `hour`:`minute`.
 // Returns null for an hour that does not exist, such as the one skipped when clocks go forward.
-export function zonedToUtc(
-  date: string,
-  hour: number,
-  timeZone: string,
-  minute = 0,
-): Date | null {
+export function zonedToUtc(date: string, hour: number, timeZone: string, minute = 0): Date | null {
   const [year, month, day] = date.split('-').map(Number);
   if (!year || !month || !day) return null;
 

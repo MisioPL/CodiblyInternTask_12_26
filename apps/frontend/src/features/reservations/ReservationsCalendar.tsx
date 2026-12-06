@@ -4,12 +4,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import plLocale from '@fullcalendar/core/locales/pl';
 import type { DatesSetArg, EventClickArg } from '@fullcalendar/core';
 import { useMemo, useState } from 'react';
-import {
-  useCalendar,
-  useCancelReservation,
-  useChargers,
-  useMyReservations,
-} from '../../api/reservations';
+import { useCalendar, useCancelReservation, useChargers, useMyReservations } from '../../api/reservations';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
@@ -84,9 +79,7 @@ export default function ReservationsCalendar() {
   return (
     <div className="reservations-calendar">
       <h3>{t('calendar.title')}</h3>
-      <p className="hint">
-        {t('calendar.hint', { zone: timeZone })}
-      </p>
+      <p className="hint">{t('calendar.hint', { zone: timeZone })}</p>
       {viewIsPast && (
         <p className="warning" role="note">
           {t('calendar.past')}

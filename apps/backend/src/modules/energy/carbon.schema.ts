@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
-const timestamp = z
-  .string()
-  .refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid timestamp');
+const timestamp = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid timestamp');
 
 // The envelope is strict: without a `data` array there is nothing to work with. A slot is checked
 // on its own (see the mapper), so that one damaged slot does not cost the whole forecast.

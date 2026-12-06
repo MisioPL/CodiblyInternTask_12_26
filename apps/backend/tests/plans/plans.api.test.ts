@@ -37,14 +37,12 @@ const charger = (id: string, code: string, city: string): ChargerDto => ({
   location: `${city}, somewhere`,
   city,
 });
-const SAME_CITY: ChargersRepository = { findAll: async () => [
-  charger(CHARGER_1, 'LON-01', 'London'),
-  charger(CHARGER_2, 'LON-02', 'London'),
-] };
-const TWO_CITIES: ChargersRepository = { findAll: async () => [
-  charger(CHARGER_1, 'LON-01', 'London'),
-  charger(CHARGER_2, 'MAN-01', 'Manchester'),
-] };
+const SAME_CITY: ChargersRepository = {
+  findAll: async () => [charger(CHARGER_1, 'LON-01', 'London'), charger(CHARGER_2, 'LON-02', 'London')],
+};
+const TWO_CITIES: ChargersRepository = {
+  findAll: async () => [charger(CHARGER_1, 'LON-01', 'London'), charger(CHARGER_2, 'MAN-01', 'Manchester')],
+};
 
 function setup(options: { fetch?: FetchGeneration; chargers?: ChargersRepository; now?: () => Date } = {}) {
   const repository = new InMemoryReservations();
@@ -105,7 +103,9 @@ describe('GET /api/charging-plan', () => {
         expect(new Date(part.end).getTime() - new Date(part.start).getTime()).toBe(part.hours * 3_600_000);
         expect(new Date(part.start).getUTCMinutes()).toBe(0);
         if (index > 0) {
-          expect(new Date(part.start).getTime()).toBeGreaterThanOrEqual(new Date(parts[index - 1]!.end).getTime());
+          expect(new Date(part.start).getTime()).toBeGreaterThanOrEqual(
+            new Date(parts[index - 1]!.end).getTime(),
+          );
         }
       });
     }
@@ -142,7 +142,10 @@ describe('GET /api/charging-plan', () => {
       ]);
       const change = res.body.variants[1];
       expect(change.cleanShare).toBe(80);
-      expect(change.parts.map((part: { chargerId: string }) => part.chargerId)).toEqual([CHARGER_1, CHARGER_2]);
+      expect(change.parts.map((part: { chargerId: string }) => part.chargerId)).toEqual([
+        CHARGER_1,
+        CHARGER_2,
+      ]);
     });
 
     it('does not move between cities', async () => {
@@ -176,7 +179,9 @@ describe('GET /api/charging-plan', () => {
     });
 
     it('treats a reservation on the half hour as taking both hours it touches', async () => {
-      const { plan, reserve } = setup({ chargers: { findAll: async () => [charger(CHARGER_1, 'LON-01', 'London')] } });
+      const { plan, reserve } = setup({
+        chargers: { findAll: async () => [charger(CHARGER_1, 'LON-01', 'London')] },
+      });
       // 02:30-03:30 touches the hours 02:00 and 03:00, which spoils the first peak.
       await reserve(CHARGER_1, '2026-12-05T02:30:00Z', '2026-12-05T03:30:00Z');
 
@@ -228,7 +233,9 @@ describe('GET /api/charging-plan', () => {
       expect(res.body.searchRange.complete).toBe(true);
       for (const variant of res.body.variants) {
         for (const part of variant.parts) {
-          expect(new Date(part.end).getTime()).toBeLessThanOrEqual(new Date('2026-12-05T07:00:00Z').getTime());
+          expect(new Date(part.end).getTime()).toBeLessThanOrEqual(
+            new Date('2026-12-05T07:00:00Z').getTime(),
+          );
         }
       }
     });

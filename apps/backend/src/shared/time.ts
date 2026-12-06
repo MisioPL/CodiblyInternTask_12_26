@@ -46,14 +46,7 @@ function londonOffsetMs(instant: Date): number {
   const parts = Object.fromEntries(
     partsFormat.formatToParts(instant).map((part) => [part.type, Number(part.value)]),
   ) as Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
-  const localAsUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    parts.second,
-  );
+  const localAsUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
   return localAsUtc - Math.floor(instant.getTime() / 1000) * 1000;
 }
 

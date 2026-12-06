@@ -13,7 +13,9 @@ function take(free: boolean[][], charger: number, from: number, to: number): voi
   for (let slot = from; slot < to; slot++) free[charger]![slot] = false;
 }
 
-const input = (overrides: Partial<AvailabilityInput> & Pick<AvailabilityInput, 'scores'>): AvailabilityInput => ({
+const input = (
+  overrides: Partial<AvailabilityInput> & Pick<AvailabilityInput, 'scores'>,
+): AvailabilityInput => ({
   free: allFree(2, overrides.scores.length),
   length: 4,
   firstStart: 0,
@@ -224,8 +226,14 @@ function bruteForce({ scores, free, length, firstStart }: AvailabilityInput): Av
         const slots = hours * 2;
         if (!free.some((_row, charger) => slotFree(charger, start, slots))) continue;
         const total = totalOf(start, slots);
-        if (!idealShorter || slots > idealShorter.slots || (slots === idealShorter.slots && total > idealShorter.total)) {
-          const chargers = free.flatMap((_row, charger) => (slotFree(charger, start, slots) ? [charger] : []));
+        if (
+          !idealShorter ||
+          slots > idealShorter.slots ||
+          (slots === idealShorter.slots && total > idealShorter.total)
+        ) {
+          const chargers = free.flatMap((_row, charger) =>
+            slotFree(charger, start, slots) ? [charger] : [],
+          );
           idealShorter = { first: start, slots, total, chargers };
         }
       }

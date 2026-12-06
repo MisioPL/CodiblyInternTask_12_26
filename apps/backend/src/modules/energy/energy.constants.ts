@@ -14,7 +14,13 @@ export const FUELS = [
 
 export type Fuel = (typeof FUELS)[number];
 
-export const CLEAN_SOURCES = ['biomass', 'nuclear', 'hydro', 'wind', 'solar'] as const satisfies readonly Fuel[];
+export const CLEAN_SOURCES = [
+  'biomass',
+  'nuclear',
+  'hydro',
+  'wind',
+  'solar',
+] as const satisfies readonly Fuel[];
 
 export type CleanSource = (typeof CLEAN_SOURCES)[number];
 

@@ -11,7 +11,10 @@ afterEach(() => {
 
 describe('SourceStatsSection', () => {
   it('shows a loading message while the request is in flight', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined)),
+    );
 
     renderWithProviders(<SourceStatsSection />);
 
@@ -19,7 +22,10 @@ describe('SourceStatsSection', () => {
   });
 
   it('offers every source and selects wind by default', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined)),
+    );
 
     renderWithProviders(<SourceStatsSection />);
 
@@ -97,10 +103,7 @@ describe('SourceStatsSection', () => {
   });
 
   it('says so when there is no data', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ dates: [], intervals: [] })),
-    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ dates: [], intervals: [] })));
 
     renderWithProviders(<SourceStatsSection />);
 

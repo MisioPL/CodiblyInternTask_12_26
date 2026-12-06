@@ -17,7 +17,8 @@ export const pl = {
   'settings.theme.light': 'Jasny',
   'settings.theme.dark': 'Ciemny',
 
-  'wake.notice': 'Budzę serwer… Darmowy hosting usypia po bezczynności, pierwsze ładowanie może potrwać do minuty.',
+  'wake.notice':
+    'Budzę serwer… Darmowy hosting usypia po bezczynności, pierwsze ładowanie może potrwać do minuty.',
 
   'fuel.wind': 'Wiatr',
   'fuel.solar': 'Słońce',
@@ -40,8 +41,7 @@ export const pl = {
   'error.VALIDATION_ERROR': 'Wysłane dane są niepoprawne.',
   'error.NOT_FOUND': 'Nie znaleziono żądanego zasobu.',
   'error.INTERNAL_ERROR': 'Wystąpił nieoczekiwany błąd serwera.',
-  'error.INVALID_PLAN':
-    'Części planu nakładają się, trwają razem ponad 6 godzin albo są w różnych miastach.',
+  'error.INVALID_PLAN': 'Części planu nakładają się, trwają razem ponad 6 godzin albo są w różnych miastach.',
   'error.LOGIN_TAKEN': 'Ten login jest już zajęty.',
   'error.BROWSER_ALREADY_LINKED':
     'Rezerwacje z tej przeglądarki należą już do konta. Zaloguj się albo wyloguj i załóż nowe konto.',
@@ -49,7 +49,8 @@ export const pl = {
   'error.LOGIN_LOCKED': 'Zbyt wiele błędnych haseł dla tego loginu. Spróbuj ponownie za godzinę.',
   'error.INVALID_RESPONSE': 'Serwer odpowiedział w nieoczekiwany sposób. Spróbuj ponownie za chwilę.',
   'error.INVALID_SESSION': 'Sesja wygasła. Zaloguj się ponownie.',
-  'crash.text': 'Ta część strony przestała działać. Spróbuj ponownie albo odśwież stronę; reszta aplikacji działa dalej.',
+  'crash.text':
+    'Ta część strony przestała działać. Spróbuj ponownie albo odśwież stronę; reszta aplikacji działa dalej.',
   'error.fallback': 'Coś poszło nie tak. Spróbuj ponownie.',
 
   'energy.title': 'Miks energetyczny na 3 dni',
@@ -70,8 +71,7 @@ export const pl = {
   'window.book': 'Zarezerwuj to okno',
   'window.tiesTitle': 'Tyle samo daje też ({n}):',
   'window.tieBook': 'Zarezerwuj okno {range}',
-  'window.partialForecast':
-    'Prognoza obejmuje dane tylko do {until} — okno wybrano z dostępnego zakresu.',
+  'window.partialForecast': 'Prognoza obejmuje dane tylko do {until} — okno wybrano z dostępnego zakresu.',
   'window.fromNow': 'Start od teraz',
   'window.fromNowMissing': 'brak danych prognozy na ten termin',
   'window.worst': 'Najgorsze okno',
@@ -87,8 +87,7 @@ export const pl = {
   'availability.idealTaken': 'Idealne okno ({range}, {share}) jest zajęte na wszystkich ładowarkach.',
   'availability.best': 'Najlepsze dostępne okno:',
   'availability.bestDetails': '{range}, {share} (o {diff} mniej niż idealne).',
-  'availability.noneFree':
-    'Żadna ładowarka nie jest wolna przez pełny czas ładowania w zakresie prognozy.',
+  'availability.noneFree': 'Żadna ładowarka nie jest wolna przez pełny czas ładowania w zakresie prognozy.',
   'availability.shorter': 'Albo krótszy, wolny fragment idealnego okna:',
   'availability.shorterDetails': '{range} ({hours} h, {share}).',
 
@@ -107,7 +106,8 @@ export const pl = {
   'plan.cleanerBy': '+{diff} p.p. względem ciągłego',
   'plan.summary': 'Części: {parts}, miasto: {city}',
   'plan.part': '{range} · {hours} h · {code} · {share}',
-  'plan.clash': 'Część planu nakłada się na zajęty termin (zaznaczone na czerwono). Tego planu nie można zarezerwować.',
+  'plan.clash':
+    'Część planu nakłada się na zajęty termin (zaznaczone na czerwono). Tego planu nie można zarezerwować.',
   'plan.book': 'Zarezerwuj ten plan',
   'account.title': 'Konto',
   'account.anonymousHint':
@@ -116,7 +116,8 @@ export const pl = {
   'account.created': 'Konto założone, rezerwacje z tej przeglądarki są już na nim.',
   'account.logout': 'Wyloguj',
   'account.logoutTitle': 'Potwierdź wylogowanie',
-  'account.logoutText': 'Wylogować konto {login}? Rezerwacje zostają na koncie, a ta przeglądarka znów będzie anonimowa.',
+  'account.logoutText':
+    'Wylogować konto {login}? Rezerwacje zostają na koncie, a ta przeglądarka znów będzie anonimowa.',
   'account.logoutYes': 'Tak, wyloguj',
   'account.modeRegister': 'Załóż konto',
   'account.modeLogin': 'Mam konto',
@@ -134,11 +135,13 @@ export const pl = {
   'confirm.reserveText': 'Zarezerwować ładowarkę {code} ({place}) na {range}, {hours} h?',
   'confirm.reserveYes': 'Tak, zarezerwuj',
   'confirm.planTitle': 'Potwierdź rezerwację planu',
-  'confirm.planText': 'Zarezerwować plan: {parts} części, razem {hours} h? Zarezerwują się wszystkie części albo żadna.',
+  'confirm.planText':
+    'Zarezerwować plan: {parts} części, razem {hours} h? Zarezerwują się wszystkie części albo żadna.',
   'confirm.planYes': 'Tak, zarezerwuj plan',
   'confirm.cancelTitle': 'Potwierdź anulowanie',
   'confirm.cancelText': 'Anulować rezerwację {code}, {range}?',
-  'confirm.cancelPlanText': 'Anulować cały plan ({total} części)? Zniknie każda jego rezerwacja: {code}, {range} i pozostałe.',
+  'confirm.cancelPlanText':
+    'Anulować cały plan ({total} części)? Zniknie każda jego rezerwacja: {code}, {range} i pozostałe.',
   'confirm.cancelYes': 'Tak, anuluj',
   'plan.booked': 'Zarezerwowano plan: {parts} części, razem {hours} h.',
   'plan.partsTaken': 'Zajęte części: {parts}.',
@@ -154,8 +157,7 @@ export const pl = {
   'reservation.chartsHint': 'Pod każdą ładowarką jest jej wykres wybranego dnia (godziny w czasie {zone}).',
   'reservation.charger': 'Ładowarka',
   'reservation.busySuffix': ' (zajęta w tym terminie)',
-  'reservation.selectedBusy':
-    'Wybrana ładowarka jest zajęta w tym terminie. Wybierz inną lub zmień godzinę.',
+  'reservation.selectedBusy': 'Wybrana ładowarka jest zajęta w tym terminie. Wybierz inną lub zmień godzinę.',
   'reservation.beyondForecast':
     'Dla tego terminu nie mamy prognozy miksu energetycznego (dane sięgają do {until}). Rezerwacja jest możliwa, ale nie wiemy, jak czysta będzie wtedy energia.',
   'reservation.confirmBeyond': 'Rozumiem i chcę zarezerwować mimo to',

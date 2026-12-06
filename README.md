@@ -55,11 +55,11 @@ Pliki `.env` są w `.gitignore`; w repozytorium jest tylko `.env.example`.
 
 ```bash
 docker compose up -d --wait     # Postgres 17 na porcie 5433, tylko do testów
-cd apps/backend  && npm test    # lint: npm run lint, typy: npm run typecheck
+cd apps/backend  && npm test    # lint: npm run lint, typy: npm run typecheck, format: npm run format
 cd apps/frontend && npm test
 ```
 
-`npm test` w backendzie **wymaga działającej bazy** (patrz niżej, dlaczego). CI (GitHub Actions) uruchamia lint, typy, testy i build obu aplikacji, z usługą Postgres dla backendu. Render buduje i uruchamia usługi według `render.yaml`, a przy starcie backendu wykonuje `prisma migrate deploy` i seed ładowarek (idempotentny, dodaje brakujące wiersze i nie rusza rezerwacji).
+`npm test` w backendzie **wymaga działającej bazy** (patrz niżej, dlaczego). CI (GitHub Actions) uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji, z usługą Postgres dla backendu. Render buduje i uruchamia usługi według `render.yaml`, a przy starcie backendu wykonuje `prisma migrate deploy` i seed ładowarek (idempotentny, dodaje brakujące wiersze i nie rusza rezerwacji).
 
 ## Architektura
 
@@ -147,7 +147,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Czas jest wstrzykiwany**, więc testy nie zależą od zegara i strefy maszyny.
 - **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
-- **CI (GitHub Actions)** uruchamia lint, typy, testy i build obu aplikacji.
+- **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
 Stan: backend 2284 testy w 48 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 730 testów w 44 plikach.
 

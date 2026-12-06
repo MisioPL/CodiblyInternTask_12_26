@@ -11,7 +11,9 @@ afterEach(() => {
 });
 
 const pretendBrowserZone = (timeZone: string) =>
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+  vi
+    .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
 
 describe('zoneForMode', () => {
   it('maps the modes to zones', () => {

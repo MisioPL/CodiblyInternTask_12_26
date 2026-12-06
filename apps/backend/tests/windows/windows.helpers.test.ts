@@ -209,9 +209,7 @@ describe('windowStartingAt', () => {
   it('respects the selected sources', () => {
     const mixed = makeSlots('2026-12-04T00:00:00Z', 2, () => ({ wind: 10, solar: 30 }));
 
-    expect(windowStartingAt(mixed, new Date('2026-12-04T00:00:00Z'), 1, ['solar'])?.cleanShare).toBe(
-      30,
-    );
+    expect(windowStartingAt(mixed, new Date('2026-12-04T00:00:00Z'), 1, ['solar'])?.cleanShare).toBe(30);
   });
 });
 

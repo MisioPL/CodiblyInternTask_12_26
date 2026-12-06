@@ -22,7 +22,9 @@ describe.each(['/api/energy/mix', '/api/energy/intervals'])('HTTP caching of %s'
     const app = buildApp(vi.fn<FetchGeneration>().mockResolvedValue(slots()));
     const first = await request(app).get(path);
 
-    const res = await request(app).get(path).set('If-None-Match', first.headers.etag as string);
+    const res = await request(app)
+      .get(path)
+      .set('If-None-Match', first.headers.etag as string);
 
     expect(res.status).toBe(304);
     expect(res.text).toBe('');
@@ -46,7 +48,9 @@ describe.each(['/api/energy/mix', '/api/energy/intervals'])('HTTP caching of %s'
 
     fetchGeneration.mockResolvedValue(slots(60));
     clock = new Date('2026-12-03T10:40:00Z');
-    const after = await request(app).get(path).set('If-None-Match', before.headers.etag as string);
+    const after = await request(app)
+      .get(path)
+      .set('If-None-Match', before.headers.etag as string);
 
     expect(after.status).toBe(200);
     expect(after.headers.etag).not.toBe(before.headers.etag);

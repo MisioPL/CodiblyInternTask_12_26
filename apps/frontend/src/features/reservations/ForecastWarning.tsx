@@ -17,7 +17,11 @@ export function ForecastWarning({ forecastEnd, confirmed, onConfirmedChange }: F
     <div className="forecast-warning" role="note">
       <p>{t('reservation.beyondForecast', { until: formatDateTime(forecastEnd.toISOString(), timeZone) })}</p>
       <label>
-        <input type="checkbox" checked={confirmed} onChange={(event) => onConfirmedChange(event.target.checked)} />{' '}
+        <input
+          type="checkbox"
+          checked={confirmed}
+          onChange={(event) => onConfirmedChange(event.target.checked)}
+        />{' '}
         {t('reservation.confirmBeyond')}
       </label>
     </div>

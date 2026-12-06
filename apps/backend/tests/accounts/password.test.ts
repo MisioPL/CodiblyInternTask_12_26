@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { hashPassword, spendTimeLikeAVerification, verifyPassword } from '../../src/modules/accounts/password.js';
+import {
+  hashPassword,
+  spendTimeLikeAVerification,
+  verifyPassword,
+} from '../../src/modules/accounts/password.js';
 
 describe('passwords', () => {
   it('accepts the password that was hashed, digits only included', async () => {

@@ -9,7 +9,10 @@ afterEach(() => {
 
 describe('App', () => {
   it('renders the app title', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined)),
+    );
 
     renderWithProviders(<App />);
 

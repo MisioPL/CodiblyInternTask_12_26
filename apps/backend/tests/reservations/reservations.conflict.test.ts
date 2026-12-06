@@ -194,9 +194,9 @@ describe('suggestions on a conflict', () => {
     const { repository, service } = setup();
     vi.spyOn(repository, 'create').mockRejectedValue(new Error('connection lost'));
 
-    await expect(
-      service.create(USER_A, { chargerId: CHARGER_1, start: at(10), hours: 1 }),
-    ).rejects.toThrow('connection lost');
+    await expect(service.create(USER_A, { chargerId: CHARGER_1, start: at(10), hours: 1 })).rejects.toThrow(
+      'connection lost',
+    );
   });
 
   it('turns a missing charger into the database error, not into a conflict', async () => {
@@ -216,8 +216,13 @@ describe('409 response with suggestions', () => {
     const app = buildApp(undefined, undefined, { reservations: repository, chargers: MEMORY_CHARGERS });
     return { app, repository };
   };
-  const book = (app: ReturnType<typeof buildApp>, user: string, chargerId: string, start: string, hours: number) =>
-    request(app).post('/api/reservations').set('X-User-Id', user).send({ chargerId, start, hours });
+  const book = (
+    app: ReturnType<typeof buildApp>,
+    user: string,
+    chargerId: string,
+    start: string,
+    hours: number,
+  ) => request(app).post('/api/reservations').set('X-User-Id', user).send({ chargerId, start, hours });
 
   it('sends the suggestions in details.suggestions', async () => {
     const { app } = appWithMemory();

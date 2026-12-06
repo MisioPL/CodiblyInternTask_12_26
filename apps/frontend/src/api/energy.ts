@@ -3,7 +3,6 @@ import { FIVE_MINUTES_MS } from '../lib/time';
 import { apiGet } from './client';
 import { energyIntervalsSchema, energyMixSchema } from './schemas';
 
-
 export function useEnergyMix() {
   return useQuery({
     queryKey: ['energy', 'mix'],
@@ -15,7 +14,8 @@ export function useEnergyMix() {
 // One query for the intervals, shared by everything that reads them, so it is asked for once.
 const intervalsQuery = {
   queryKey: ['energy', 'intervals'],
-  queryFn: ({ signal }: { signal: AbortSignal }) => apiGet('/api/energy/intervals', energyIntervalsSchema, signal),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    apiGet('/api/energy/intervals', energyIntervalsSchema, signal),
   staleTime: FIVE_MINUTES_MS,
 } as const;
 

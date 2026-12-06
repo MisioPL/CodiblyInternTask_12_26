@@ -47,9 +47,7 @@ describe('GET /api/energy/mix', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.cleanestDate).toBeNull();
-    expect(res.body.days.every((day: { cleanShare: unknown }) => day.cleanShare === null)).toBe(
-      true,
-    );
+    expect(res.body.days.every((day: { cleanShare: unknown }) => day.cleanShare === null)).toBe(true);
   });
 
   it('maps an upstream failure to 502 UPSTREAM_ERROR', async () => {

@@ -22,7 +22,9 @@ describe('ServerWakeNotice', () => {
   it('stays quiet while the server answers quickly', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(new Response(JSON.stringify({ days: [], cleanestDate: null }), { status: 200 })),
+      vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ days: [], cleanestDate: null }), { status: 200 })),
     );
     renderWithProviders(<ServerWakeNotice />);
 
@@ -44,10 +46,7 @@ describe('ServerWakeNotice', () => {
 
   it('goes away when the server finally answers', async () => {
     let answer: (response: Response) => void = () => undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockReturnValue(new Promise<Response>((resolve) => (answer = resolve))),
-    );
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>((resolve) => (answer = resolve))));
     renderWithProviders(<ServerWakeNotice />);
     await advance(WAKE_NOTICE_DELAY_MS + 100);
     expect(screen.getByText(NOTICE)).toBeInTheDocument();

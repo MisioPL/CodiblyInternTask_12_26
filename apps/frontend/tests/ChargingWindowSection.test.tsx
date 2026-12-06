@@ -54,7 +54,10 @@ describe('ChargingWindowSection', () => {
   });
 
   it('shows a loading message while searching', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined)),
+    );
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());

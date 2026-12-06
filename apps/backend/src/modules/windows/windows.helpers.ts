@@ -1,9 +1,4 @@
-import {
-  CLEAN_SOURCES,
-  SLOT_MS,
-  SLOTS_PER_HOUR,
-  type Fuel,
-} from '../energy/energy.constants.js';
+import { CLEAN_SOURCES, SLOT_MS, SLOTS_PER_HOUR, type Fuel } from '../energy/energy.constants.js';
 import { HOUR_MS, ukDateOf, type UkDate } from '../../shared/time.js';
 import { countSlotsInDay } from '../energy/energy.helpers.js';
 import { TENTHS, roundToHundredths, scoreInTenths } from '../energy/energy.scoring.js';

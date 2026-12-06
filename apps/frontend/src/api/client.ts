@@ -75,7 +75,12 @@ async function parseResponse<S extends z.ZodType>(response: Response, schema: S)
   }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    throw new ApiError('INVALID_RESPONSE', 'The response has an unexpected shape', response.status, parsed.error.issues);
+    throw new ApiError(
+      'INVALID_RESPONSE',
+      'The response has an unexpected shape',
+      response.status,
+      parsed.error.issues,
+    );
   }
   return parsed.data;
 }
@@ -94,12 +99,20 @@ export function apiPost<S extends z.ZodType>(path: string, body: unknown, schema
 }
 
 // Without any identity: signing in happens before there is one.
-export function apiPostPublic<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.infer<S>> {
+export function apiPostPublic<S extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: S,
+): Promise<z.infer<S>> {
   return request(path, { method: 'POST', body }, schema);
 }
 
 // Creating an account: the anonymous identity of this browser is what the account takes over.
-export function apiPostAnonymous<S extends z.ZodType>(path: string, body: unknown, schema: S): Promise<z.infer<S>> {
+export function apiPostAnonymous<S extends z.ZodType>(
+  path: string,
+  body: unknown,
+  schema: S,
+): Promise<z.infer<S>> {
   return request(path, { method: 'POST', body, asUser: true, anonymous: true }, schema);
 }
 

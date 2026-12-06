@@ -70,9 +70,7 @@ describe('SingleFlightCache', () => {
   it('shares one load between concurrent callers', async () => {
     const { cache } = setup();
     let release: (value: { value: string; ttlMs: number }) => void = () => undefined;
-    const load = vi.fn(
-      () => new Promise<{ value: string; ttlMs: number }>((resolve) => (release = resolve)),
-    );
+    const load = vi.fn(() => new Promise<{ value: string; ttlMs: number }>((resolve) => (release = resolve)));
 
     const calls = Promise.all([
       cache.getOrLoad('key', load),
@@ -125,10 +123,7 @@ describe('SingleFlightCache', () => {
     const { cache } = setup();
     const load = vi.fn().mockRejectedValue(new Error('boom'));
 
-    const results = await Promise.allSettled([
-      cache.getOrLoad('key', load),
-      cache.getOrLoad('key', load),
-    ]);
+    const results = await Promise.allSettled([cache.getOrLoad('key', load), cache.getOrLoad('key', load)]);
 
     expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected']);
     expect(load).toHaveBeenCalledTimes(1);

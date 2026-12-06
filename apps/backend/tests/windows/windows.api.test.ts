@@ -85,7 +85,9 @@ describe('GET /api/charging-window', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
-    expect(res.body.details).toEqual(expect.arrayContaining([expect.objectContaining({ path: expect.any(String) })]));
+    expect(res.body.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: expect.any(String) })]),
+    );
     expect(fetchGeneration).not.toHaveBeenCalled();
   });
 

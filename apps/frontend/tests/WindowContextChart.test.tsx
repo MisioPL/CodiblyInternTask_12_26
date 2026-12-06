@@ -13,7 +13,11 @@ const CONTEXT = [
 describe('WindowContextChart', () => {
   it('gives the chart to a screen reader as a table, one row per half hour', () => {
     renderWithProviders(
-      <WindowContextChart context={CONTEXT} start="2026-12-05T02:30:00.000Z" end="2026-12-05T03:30:00.000Z" />,
+      <WindowContextChart
+        context={CONTEXT}
+        start="2026-12-05T02:30:00.000Z"
+        end="2026-12-05T03:30:00.000Z"
+      />,
     );
 
     const table = screen.getByRole('table', { name: 'Udział czystej energii wokół najlepszego okna' });
@@ -24,7 +28,11 @@ describe('WindowContextChart', () => {
 
   it('says which of the half hours are in the chosen window', () => {
     renderWithProviders(
-      <WindowContextChart context={CONTEXT} start="2026-12-05T02:30:00.000Z" end="2026-12-05T03:30:00.000Z" />,
+      <WindowContextChart
+        context={CONTEXT}
+        start="2026-12-05T02:30:00.000Z"
+        end="2026-12-05T03:30:00.000Z"
+      />,
     );
 
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);

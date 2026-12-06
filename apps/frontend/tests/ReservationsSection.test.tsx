@@ -40,7 +40,8 @@ function stubBackend(overrides: Partial<Backend> = {}) {
   const backend: Backend = {
     mine: [],
     busy: [],
-    createResponse: () => jsonResponse(reservation({ start: DEFAULT_START, end: '2026-07-02T11:00:00.000Z' }), 201),
+    createResponse: () =>
+      jsonResponse(reservation({ start: DEFAULT_START, end: '2026-07-02T11:00:00.000Z' }), 201),
     deleteResponse: () => new Response(null, { status: 204 }),
     forecastEnd: null,
     ...overrides,
@@ -187,13 +188,17 @@ describe('ReservationsSection: form', () => {
 
   it('blocks the button and shows the overlap in red when the chosen charger is taken', async () => {
     const { fetchMock } = stubBackend({
-      busy: [{ chargerId: 'c1', start: '2026-07-02T09:30:00.000Z', end: '2026-07-02T10:30:00.000Z', mine: false }],
+      busy: [
+        { chargerId: 'c1', start: '2026-07-02T09:30:00.000Z', end: '2026-07-02T10:30:00.000Z', mine: false },
+      ],
     });
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.click(await charger('EV-01'));
 
-    expect(await screen.findByRole('img', { name: /EV-01: nakłada się na istniejącą rezerwację/ })).toBeVisible();
+    expect(
+      await screen.findByRole('img', { name: /EV-01: nakłada się na istniejącą rezerwację/ }),
+    ).toBeVisible();
     expect(screen.getByRole('img', { name: /EV-01: podgląd Twojej rezerwacji/ })).toBeVisible();
     expect(submit()).toBeDisabled();
     expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
@@ -403,8 +408,7 @@ describe('ReservationsSection: conflict', () => {
     },
   ];
 
-  const taken = () =>
-    jsonResponse({ code: 'SLOT_TAKEN', message: 'taken', details: { suggestions } }, 409);
+  const taken = () => jsonResponse({ code: 'SLOT_TAKEN', message: 'taken', details: { suggestions } }, 409);
 
   it('explains the conflict and offers suggestions', async () => {
     stubBackend({ createResponse: taken });
@@ -418,7 +422,9 @@ describe('ReservationsSection: conflict', () => {
     expect(alert).toHaveTextContent('Ta ładowarka jest już zajęta');
     expect(within(alert).getAllByRole('button')).toHaveLength(2);
     expect(within(alert).getByRole('button', { name: /EV-01, najbliższy wolny termin/ })).toBeVisible();
-    expect(within(alert).getByRole('button', { name: /EV-02 \(Leeds\), wolna w tym terminie/ })).toBeVisible();
+    expect(
+      within(alert).getByRole('button', { name: /EV-02 \(Leeds\), wolna w tym terminie/ }),
+    ).toBeVisible();
   });
 
   it('fills the form from a suggestion without booking it', async () => {
@@ -588,10 +594,13 @@ describe('ReservationsSection: my reservations', () => {
 
 describe('ReservationsSection: chargers', () => {
   it('shows an error with retry when chargers cannot be loaded', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.endsWith('/api/chargers')) throw new TypeError('offline');
-      return jsonResponse({ reservations: [] });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/api/chargers')) throw new TypeError('offline');
+        return jsonResponse({ reservations: [] });
+      }),
+    );
     renderWithProviders(<ReservationsSection />);
 
     const alert = await screen.findByRole('alert');
@@ -601,7 +610,13 @@ describe('ReservationsSection: chargers', () => {
 
 describe('reservations of a plan', () => {
   const planned = [
-    reservation({ id: 'r2', planId: 'p1', start: '2026-07-04T09:00:00.000Z', end: '2026-07-04T10:00:00.000Z', hours: 1 }),
+    reservation({
+      id: 'r2',
+      planId: 'p1',
+      start: '2026-07-04T09:00:00.000Z',
+      end: '2026-07-04T10:00:00.000Z',
+      hours: 1,
+    }),
     reservation({ id: 'r1', planId: 'p1' }),
     reservation({ id: 'r3', start: '2026-07-05T09:00:00.000Z', end: '2026-07-05T10:00:00.000Z', hours: 1 }),
   ];
@@ -684,7 +699,9 @@ describe('confirmations', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.click(await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ }));
-    expect(screen.getByRole('alertdialog', { name: 'Potwierdź anulowanie' })).toHaveTextContent('Anulować rezerwację EV-01');
+    expect(screen.getByRole('alertdialog', { name: 'Potwierdź anulowanie' })).toHaveTextContent(
+      'Anulować rezerwację EV-01',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Nie, wróć' }));
 
     expect(callsTo(fetchMock, 'DELETE')).toHaveLength(0);
@@ -699,7 +716,11 @@ describe('city and chargers', () => {
 
     const select = await screen.findByLabelText('Miasto');
     await screen.findByRole('option', { name: 'Leeds' });
-    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['Londyn', 'Leeds']);
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Londyn', 'Leeds']);
     expect(await screen.findByRole('radio', { name: /EV-01/ })).toBeVisible();
     expect(screen.queryByRole('radio', { name: /EV-02/ })).not.toBeInTheDocument();
 

@@ -123,8 +123,6 @@ describe('reservationIdParamsSchema', () => {
   it('accepts a UUID and rejects anything else', () => {
     expect(reservationIdParamsSchema.safeParse({ id: CHARGER }).success).toBe(true);
     expect(reservationIdParamsSchema.safeParse({ id: '42' }).success).toBe(false);
-    expect(reservationIdParamsSchema.safeParse({ id: "1'; DROP TABLE reservations;--" }).success).toBe(
-      false,
-    );
+    expect(reservationIdParamsSchema.safeParse({ id: "1'; DROP TABLE reservations;--" }).success).toBe(false);
   });
 });

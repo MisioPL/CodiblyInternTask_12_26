@@ -2,7 +2,6 @@ import { formatTime } from '../../lib/format';
 import { DAY_MS, HOUR_MS } from '../../lib/time';
 import { zonedToUtc } from '../../lib/timeZone';
 
-
 export interface DayRange {
   from: Date;
   to: Date;
@@ -59,7 +58,10 @@ export function hourTicks(range: DayRange, timeZone: string, step = 3): Tick[] {
   const ticks: Tick[] = [];
   for (let offset = 0; offset * HOUR_MS < total; offset += step) {
     const instant = range.from.getTime() + offset * HOUR_MS;
-    ticks.push({ left: ((instant - range.from.getTime()) / total) * 100, label: formatTime(instant, timeZone) });
+    ticks.push({
+      left: ((instant - range.from.getTime()) / total) * 100,
+      label: formatTime(instant, timeZone),
+    });
   }
   return ticks;
 }

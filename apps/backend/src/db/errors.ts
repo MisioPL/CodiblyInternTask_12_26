@@ -25,17 +25,14 @@ export function postgresCodeOf(error: unknown): string | undefined {
 }
 
 // Two reservations of one charger overlap in time.
-export const isSlotTaken = (error: unknown): boolean =>
-  postgresCodeOf(error) === EXCLUSION_VIOLATION;
+export const isSlotTaken = (error: unknown): boolean => postgresCodeOf(error) === EXCLUSION_VIOLATION;
 
 // The row points at a record that does not exist (for example an unknown charger).
 export const isForeignKeyViolation = (error: unknown): boolean =>
   postgresCodeOf(error) === FOREIGN_KEY_VIOLATION;
 
 // A CHECK constraint failed (start on a half hour, whole-hour length, 1-6 h, end after start).
-export const isCheckViolation = (error: unknown): boolean =>
-  postgresCodeOf(error) === CHECK_VIOLATION;
+export const isCheckViolation = (error: unknown): boolean => postgresCodeOf(error) === CHECK_VIOLATION;
 
 // A UNIQUE constraint failed (for example a login that is taken).
-export const isUniqueViolation = (error: unknown): boolean =>
-  postgresCodeOf(error) === UNIQUE_VIOLATION;
+export const isUniqueViolation = (error: unknown): boolean => postgresCodeOf(error) === UNIQUE_VIOLATION;

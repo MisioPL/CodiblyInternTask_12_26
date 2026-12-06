@@ -5,11 +5,7 @@ import { scoreInTenths } from '../energy/energy.scoring.js';
 import type { EnergyService } from '../energy/energy.service.js';
 import type { ReservationsRepository } from '../reservations/reservations.repository.js';
 import { findAvailableWindows, type FoundWindow } from './windows.availability.js';
-import {
-  averageShare,
-  describeSearchRange,
-  searchSlotsOf,
-} from './windows.helpers.js';
+import { averageShare, describeSearchRange, searchSlotsOf } from './windows.helpers.js';
 import type { AvailableWindowDto, AvailableWindowResult } from './windows.types.js';
 
 // Not cached: the search is O(T*C + T) over at most ~100 slots and a few chargers, and the
@@ -22,10 +18,7 @@ export class AvailabilityService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async findAvailableWindow(
-    hours: number,
-    sources: readonly CleanSource[],
-  ): Promise<AvailableWindowResult> {
+  async findAvailableWindow(hours: number, sources: readonly CleanSource[]): Promise<AvailableWindowResult> {
     const forecast = await this.energy.getForecast();
     const { dates, slots } = searchSlotsOf(forecast);
     const sorted = [...slots].sort((a, b) => a.from.getTime() - b.from.getTime());

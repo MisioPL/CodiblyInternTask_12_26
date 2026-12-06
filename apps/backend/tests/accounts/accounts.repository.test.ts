@@ -48,10 +48,11 @@ describe('PrismaAccountsRepository', () => {
     for (const login of ['Janek', 'ja nek', 'ab']) {
       await expect(
         withPgClient((client) =>
-          client.query(
-            'INSERT INTO accounts (login, password_hash, user_id) VALUES ($1, $2, $3)',
-            [login, 'x', `owner-${login}`],
-          ),
+          client.query('INSERT INTO accounts (login, password_hash, user_id) VALUES ($1, $2, $3)', [
+            login,
+            'x',
+            `owner-${login}`,
+          ]),
         ),
       ).rejects.toThrow(/accounts_login_format/);
     }

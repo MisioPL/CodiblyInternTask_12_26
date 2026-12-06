@@ -88,7 +88,12 @@ describe('mapGenerationResponse', () => {
     });
 
     it('is an error when not a single slot is usable', () => {
-      const payload = { data: [{ ...validSlot, from: 'x' }, { ...validSlot, generationmix: rest }] };
+      const payload = {
+        data: [
+          { ...validSlot, from: 'x' },
+          { ...validSlot, generationmix: rest },
+        ],
+      };
 
       expect(() => mapGenerationResponse(payload)).toThrow(IntegrationError);
     });

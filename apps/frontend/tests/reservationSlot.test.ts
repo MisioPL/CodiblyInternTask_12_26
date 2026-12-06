@@ -70,13 +70,21 @@ const suggestion: Suggestion = {
 
 describe('suggestionToFields', () => {
   it('converts the start to the date and hour on the zone clock', () => {
-    expect(suggestionToFields(suggestion, LONDON)).toEqual({ chargerId: 'c2', date: '2026-07-03', minutes: 0 });
+    expect(suggestionToFields(suggestion, LONDON)).toEqual({
+      chargerId: 'c2',
+      date: '2026-07-03',
+      minutes: 0,
+    });
   });
 });
 
 describe('suggestionToFields on the half hour', () => {
   it('keeps the minutes', () => {
-    const half: Suggestion = { ...suggestion, start: '2026-07-02T09:30:00.000Z', end: '2026-07-02T11:30:00.000Z' };
+    const half: Suggestion = {
+      ...suggestion,
+      start: '2026-07-02T09:30:00.000Z',
+      end: '2026-07-02T11:30:00.000Z',
+    };
 
     expect(suggestionToFields(half, LONDON)).toEqual({ chargerId: 'c2', date: '2026-07-02', minutes: 630 });
   });

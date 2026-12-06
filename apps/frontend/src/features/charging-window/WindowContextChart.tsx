@@ -7,14 +7,14 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from "recharts";
-import type { ContextSlot } from "../../api/types";
-import { useI18n } from "../../i18n/I18nContext";
-import { percentDomain, toContextPoints } from "../../lib/chart";
-import { formatDateTime, formatPercent, formatTime } from "../../lib/format";
+} from 'recharts';
+import type { ContextSlot } from '../../api/types';
+import { useI18n } from '../../i18n/I18nContext';
+import { percentDomain, toContextPoints } from '../../lib/chart';
+import { formatDateTime, formatPercent, formatTime } from '../../lib/format';
 import { SLOT_MS } from '../../lib/time';
-import { useTimeZone } from "../../lib/timeZoneContext";
-import { TOOLTIP_STYLES } from "../../lib/chartTooltip";
+import { useTimeZone } from '../../lib/timeZoneContext';
+import { TOOLTIP_STYLES } from '../../lib/chartTooltip';
 
 interface WindowContextChartProps {
   context: ContextSlot[];
@@ -24,12 +24,7 @@ interface WindowContextChartProps {
   outline?: { start: string; end: string };
 }
 
-export function WindowContextChart({
-  context,
-  start,
-  end,
-  outline,
-}: WindowContextChartProps) {
+export function WindowContextChart({ context, start, end, outline }: WindowContextChartProps) {
   const { timeZone } = useTimeZone();
   const { t } = useI18n();
   const points = toContextPoints(context);
@@ -40,7 +35,7 @@ export function WindowContextChart({
 
   return (
     <>
-      <div className="chart" role="img" aria-label={t("window.chartLabel")}>
+      <div className="chart" role="img" aria-label={t('window.chartLabel')}>
         <ResponsiveContainer width="100%" height={260}>
           <AreaChart data={points} margin={{ left: 0, right: 16 }}>
             <CartesianGrid strokeOpacity={0.3} />
@@ -51,27 +46,13 @@ export function WindowContextChart({
               domain={[Math.min(first, startMs), Math.max(last, endMs)]}
               tickFormatter={(value: number) => formatTime(value, timeZone)}
             />
-            <YAxis
-              domain={percentDomain(context.map((slot) => slot.cleanShare))}
-              unit="%"
-              width={48}
-            />
+            <YAxis domain={percentDomain(context.map((slot) => slot.cleanShare))} unit="%" width={48} />
             <Tooltip
               {...TOOLTIP_STYLES}
-              labelFormatter={(value) =>
-                formatDateTime(Number(value), timeZone)
-              }
-              formatter={(value) => [
-                `${Number(value).toFixed(1)}%`,
-                t("window.chartCleanEnergy"),
-              ]}
+              labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
+              formatter={(value) => [`${Number(value).toFixed(1)}%`, t('window.chartCleanEnergy')]}
             />
-            <ReferenceArea
-              x1={startMs}
-              x2={endMs}
-              fill="#2f9e44"
-              fillOpacity={0.25}
-            />
+            <ReferenceArea x1={startMs} x2={endMs} fill="#2f9e44" fillOpacity={0.25} />
             {outline && (
               <ReferenceArea
                 x1={new Date(outline.start).getTime()}
@@ -95,12 +76,12 @@ export function WindowContextChart({
       </div>
       {/* The chart is a picture for a screen reader; the same numbers as a table. */}
       <table className="visually-hidden">
-        <caption>{t("window.chartLabel")}</caption>
+        <caption>{t('window.chartLabel')}</caption>
         <thead>
           <tr>
-            <th scope="col">{t("chart.slotStart")}</th>
-            <th scope="col">{t("window.chartCleanEnergy")}</th>
-            <th scope="col">{t("chart.inWindow")}</th>
+            <th scope="col">{t('chart.slotStart')}</th>
+            <th scope="col">{t('window.chartCleanEnergy')}</th>
+            <th scope="col">{t('chart.inWindow')}</th>
           </tr>
         </thead>
         <tbody>
@@ -110,7 +91,7 @@ export function WindowContextChart({
               <tr key={slot.from}>
                 <th scope="row">{formatDateTime(slot.from, timeZone)}</th>
                 <td>{formatPercent(slot.cleanShare)}</td>
-                <td>{at >= startMs && at < endMs ? t("chart.yes") : ""}</td>
+                <td>{at >= startMs && at < endMs ? t('chart.yes') : ''}</td>
               </tr>
             );
           })}

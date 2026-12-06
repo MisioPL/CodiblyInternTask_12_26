@@ -78,7 +78,11 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
 
   const [asking, setAsking] = useState(false);
   const canSubmit =
-    slot !== null && chargerId !== '' && !selectedIsBusy && (!beyondForecast || confirmed) && !create.isPending;
+    slot !== null &&
+    chargerId !== '' &&
+    !selectedIsBusy &&
+    (!beyondForecast || confirmed) &&
+    !create.isPending;
 
   // The form only asks; the reservation is made once the question is answered with yes.
   const handleSubmit = (event: FormEvent) => {

@@ -117,4 +117,5 @@ export class PlansService {
   }
 }
 
-const NOT_ENOUGH_FOR_PLAN = 'Not enough forecast data to plan a charge of the requested length before that time';
+const NOT_ENOUGH_FOR_PLAN =
+  'Not enough forecast data to plan a charge of the requested length before that time';

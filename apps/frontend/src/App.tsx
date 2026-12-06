@@ -17,9 +17,7 @@ export function App() {
   const [prefill, setPrefill] = useState<Prefill | null>(null);
 
   const book = ({ start, hours, chargerId }: BookingRequest) =>
-    setPrefill((current) =>
-      prefillFromWindow({ start }, hours, timeZone, (current?.id ?? 0) + 1, chargerId),
-    );
+    setPrefill((current) => prefillFromWindow({ start }, hours, timeZone, (current?.id ?? 0) + 1, chargerId));
 
   return (
     <main className="page">

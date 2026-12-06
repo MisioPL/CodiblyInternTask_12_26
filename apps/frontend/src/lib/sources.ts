@@ -22,7 +22,10 @@ export const FUEL_ORDER: readonly Fuel[] = FUELS;
 export const CLEAN_SOURCES: CleanSource[] = [...CLEAN_FUELS];
 
 export const SOURCES = Object.fromEntries(
-  FUELS.map((fuel) => [fuel, { color: COLORS[fuel], clean: (CLEAN_FUELS as readonly Fuel[]).includes(fuel) }]),
+  FUELS.map((fuel) => [
+    fuel,
+    { color: COLORS[fuel], clean: (CLEAN_FUELS as readonly Fuel[]).includes(fuel) },
+  ]),
 ) as Record<Fuel, SourceMeta>;
 
 // The length of a charge (see shared/domain.json).

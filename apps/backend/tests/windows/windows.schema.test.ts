@@ -47,12 +47,9 @@ describe('chargingWindowQuerySchema', () => {
     expect(result.success && result.data.sources).toEqual(['wind', 'solar']);
   });
 
-  it.each(['gas', 'coal', 'imports', 'other', 'wind,gas', 'unknown', ''])(
-    'rejects sources=%j',
-    (sources) => {
-      expect(parse({ hours: '2', sources }).success).toBe(false);
-    },
-  );
+  it.each(['gas', 'coal', 'imports', 'other', 'wind,gas', 'unknown', ''])('rejects sources=%j', (sources) => {
+    expect(parse({ hours: '2', sources }).success).toBe(false);
+  });
 
   it('rejects a repeated sources parameter', () => {
     expect(parse({ hours: '2', sources: ['wind', 'solar'] }).success).toBe(false);

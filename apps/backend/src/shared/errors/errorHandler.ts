@@ -115,9 +115,6 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
 
 function isMalformedBody(error: unknown): boolean {
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    'type' in error &&
-    error.type === 'entity.parse.failed'
+    typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.parse.failed'
   );
 }

@@ -12,7 +12,8 @@ function Comparison({ label, window, best }: { label: string; window: WindowDto;
       <span className="comparison__value">{formatPercent(window.cleanShare)}</span>
       <span className="comparison__hint">
         {formatWindowRange(window.start, window.end, timeZone)}
-        {window.cleanShare < best && ` · ${t('window.lessBy', { diff: t('common.percentPoints', { n: (best - window.cleanShare).toFixed(1) }) })}`}
+        {window.cleanShare < best &&
+          ` · ${t('window.lessBy', { diff: t('common.percentPoints', { n: (best - window.cleanShare).toFixed(1) }) })}`}
       </span>
     </li>
   );

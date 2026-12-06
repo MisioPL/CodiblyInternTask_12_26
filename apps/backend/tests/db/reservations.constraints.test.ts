@@ -1,12 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '../../src/db/client.js';
 import { isCheckViolation, isForeignKeyViolation, isSlotTaken } from '../../src/db/errors.js';
-import {
-  createTestPrisma,
-  prepareChargers,
-  resetReservations,
-  withPgClient,
-} from '../helpers/db.js';
+import { createTestPrisma, prepareChargers, resetReservations, withPgClient } from '../helpers/db.js';
 
 let prisma: PrismaClient;
 let chargerIds: Record<string, string>;
@@ -150,7 +145,11 @@ describe('time rules enforced by the database', () => {
   });
 
   it('accepts a start and an end on the half hour', async () => {
-    const stored = await reserve('LON-01', new Date('2026-12-20T10:30:00Z'), new Date('2026-12-20T12:30:00Z'));
+    const stored = await reserve(
+      'LON-01',
+      new Date('2026-12-20T10:30:00Z'),
+      new Date('2026-12-20T12:30:00Z'),
+    );
 
     expect(stored.startsAt).toEqual(new Date('2026-12-20T10:30:00Z'));
     expect(stored.endsAt).toEqual(new Date('2026-12-20T12:30:00Z'));
@@ -199,12 +198,8 @@ describe('time rules enforced by the database', () => {
   });
 
   it('rejects a start with seconds or milliseconds', async () => {
-    const withSeconds = await rejectionOf(
-      reserve('LON-01', new Date('2026-12-20T10:00:01Z'), at(12)),
-    );
-    const withMillis = await rejectionOf(
-      reserve('LON-01', new Date('2026-12-20T10:00:00.500Z'), at(12)),
-    );
+    const withSeconds = await rejectionOf(reserve('LON-01', new Date('2026-12-20T10:00:01Z'), at(12)));
+    const withMillis = await rejectionOf(reserve('LON-01', new Date('2026-12-20T10:00:00.500Z'), at(12)));
 
     expect(isCheckViolation(withSeconds)).toBe(true);
     expect(isCheckViolation(withMillis)).toBe(true);
@@ -295,7 +290,9 @@ describe('seed', () => {
     const chargers = await prisma.charger.findMany();
 
     expect(chargers.every((charger) => charger.city.length > 0)).toBe(true);
-    expect(new Set(chargers.map((charger) => charger.city))).toEqual(new Set(['London', 'Manchester', 'Edinburgh']));
+    expect(new Set(chargers.map((charger) => charger.city))).toEqual(
+      new Set(['London', 'Manchester', 'Edinburgh']),
+    );
     const prefixes: Record<string, string> = { London: 'LON', Manchester: 'MAN', Edinburgh: 'EDI' };
     for (const charger of chargers) {
       expect(charger.code.startsWith(prefixes[charger.city]!)).toBe(true);

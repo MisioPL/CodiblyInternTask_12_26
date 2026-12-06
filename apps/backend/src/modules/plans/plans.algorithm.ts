@@ -150,8 +150,7 @@ function assignChargers(
   let previous: number | null = null;
   return blocks.map((block) => {
     const fits = (charger: number) => (runs[charger]?.[block.first] ?? 0) >= block.hours;
-    const charger: number =
-      previous !== null && fits(previous) ? previous : (chargers.find(fits) as number);
+    const charger: number = previous !== null && fits(previous) ? previous : (chargers.find(fits) as number);
     previous = charger;
     return { ...block, charger };
   });

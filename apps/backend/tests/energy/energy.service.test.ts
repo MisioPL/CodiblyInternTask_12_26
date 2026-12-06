@@ -31,9 +31,7 @@ describe('EnergyService', () => {
   });
 
   it('builds the mix from the fetched slots', async () => {
-    const fetchGeneration = vi
-      .fn()
-      .mockResolvedValue([makeSlot('2026-12-03T00:00:00Z', { wind: 40 })]);
+    const fetchGeneration = vi.fn().mockResolvedValue([makeSlot('2026-12-03T00:00:00Z', { wind: 40 })]);
     const service = new EnergyService({ fetchGeneration }, () => new Date('2026-12-03T10:00:00Z'));
 
     const { days, cleanestDate } = await service.getMix();
@@ -67,9 +65,7 @@ describe('EnergyService.getIntervals', () => {
   });
 
   it('turns the fetched slots into intervals', async () => {
-    const fetchGeneration = vi
-      .fn()
-      .mockResolvedValue([makeSlot('2026-12-03T00:00:00Z', { wind: 40 })]);
+    const fetchGeneration = vi.fn().mockResolvedValue([makeSlot('2026-12-03T00:00:00Z', { wind: 40 })]);
     const service = new EnergyService({ fetchGeneration }, () => new Date('2026-12-03T10:00:00Z'));
 
     const { intervals } = await service.getIntervals();

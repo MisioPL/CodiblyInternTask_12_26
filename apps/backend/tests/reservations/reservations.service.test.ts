@@ -90,9 +90,9 @@ describe('ReservationsService.create', () => {
 
     await expect(service.create(USER_A, input)).resolves.toBeDefined();
     current = new Date('2026-12-03T13:00:00Z');
-    await expect(
-      service.create(USER_A, { ...input, chargerId: CHARGER_2 }),
-    ).rejects.toMatchObject({ code: 'IN_PAST' });
+    await expect(service.create(USER_A, { ...input, chargerId: CHARGER_2 })).rejects.toMatchObject({
+      code: 'IN_PAST',
+    });
   });
 
   describe('limit on how far ahead', () => {
@@ -147,7 +147,9 @@ describe('ReservationsService.create', () => {
       const error = await book(USER_B, CHARGER_1, LATEST, 2).catch((e: unknown) => e);
 
       // 12:00 is the closest free slot, but starts after the limit, so 02:00 is offered.
-      const suggestions = (error as ConflictError).details as { suggestions: { kind: string; start: string }[] };
+      const suggestions = (error as ConflictError).details as {
+        suggestions: { kind: string; start: string }[];
+      };
       const nearest = suggestions.suggestions.find((item) => item.kind === 'NEAREST_FREE_SLOT');
       expect(nearest?.start).toBe('2027-01-03T02:00:00.000Z');
     });
@@ -194,10 +196,7 @@ describe('ReservationsService.listMine', () => {
 
     const mine = await service.listMine(USER_A);
 
-    expect(mine.map((item) => item.start)).toEqual([
-      '2026-12-10T10:00:00.000Z',
-      '2026-12-12T10:00:00.000Z',
-    ]);
+    expect(mine.map((item) => item.start)).toEqual(['2026-12-10T10:00:00.000Z', '2026-12-12T10:00:00.000Z']);
     expect(mine[0]!.hours).toBe(2);
   });
 
@@ -218,8 +217,19 @@ describe('ReservationsService.calendar', () => {
     const entries = await service.calendar(USER_A, FROM, TO);
 
     expect(entries).toEqual([
-      { id: own.id, chargerId: CHARGER_1, start: '2026-12-10T10:00:00.000Z', end: '2026-12-10T12:00:00.000Z', mine: true },
-      { chargerId: CHARGER_2, start: '2026-12-10T12:00:00.000Z', end: '2026-12-10T13:00:00.000Z', mine: false },
+      {
+        id: own.id,
+        chargerId: CHARGER_1,
+        start: '2026-12-10T10:00:00.000Z',
+        end: '2026-12-10T12:00:00.000Z',
+        mine: true,
+      },
+      {
+        chargerId: CHARGER_2,
+        start: '2026-12-10T12:00:00.000Z',
+        end: '2026-12-10T13:00:00.000Z',
+        mine: false,
+      },
     ]);
     expect(JSON.stringify(entries[1])).not.toContain(USER_B);
   });

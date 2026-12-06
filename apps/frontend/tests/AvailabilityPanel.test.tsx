@@ -52,9 +52,7 @@ describe('AvailabilityPanel: ideal window is free', () => {
   });
 
   it('lists only the chargers that are free', async () => {
-    await search(
-      makeAvailability({ ideal: { ...IDEAL, available: true, chargerIds: ['c1'] } }),
-    );
+    await search(makeAvailability({ ideal: { ...IDEAL, available: true, chargerIds: ['c1'] } }));
 
     expect(await screen.findByRole('button', { name: 'Zarezerwuj EV-01' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Zarezerwuj EV-02' })).not.toBeInTheDocument();
@@ -65,9 +63,7 @@ describe('AvailabilityPanel: ideal window is taken', () => {
   it('warns that every charger is taken', async () => {
     await search(taken());
 
-    expect(await screen.findByRole('note')).toHaveTextContent(
-      'jest zajęte na wszystkich ładowarkach',
-    );
+    expect(await screen.findByRole('note')).toHaveTextContent('jest zajęte na wszystkich ładowarkach');
   });
 
   it('offers the best free window with how much less clean it is', async () => {
@@ -145,10 +141,7 @@ describe('AvailabilityPanel: ideal window is taken', () => {
 
 describe('AvailabilityPanel: without a booking handler', () => {
   it('shows the answer but no booking buttons', async () => {
-    vi.stubGlobal(
-      'fetch',
-      withAvailability(vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()))),
-    );
+    vi.stubGlobal('fetch', withAvailability(vi.fn().mockResolvedValue(jsonResponse(makeWindowResult()))));
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Znajdź najlepsze okno' }));
