@@ -184,4 +184,13 @@ describe('DateField', () => {
 
     expect(field()).toHaveValue('05.12.26');
   });
+
+  it('draws the calendar button as an icon that a screen reader skips, named by the button itself', () => {
+    renderWithProviders(<DateField id="d" value="2026-12-05" onChange={() => undefined} />);
+
+    const button = screen.getByRole('button', { name: 'Wybierz z kalendarza' });
+
+    expect(button).toHaveTextContent('');
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
 });

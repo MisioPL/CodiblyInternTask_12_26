@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EnergyMixSection } from '../src/features/energy-mix/EnergyMixSection';
@@ -18,14 +18,25 @@ describe('EnergyMixSection', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Ładowanie danych');
   });
 
+  it('gives the chart to a screen reader as a table with a row per day and a column per fuel', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeEnergyMix())));
+
+    renderWithProviders(<EnergyMixSection />);
+
+    const table = await screen.findByRole('table', { name: 'Miks energetyczny w kolejnych dniach' });
+    expect(within(table).getAllByRole('row')).toHaveLength(1 + 3);
+    expect(within(table).getByRole('columnheader', { name: 'Wiatr' })).toBeInTheDocument();
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(3);
+  });
+
   it('renders a card per day and marks the cleanest one', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeEnergyMix())));
 
     renderWithProviders(<EnergyMixSection />);
 
-    expect(await screen.findByText('60.0%')).toBeInTheDocument();
-    expect(screen.getByText('30.0%')).toBeInTheDocument();
-    expect(screen.getByText('45.0%')).toBeInTheDocument();
+    expect(await screen.findByText('60.0%', { selector: '.day-card__value' })).toBeInTheDocument();
+    expect(screen.getByText('30.0%', { selector: '.day-card__value' })).toBeInTheDocument();
+    expect(screen.getByText('45.0%', { selector: '.day-card__value' })).toBeInTheDocument();
     expect(screen.getAllByText('Najczystszy dzień')).toHaveLength(1);
     expect(screen.queryByText('Ładowanie danych…')).not.toBeInTheDocument();
   });
@@ -54,7 +65,7 @@ describe('EnergyMixSection', () => {
 
     renderWithProviders(<EnergyMixSection />);
 
-    await screen.findByText('60.0%');
+    await screen.findByText('60.0%', { selector: '.day-card__value' });
     expect(screen.queryByText('Najczystszy dzień')).not.toBeInTheDocument();
   });
 
@@ -91,7 +102,7 @@ describe('EnergyMixSection', () => {
     renderWithProviders(<EnergyMixSection />);
     await user.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
 
-    expect(await screen.findByText('60.0%')).toBeInTheDocument();
+    expect(await screen.findByText('60.0%', { selector: '.day-card__value' })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

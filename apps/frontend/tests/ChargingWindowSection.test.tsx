@@ -30,7 +30,7 @@ describe('ChargingWindowSection', () => {
     fireEvent.change(screen.getByLabelText(/Czas ładowania/), { target: { value: '4' } });
     await userEvent.click(submitButton());
 
-    await screen.findByText('66.0%');
+    await screen.findByText('66.0%', { selector: '.window-result__value' });
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:3001/api/charging-window?hours=4',
       expect.anything(),
@@ -47,7 +47,7 @@ describe('ChargingWindowSection', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Biomasa' }));
     await userEvent.click(submitButton());
 
-    await screen.findByText('66.0%');
+    await screen.findByText('66.0%', { selector: '.window-result__value' });
     expect(fetchMock.mock.calls[0]![0]).toBe(
       'http://localhost:3001/api/charging-window?hours=3&sources=wind%2Csolar',
     );
@@ -69,7 +69,7 @@ describe('ChargingWindowSection', () => {
 
     await userEvent.click(submitButton());
 
-    expect(await screen.findByText('66.0%')).toBeInTheDocument();
+    expect(await screen.findByText('66.0%', { selector: '.window-result__value' })).toBeInTheDocument();
     expect(screen.getByText(/03:30 – 06:30/, { selector: '.window-result__range' })).toBeInTheDocument();
     expect(screen.getByText('Najlepsze okno ładowania (3 h)')).toBeInTheDocument();
     expect(screen.getByText('średni udział czystej energii')).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('ChargingWindowSection', () => {
 
     await userEvent.click(submitButton());
 
-    await screen.findByText('66.0%');
+    await screen.findByText('66.0%', { selector: '.window-result__value' });
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe('ChargingWindowSection', () => {
     await userEvent.click(submitButton());
     await userEvent.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
 
-    expect(await screen.findByText('66.0%')).toBeInTheDocument();
+    expect(await screen.findByText('66.0%', { selector: '.window-result__value' })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -219,7 +219,7 @@ describe('ChargingWindowSection', () => {
     renderWithProviders(<ChargingWindowSection />);
 
     await userEvent.click(submitButton());
-    await screen.findByText('66.0%');
+    await screen.findByText('66.0%', { selector: '.window-result__value' });
     fireEvent.change(screen.getByLabelText(/Czas ładowania/), { target: { value: '5' } });
     await userEvent.click(submitButton());
 

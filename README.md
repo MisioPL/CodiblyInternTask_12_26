@@ -115,7 +115,8 @@ Nie miałem możliwości dopytać klienta, więc część decyzji podjąłem sam
 - **„Dwa kolejne dni”** rozumiem jako jutro i pojutrze wg daty UK. Dzisiejsze sloty służą tylko do porównania „start od teraz” i do kontekstu wykresu.
 - **Najlepsze okno maksymalizuje łączny udział wybranych źródeł.** Domyślnie zaznaczone są wszystkie czyste źródła; formularz mówi to wprost i ma przyciski „Zaznacz wszystkie” i „Wyczyść”. Gdy kilka okien daje dokładnie taki sam udział (równa suma co do 0,1 pkt proc.), pokazuję je wszystkie (do 5, od najwcześniejszego), każde z własnym przyciskiem rezerwacji. Okna przesunięte o pół godziny w płaskim fragmencie prognozy też liczą się jako remis.
 - **Rezerwacja z podglądem i bez nakładania.** W formularzu pod każdą ładowarką jest jej wykres wybranego dnia, a wybrany termin rysuje się na nim jako podgląd, na czerwono tam, gdzie nachodzi na inną rezerwację. Zajętą ładowarkę da się wybrać, żeby to zobaczyć, ale przycisk „Zarezerwuj” jest wtedy zablokowany. To samo dotyczy części planu: plan z nakładającą się częścią nie da się zarezerwować.
-- **Potwierdzenie każdej zmiany rezerwacji.** Rezerwacja (pojedyncza i plan) oraz anulowanie (z listy i z kalendarza, także całego planu) pytają o zgodę w oknie modalnym dostępnym z klawiatury i dla czytników ekranu: fokus na bezpiecznej odpowiedzi, `Escape` znaczy „nie”.
+- **Potwierdzenie każdej zmiany rezerwacji.** Rezerwacja (pojedyncza i plan) oraz anulowanie (z listy i z kalendarza, także całego planu) pytają o zgodę w oknie modalnym dostępnym z klawiatury i dla czytników ekranu: fokus na bezpiecznej odpowiedzi, `Escape` znaczy „nie”, a `Tab` krąży po wszystkim, co może przyjąć fokus w oknie (przyciski, pola, linki).
+- **Wykresy mają tekstowy odpowiednik.** Wykres miksu i wykres wokół okna są dla czytnika ekranu obrazkami, więc obok każdego jest ukryta wizualnie tabela z tymi samymi liczbami (dzień × paliwo; przedział × udział czystej energii z zaznaczeniem, które wchodzą w wybrane okno). Przycisk kalendarza ma ikonę SVG ukrytą przed czytnikiem i nazwę „Wybierz z kalendarza”.
 - **Zakres widoku: od 30.11.26 do dziś + 31 dni** (wykres Gantta i kalendarz). Dni minione są dozwolone, ale z komunikatem, że to zapis przeszłości; minione godziny w kalendarzu mają szare tło, a minione rezerwacje (moje i cudze) mają osobne, przygaszone kolory. Trwająca rezerwacja ma animowany pasek ładowania (sam CSS, wyłączany przy `prefers-reduced-motion`). Daty wszędzie w formacie `dd.mm.rr`, w polu wpisywanym z klawiatury z przyciskiem kalendarza.
 
 **Decyzje techniczne:**
@@ -145,7 +146,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
 - **CI (GitHub Actions)** uruchamia lint, typy, testy i build obu aplikacji.
 
-Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 719 testów w 42 plikach.
+Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 728 testów w 43 plikach.
 
 ## Dodatki ponad wymagania
 

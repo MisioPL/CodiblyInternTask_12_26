@@ -74,6 +74,32 @@ describe('ConfirmDialog', () => {
     expect(confirm).toHaveFocus();
   });
 
+  it('keeps Tab inside the dialog through a field or a link in it, not only the buttons', async () => {
+    renderWithProviders(
+      <>
+        <button type="button">before</button>
+        <ConfirmDialog title="Pytanie" confirmLabel="Tak, rób" onConfirm={vi.fn()} onCancel={vi.fn()}>
+          <label>
+            Powód <input />
+          </label>
+          <a href="#info">Więcej</a>
+        </ConfirmDialog>
+      </>,
+    );
+
+    // The focus starts on "Nie, wróć"; after "Tak, rób", the last stop, Tab goes back to the first.
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Tak, rób' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: 'Powód' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: 'Więcej' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Nie, wróć' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('link', { name: 'Więcej' })).toHaveFocus();
+  });
+
   it('gives the focus back to where it was when it goes away', () => {
     const { unmount } = renderWithProviders(<button type="button">opener</button>);
     const opener = screen.getByRole('button', { name: 'opener' });

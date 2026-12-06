@@ -195,7 +195,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Znajdź najlepsze okno' }));
 
     expect(await screen.findByText('Sprawdzam dostępność ładowarek…')).toBeVisible();
-    expect(screen.getByText('66.0%')).toBeVisible();
+    expect(screen.getByText('66.0%', { selector: '.window-result__value' })).toBeVisible();
   });
 
   it('keeps the window result and offers a retry when the availability fails', async () => {
@@ -218,7 +218,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Znajdź najlepsze okno' }));
 
     const alert = await screen.findByRole('alert');
-    expect(screen.getByText('66.0%')).toBeVisible();
+    expect(screen.getByText('66.0%', { selector: '.window-result__value' })).toBeVisible();
     await userEvent.click(within(alert).getByRole('button', { name: 'Spróbuj ponownie' }));
 
     expect(await screen.findByText(/jest wolne na:/)).toBeVisible();
