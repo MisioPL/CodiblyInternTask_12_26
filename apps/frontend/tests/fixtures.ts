@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SLOT_MS } from '../src/lib/time';
 import type {
   AvailableWindowResult,
   ChargingPlanResult,
@@ -66,7 +67,6 @@ export function makeWindowResult(overrides: Partial<ChargingWindowResult> = {}):
   };
 }
 
-const SLOT_MS = 30 * 60_000;
 
 export function makeInterval(
   from: string,

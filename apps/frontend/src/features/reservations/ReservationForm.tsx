@@ -8,6 +8,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
+import { DAY_MS } from '../../lib/time';
 import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
@@ -26,7 +27,6 @@ import {
 } from './slot';
 import { useChargerCity } from './useChargerCity';
 
-const DAY_MS = 24 * 60 * 60_000;
 const DEFAULT_START_MINUTES = 10 * 60;
 const DEFAULT_HOURS = 2;
 

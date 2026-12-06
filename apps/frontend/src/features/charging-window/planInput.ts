@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiError } from '../../api/client';
 import { zonedToUtc } from '../../lib/timeZone';
 
+// The most parts a charge may be split into (see shared/domain.json).
 export const MAX_PARTS = 3;
 export const PART_CHOICES = Array.from({ length: MAX_PARTS }, (_, index) => index + 1);
 

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { FIVE_MINUTES_MS } from '../lib/time';
 import { apiGet } from './client';
 import { energyIntervalsSchema, energyMixSchema } from './schemas';
 
-const FIVE_MINUTES_MS = 5 * 60_000;
 
 export function useEnergyMix() {
   return useQuery({

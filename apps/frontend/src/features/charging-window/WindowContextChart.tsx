@@ -10,8 +10,9 @@ import {
 } from "recharts";
 import type { ContextSlot } from "../../api/types";
 import { useI18n } from "../../i18n/I18nContext";
-import { SLOT_MS, percentDomain, toContextPoints } from "../../lib/chart";
+import { percentDomain, toContextPoints } from "../../lib/chart";
 import { formatDateTime, formatPercent, formatTime } from "../../lib/format";
+import { SLOT_MS } from '../../lib/time';
 import { useTimeZone } from "../../lib/timeZoneContext";
 import { TOOLTIP_STYLES } from "../../lib/chartTooltip";
 

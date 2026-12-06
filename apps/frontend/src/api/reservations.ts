@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { FIVE_MINUTES_MS } from '../lib/time';
 import { AVAILABLE_WINDOW_KEY } from './chargingWindow';
 import { PLAN_KEY } from './chargingPlan';
 import { apiDelete, apiGet, apiPost } from './client';
@@ -27,7 +28,7 @@ export function useChargers() {
     queryKey: ['chargers'],
     queryFn: async ({ signal }) =>
       (await apiGet('/api/chargers', chargersSchema, signal)).chargers,
-    staleTime: 10 * 60_000,
+    staleTime: 2 * FIVE_MINUTES_MS,
   });
 }
 

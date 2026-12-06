@@ -1,0 +1,11 @@
+{
+  "_comment": "Values both applications must agree on. The backend and the frontend each keep them in code; a test in each (backend/tests/contract, frontend/tests/domainContract.test.ts) fails when the code and this file differ, so changing one of them means changing all three.",
+  "minChargingHours": 1,
+  "maxChargingHours": 6,
+  "maxPlanParts": 3,
+  "maxReservationAheadDays": 31,
+  "startStepMinutes": 30,
+  "slotMinutes": 30,
+  "fuels": ["wind", "solar", "hydro", "nuclear", "biomass", "gas", "coal", "imports", "other"],
+  "cleanFuels": ["wind", "solar", "hydro", "nuclear", "biomass"]
+}

@@ -1,8 +1,7 @@
 import { formatTime } from '../../lib/format';
+import { DAY_MS, HOUR_MS } from '../../lib/time';
 import { zonedToUtc } from '../../lib/timeZone';
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 
 export interface DayRange {
   from: Date;

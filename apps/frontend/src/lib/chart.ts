@@ -1,6 +1,5 @@
 import type { ContextSlot } from '../api/types';
-
-export const SLOT_MS = 30 * 60_000;
+import { SLOT_MS } from './time';
 
 export interface ContextPoint {
   t: number;

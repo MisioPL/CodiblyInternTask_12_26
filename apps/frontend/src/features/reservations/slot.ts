@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { suggestionSchema } from '../../api/schemas';
 import type { Suggestion } from '../../api/types';
+import { DAY_MS } from '../../lib/time';
 import { addHours, dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 
 export type SlotProblem = 'INVALID_HOUR' | 'IN_PAST' | 'TOO_FAR';
 
-// Mirrors the backend limit on how far ahead a reservation may start.
+// A reservation starts on the full or the half hour (minutes).
+export const START_STEP_MINUTES = 30;
+
+// Mirrors the backend limit on how far ahead a reservation may start (see shared/domain.json).
 export const MAX_RESERVATION_AHEAD_DAYS = 31;
-const DAY_MS = 24 * 60 * 60_000;
 
 export interface Slot {
   start: Date;

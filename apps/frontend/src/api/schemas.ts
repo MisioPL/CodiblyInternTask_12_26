@@ -4,19 +4,12 @@ import { z } from 'zod';
 // from these schemas (see types.ts), so a response and its type cannot drift apart. Fields the
 // server adds later are ignored; a missing or mistyped one is an error.
 
-export const FUELS = [
-  'biomass',
-  'nuclear',
-  'hydro',
-  'wind',
-  'solar',
-  'gas',
-  'coal',
-  'imports',
-  'other',
-] as const;
+// The fuels in the order they are shown, and which of them count as clean energy. The one list
+// of fuels in the app: everything else is derived from it.
+export const CLEAN_FUELS = ['wind', 'solar', 'hydro', 'nuclear', 'biomass'] as const;
+export const FUELS = [...CLEAN_FUELS, 'gas', 'coal', 'imports', 'other'] as const;
 const fuel = z.enum(FUELS);
-const cleanSource = z.enum(['biomass', 'nuclear', 'hydro', 'wind', 'solar']);
+const cleanSource = z.enum(CLEAN_FUELS);
 
 export const energyMixSchema = z.object({
   days: z.array(

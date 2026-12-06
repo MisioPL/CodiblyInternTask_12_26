@@ -1,9 +1,14 @@
 import { DateField } from '../../components/DateField';
 import { useI18n } from '../../i18n/I18nContext';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../lib/sources';
+import { START_STEP_MINUTES } from './slot';
 
-// A reservation starts on the full or the half hour: 48 choices, as minutes since midnight.
-const START_TIMES = Array.from({ length: 48 }, (_, index) => index * 30);
+// The times a reservation may start at, as minutes since midnight.
+const MINUTES_PER_DAY = 24 * 60;
+const START_TIMES = Array.from(
+  { length: MINUTES_PER_DAY / START_STEP_MINUTES },
+  (_, index) => index * START_STEP_MINUTES,
+);
 const HOUR_OPTIONS = Array.from(
   { length: MAX_CHARGING_HOURS - MIN_CHARGING_HOURS + 1 },
   (_, index) => MIN_CHARGING_HOURS + index,

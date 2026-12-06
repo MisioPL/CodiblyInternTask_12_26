@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { CLEAN_SOURCES } from '../lib/sources';
+import { FIVE_MINUTES_MS } from '../lib/time';
 import { apiGet } from './client';
 import { availableWindowSchema, chargingWindowSchema } from './schemas';
 import type { WindowParams } from './types';
 
-const FIVE_MINUTES_MS = 5 * 60_000;
 
 function windowQuery({ hours, sources }: WindowParams): string {
   const query = new URLSearchParams({ hours: String(hours) });

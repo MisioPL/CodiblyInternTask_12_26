@@ -76,6 +76,7 @@ apps/backend    Node 22, TypeScript, Express 5, Zod, Prisma (adapter pg), Neon
   src/shared                cache z single-flight, czas, błędy
   prisma/                   schema i migracje (część constraintów w SQL)
 apps/frontend   React 19, Vite, TanStack Query, Recharts, FullCalendar
+shared/          wartości, w których backend i frontend muszą się zgadzać (domain.json)
 docs/PLAN.md    początkowa specyfikacja i kolejność prac (aktualny opis jest w tym README)
 ```
 
@@ -144,9 +145,10 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Testy API (Supertest)** sprawdzają kody błędów i kształt odpowiedzi dla każdej ścieżki: walidację, limity zapytań, nagłówki cache (`304`), 409 z podpowiedziami i konta (rejestracja, logowanie, wygasłe i sfałszowane sesje).
 - **Czas jest wstrzykiwany**, więc testy nie zależą od zegara i strefy maszyny.
 - **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
+- **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, typy, testy i build obu aplikacji.
 
-Stan: backend 2276 testów w 46 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 728 testów w 43 plikach.
+Stan: backend 2278 testów w 47 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 730 testów w 44 plikach.
 
 ## Dodatki ponad wymagania
 

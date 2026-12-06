@@ -1,7 +1,8 @@
 import type { Fuel, Interval } from '../api/types';
-import { SLOT_MS, insertGaps } from './chart';
+import { insertGaps } from './chart';
+import { HOUR_MS, SLOT_MS } from './time';
 
-const SIX_HOURS_MS = 6 * 60 * 60_000;
+const SIX_HOURS_MS = 6 * HOUR_MS;
 
 export interface SourcePoint {
   t: number;

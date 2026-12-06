@@ -1,6 +1,6 @@
 export const DEFAULT_TIME_ZONE = 'Europe/London';
 
-const HOUR_MS = 60 * 60_000;
+import { HOUR_MS, MINUTE_MS } from './time';
 
 const partsFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -39,7 +39,7 @@ function offsetMs(instantMs: number, timeZone: string): number {
 
 // Offset of a zone from UTC at an instant as "+1", "+0", "-5" or "+5:30" (summer time counts).
 export function formatUtcOffset(timeZone: string, at: Date = new Date()): string {
-  const minutes = Math.round(offsetMs(at.getTime(), timeZone) / 60_000);
+  const minutes = Math.round(offsetMs(at.getTime(), timeZone) / MINUTE_MS);
   const sign = minutes < 0 ? '-' : '+';
   const hours = Math.floor(Math.abs(minutes) / 60);
   const rest = Math.abs(minutes) % 60;
