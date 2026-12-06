@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
 import type { Config } from './config.js';
 import { createAccountsRouter } from './modules/accounts/accounts.router.js';
 import type { AccountsService } from './modules/accounts/accounts.service.js';
@@ -47,6 +48,15 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   const app = express();
 
   app.set('trust proxy', config.TRUST_PROXY);
+  // The API sends JSON only, so nothing it sends may be loaded or framed as a page. Its answers are
+  // read by the frontend from another address, hence the resource policy.
+  app.use(
+    helmet({
+      contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
   app.use(cors({ origin: config.CORS_ORIGIN }));
   app.use(express.json());
 
