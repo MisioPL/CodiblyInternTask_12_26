@@ -48,6 +48,8 @@ function ReservationItem({
   const { timeZone } = useTimeZone();
   const { t } = useI18n();
   const over = new Date(reservation.end).getTime() <= now.getTime();
+  // A reservation that has begun is history: the server refuses to cancel it.
+  const started = new Date(reservation.start).getTime() <= now.getTime();
   const range = formatWindowRange(reservation.start, reservation.end, timeZone);
   const { charger } = reservation;
 
@@ -63,8 +65,8 @@ function ReservationItem({
           {range} · {t('common.hours', { n: reservation.hours })}
         </div>
       </div>
-      {over ? (
-        <span className="hint">{t('reservations.over')}</span>
+      {started ? (
+        <span className="hint">{t(over ? 'reservations.over' : 'reservations.inProgress')}</span>
       ) : (
         <button
           type="button"

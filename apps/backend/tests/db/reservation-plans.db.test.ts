@@ -293,5 +293,21 @@ describe('repository on a real database', () => {
     it('answers false for an id that does not exist', async () => {
       expect(await repository.deleteOwned(randomUUID(), USER_A)).toBe(false);
     });
+
+    it('with a time given, removes only the parts that start after it', async () => {
+      const saved = await repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
+
+      expect(await repository.deleteOwned(saved[1]!.id, USER_A, new Date(at(11)))).toBe(true);
+
+      expect((await rows()).map((kept) => kept.id)).toEqual([saved[0]!.id]);
+    });
+
+    it('finds only the reservation of the owner', async () => {
+      const saved = await repository.create(row('LON-01', 10, 12));
+
+      expect((await repository.findOwned(saved.id, USER_A))?.id).toBe(saved.id);
+      expect(await repository.findOwned(saved.id, USER_B)).toBeNull();
+      expect(await repository.findOwned(randomUUID(), USER_A)).toBeNull();
+    });
   });
 });

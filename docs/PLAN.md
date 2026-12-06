@@ -136,7 +136,7 @@ Użytkownik: nagłówek `X-User-Id` (UUID generowany na froncie i trzymany w loc
 | `GET /api/reservations/calendar?from&to` | wszystkie zajęte terminy (cudze bez `user_id`, własne oznaczone `mine: true`) |
 | `POST /api/reservations` | `{ chargerId, start, hours }` → 201 |
 | `POST /api/reservation-plans` | (opcjonalne) `{ parts: [{ chargerId, start, hours }] }` (2–3 części) → 201 `{ planId, hours, reservations }`; wszystkie części albo żadna (transakcja); przy 409 `details.parts` wskazuje zajęte części |
-| `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji (cały plan, jeśli ma `plan_id`) → 204 |
+| `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji, która się nie zaczęła (inaczej 422 `ALREADY_STARTED`); dla planu usuwa części, które się nie zaczęły → 204 |
 
 Każda odpowiedź `energy` i `charging-window` ma nagłówek `ETag` z wersją danych; przy `If-None-Match` → `304`.
 

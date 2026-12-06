@@ -42,6 +42,7 @@ describe('getErrorMessage in a chosen language', () => {
     'NOT_ENOUGH_DATA',
     'SLOT_TAKEN',
     'IN_PAST',
+    'ALREADY_STARTED',
     'TOO_FAR',
     'RATE_LIMITED',
     'VALIDATION_ERROR',

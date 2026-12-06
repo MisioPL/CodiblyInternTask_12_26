@@ -24,6 +24,7 @@ const unusedReservations: ReservationsRepository = {
   findByUser: async () => [],
   findOverlapping: async () => [],
   findByCharger: async () => [],
+  findOwned: async () => null,
   deleteOwned: async () => false,
 };
 

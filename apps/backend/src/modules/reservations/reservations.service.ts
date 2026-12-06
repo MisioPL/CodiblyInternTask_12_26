@@ -141,11 +141,18 @@ export class ReservationsService {
     return records.map((record) => toCalendarEntry(record, userId));
   }
 
-  // A reservation of somebody else looks the same as one that does not exist.
+  // A reservation of somebody else looks the same as one that does not exist. One that has begun
+  // (or is over) is history and stays. Cancelling a part of a plan cancels the parts of the plan
+  // that have not begun yet.
   async cancel(userId: string, id: string): Promise<void> {
-    if (!(await this.repository.deleteOwned(id, userId))) {
-      throw new NotFoundError('Reservation not found');
+    const found = await this.repository.findOwned(id, userId);
+    if (!found) throw new NotFoundError('Reservation not found');
+
+    const now = this.now();
+    if (found.startsAt.getTime() <= now.getTime()) {
+      throw new DomainError('ALREADY_STARTED', 'A reservation that has started cannot be cancelled');
     }
+    await this.repository.deleteOwned(id, userId, now);
   }
 
   // Advice only: if looking for alternatives fails, the conflict is still reported without them.

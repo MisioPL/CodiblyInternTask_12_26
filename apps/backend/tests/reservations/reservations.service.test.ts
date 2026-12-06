@@ -174,6 +174,7 @@ describe('ReservationsService.create', () => {
         findByUser: vi.fn(),
         findOverlapping: vi.fn(),
         findByCharger: vi.fn(),
+        findOwned: vi.fn(),
         deleteOwned: vi.fn(),
       },
       MEMORY_CHARGERS,

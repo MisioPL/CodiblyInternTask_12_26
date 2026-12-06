@@ -93,13 +93,17 @@ export class InMemoryReservations implements ReservationsRepository {
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
-  // Cancelling one part of a plan cancels the whole plan.
-  async deleteOwned(id: string, userId: string): Promise<boolean> {
+  async findOwned(id: string, userId: string): Promise<ReservationRecord | null> {
+    return this.rows.find((row) => row.id === id && row.userId === userId) ?? null;
+  }
+
+  // Cancelling one part of a plan cancels the whole plan (the parts that start after `startingAfter`).
+  async deleteOwned(id: string, userId: string, startingAfter?: Date): Promise<boolean> {
     const found = this.rows.find((row) => row.id === id && row.userId === userId);
     if (!found) return false;
-    const doomed = found.planId
-      ? this.rows.filter((row) => row.planId === found.planId && row.userId === userId)
-      : [found];
+    const doomed = (
+      found.planId ? this.rows.filter((row) => row.planId === found.planId && row.userId === userId) : [found]
+    ).filter((row) => !startingAfter || row.startsAt > startingAfter);
     for (const row of doomed) this.rows.splice(this.rows.indexOf(row), 1);
     return true;
   }

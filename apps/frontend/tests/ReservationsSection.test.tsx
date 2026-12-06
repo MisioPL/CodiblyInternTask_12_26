@@ -528,6 +528,33 @@ describe('ReservationsSection: my reservations', () => {
     expect(screen.queryByRole('button', { name: /Anuluj/ })).not.toBeInTheDocument();
   });
 
+  it('marks a reservation in progress and offers no cancel button', async () => {
+    stubBackend({
+      mine: [reservation({ start: '2026-07-01T11:00:00.000Z', end: '2026-07-01T12:30:00.000Z' })],
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    expect(await screen.findByText('W trakcie')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Anuluj/ })).not.toBeInTheDocument();
+  });
+
+  it('takes the cancel button away by itself when the reservation starts', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOW });
+    // Starts half an hour from now.
+    stubBackend({
+      mine: [reservation({ start: '2026-07-01T12:30:00.000Z', end: '2026-07-01T13:30:00.000Z' })],
+    });
+    renderWithProviders(<ReservationsSection />);
+    await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31 * 60_000);
+    });
+
+    expect(screen.getByText('W trakcie')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Anuluj rezerwację EV-01/ })).not.toBeInTheDocument();
+  });
+
   it('marks a reservation as finished by itself when its end passes', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOW });
     // Ends half an hour from now.
@@ -535,7 +562,7 @@ describe('ReservationsSection: my reservations', () => {
       mine: [reservation({ start: '2026-07-01T11:00:00.000Z', end: '2026-07-01T12:30:00.000Z' })],
     });
     renderWithProviders(<ReservationsSection />);
-    await screen.findByRole('button', { name: /Anuluj rezerwację EV-01/ });
+    await screen.findByText('W trakcie');
     expect(screen.queryByText('Zakończona')).not.toBeInTheDocument();
 
     await act(async () => {

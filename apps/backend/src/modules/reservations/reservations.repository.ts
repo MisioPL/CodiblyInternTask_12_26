@@ -11,9 +11,12 @@ export interface ReservationsRepository {
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]>;
   // Reservations of one charger that overlap the half-open range [from, to).
   findByCharger(chargerId: string, from: Date, to: Date): Promise<ReservationRecord[]>;
+  // The user's own reservation, or null when there is none with that id.
+  findOwned(id: string, userId: string): Promise<ReservationRecord | null>;
   // Returns false when the user has no such reservation. A reservation that belongs to a plan
-  // takes all the other parts of the plan with it.
-  deleteOwned(id: string, userId: string): Promise<boolean>;
+  // takes the other parts of the plan with it; with `startingAfter` only the parts that start
+  // later than that are removed, so a part that has begun stays.
+  deleteOwned(id: string, userId: string, startingAfter?: Date): Promise<boolean>;
 }
 
 // Two transactions that insert overlapping reservations at the same moment each find the other's
@@ -80,15 +83,21 @@ export class PrismaReservationsRepository implements ReservationsRepository {
     });
   }
 
-  async deleteOwned(id: string, userId: string): Promise<boolean> {
+  findOwned(id: string, userId: string): Promise<ReservationRecord | null> {
+    return this.prisma.reservation.findFirst({ where: { id, userId }, include: withCharger });
+  }
+
+  async deleteOwned(id: string, userId: string, startingAfter?: Date): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.reservation.findFirst({
         where: { id, userId },
         select: { planId: true },
       });
       if (!found) return false;
-      const where = found.planId ? { planId: found.planId, userId } : { id, userId };
-      await tx.reservation.deleteMany({ where });
+      const owned = found.planId ? { planId: found.planId, userId } : { id, userId };
+      await tx.reservation.deleteMany({
+        where: startingAfter ? { ...owned, startsAt: { gt: startingAfter } } : owned,
+      });
       return true;
     });
   }

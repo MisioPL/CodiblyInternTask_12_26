@@ -431,3 +431,63 @@ describe('CORS for the reservation calls', () => {
     expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
   });
 });
+
+describe('DELETE /api/reservations/:id for reservations that have begun', () => {
+  // "Now" is 2026-12-03T10:00Z.
+  const row = (startHour: number, endHour: number, day = 3) => ({
+    chargerId: CHARGER_1,
+    userId: USER_A,
+    startsAt: new Date(Date.UTC(2026, 11, day, startHour)),
+    endsAt: new Date(Date.UTC(2026, 11, day, endHour)),
+  });
+  const cancel = (app: Express, id: string) =>
+    request(app).delete(`/api/reservations/${id}`).set('X-User-Id', USER_A);
+
+  it('refuses a reservation in progress with 422 ALREADY_STARTED and keeps it', async () => {
+    const { app, repository } = setup();
+    const inProgress = await repository.create(row(9, 11));
+
+    const res = await cancel(app, inProgress.id);
+
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('ALREADY_STARTED');
+    expect(repository.rows).toHaveLength(1);
+  });
+
+  it('refuses a reservation that is over', async () => {
+    const { app, repository } = setup();
+    const over = await repository.create(row(6, 8));
+
+    expect((await cancel(app, over.id)).status).toBe(422);
+    expect(repository.rows).toHaveLength(1);
+  });
+
+  it('refuses a reservation that starts exactly now', async () => {
+    const { app, repository } = setup();
+    const starting = await repository.create(row(10, 12));
+
+    expect((await cancel(app, starting.id)).status).toBe(422);
+  });
+
+  it('cancelling an upcoming part of a plan keeps the part that has begun', async () => {
+    const { app, repository } = setup();
+    const planId = 'aaaaaaaa-0000-4000-8000-000000000001';
+    const [begun, upcoming] = await repository.createPlan(planId, [row(9, 11), row(14, 16)]);
+
+    const res = await cancel(app, upcoming!.id);
+
+    expect(res.status).toBe(204);
+    expect(repository.rows.map((kept) => kept.id)).toEqual([begun!.id]);
+  });
+
+  it('refuses the part that has begun even though the plan has upcoming parts', async () => {
+    const { app, repository } = setup();
+    const [begun] = await repository.createPlan('aaaaaaaa-0000-4000-8000-000000000002', [
+      row(9, 11),
+      row(14, 16),
+    ]);
+
+    expect((await cancel(app, begun!.id)).status).toBe(422);
+    expect(repository.rows).toHaveLength(2);
+  });
+});
