@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
 import type { ChargerDto } from '../../src/modules/chargers/chargers.types.js';
 import { logger } from '../../src/shared/logger.js';
-import { buildApp, type BuildAppOptions } from '../helpers/app.js';
+import { bearer, buildApp, type BuildAppOptions } from '../helpers/app.js';
 import {
   CHARGER_1,
   CHARGER_2,
@@ -45,10 +45,11 @@ const twoParts = () => ({ parts: [part(CHARGER_1, FIRST), part(CHARGER_2, SECOND
 
 const bookPlan = (app: Express, user: string | undefined, body: unknown) => {
   const req = request(app).post('/api/reservation-plans');
-  if (user) req.set('X-User-Id', user);
+  if (user) req.set('Authorization', bearer(user));
   return req.send(body as object);
 };
-const mine = (app: Express, user = USER_A) => request(app).get('/api/reservations').set('X-User-Id', user);
+const mine = (app: Express, user = USER_A) =>
+  request(app).get('/api/reservations').set('Authorization', bearer(user));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -152,7 +153,7 @@ describe('POST /api/reservation-plans', () => {
 
     const calendar = await request(app)
       .get('/api/reservations/calendar?from=2026-12-10T00:00:00Z&to=2026-12-11T00:00:00Z')
-      .set('X-User-Id', USER_B);
+      .set('Authorization', bearer(USER_B));
 
     expect(calendar.body.reservations).toHaveLength(2);
     expect(calendar.body.reservations.every((entry: { mine: boolean }) => entry.mine === false)).toBe(true);
@@ -179,17 +180,16 @@ describe('POST /api/reservation-plans', () => {
       expect(repository.rows).toHaveLength(0);
     });
 
-    it('answers 400 without a user id, and for a user id that is not a UUID', async () => {
+    it('answers 401 without a session', async () => {
       const { app } = setup();
 
-      expect((await bookPlan(app, undefined, twoParts())).status).toBe(400);
-      expect((await bookPlan(app, 'someone', twoParts())).status).toBe(400);
+      expect((await bookPlan(app, undefined, twoParts())).status).toBe(401);
     });
 
     it('answers 400 for a body that is not JSON', async () => {
       const res = await request(setup().app)
         .post('/api/reservation-plans')
-        .set('X-User-Id', USER_A)
+        .set('Authorization', bearer(USER_A))
         .set('Content-Type', 'application/json')
         .send('{ nope');
 
@@ -291,7 +291,7 @@ describe('POST /api/reservation-plans', () => {
       const { app, repository } = setup();
       await request(app)
         .post('/api/reservations')
-        .set('X-User-Id', USER_B)
+        .set('Authorization', bearer(USER_B))
         .send(part(CHARGER_2, '2026-12-10T13:00:00Z', 2));
 
       const res = await bookPlan(app, USER_A, twoParts());
@@ -305,8 +305,14 @@ describe('POST /api/reservation-plans', () => {
 
     it('names every part that is taken, by its place in the request', async () => {
       const { app } = setup();
-      await request(app).post('/api/reservations').set('X-User-Id', USER_B).send(part(CHARGER_1, FIRST));
-      await request(app).post('/api/reservations').set('X-User-Id', USER_B).send(part(CHARGER_2, SECOND));
+      await request(app)
+        .post('/api/reservations')
+        .set('Authorization', bearer(USER_B))
+        .send(part(CHARGER_1, FIRST));
+      await request(app)
+        .post('/api/reservations')
+        .set('Authorization', bearer(USER_B))
+        .send(part(CHARGER_2, SECOND));
 
       const res = await bookPlan(app, USER_A, { parts: [part(CHARGER_2, SECOND), part(CHARGER_1, FIRST)] });
 
@@ -316,7 +322,10 @@ describe('POST /api/reservation-plans', () => {
 
     it('answers 409 when the plan collides with a reservation of its own user', async () => {
       const { app } = setup();
-      await request(app).post('/api/reservations').set('X-User-Id', USER_A).send(part(CHARGER_1, FIRST));
+      await request(app)
+        .post('/api/reservations')
+        .set('Authorization', bearer(USER_A))
+        .send(part(CHARGER_1, FIRST));
 
       const res = await bookPlan(app, USER_A, twoParts());
 
@@ -327,7 +336,10 @@ describe('POST /api/reservation-plans', () => {
     it('still answers 409 when the taken parts cannot be looked up', async () => {
       vi.spyOn(logger, 'error').mockImplementation(() => undefined);
       const { app, repository } = setup();
-      await request(app).post('/api/reservations').set('X-User-Id', USER_B).send(part(CHARGER_2, SECOND));
+      await request(app)
+        .post('/api/reservations')
+        .set('Authorization', bearer(USER_B))
+        .send(part(CHARGER_2, SECOND));
       vi.spyOn(repository, 'findByCharger').mockRejectedValue(new Error('database down'));
 
       const res = await bookPlan(app, USER_A, twoParts());
@@ -340,11 +352,11 @@ describe('POST /api/reservation-plans', () => {
       const { app } = setup();
       const other = await request(app)
         .post('/api/reservations')
-        .set('X-User-Id', USER_B)
+        .set('Authorization', bearer(USER_B))
         .send(part(CHARGER_2, SECOND));
       expect((await bookPlan(app, USER_A, twoParts())).status).toBe(409);
 
-      await request(app).delete(`/api/reservations/${other.body.id}`).set('X-User-Id', USER_B);
+      await request(app).delete(`/api/reservations/${other.body.id}`).set('Authorization', bearer(USER_B));
 
       expect((await bookPlan(app, USER_A, twoParts())).status).toBe(201);
     });
@@ -364,7 +376,7 @@ describe('POST /api/reservation-plans', () => {
 
   it('shares the creation limit with single reservations', async () => {
     const { app } = setup({ reservationRateLimit: 1 });
-    await request(app).post('/api/reservations').set('X-User-Id', USER_A).send(part());
+    await request(app).post('/api/reservations').set('Authorization', bearer(USER_A)).send(part());
 
     const res = await bookPlan(app, USER_A, twoParts());
 
@@ -383,7 +395,7 @@ describe('DELETE /api/reservations/:id for a plan', () => {
 
     const res = await request(app)
       .delete(`/api/reservations/${plan.reservations[0]!.id}`)
-      .set('X-User-Id', USER_A);
+      .set('Authorization', bearer(USER_A));
 
     expect(res.status).toBe(204);
     expect(repository.rows).toHaveLength(0);
@@ -393,7 +405,9 @@ describe('DELETE /api/reservations/:id for a plan', () => {
     const { app, repository } = setup();
     const plan = await planOf(app);
 
-    await request(app).delete(`/api/reservations/${plan.reservations[1]!.id}`).set('X-User-Id', USER_A);
+    await request(app)
+      .delete(`/api/reservations/${plan.reservations[1]!.id}`)
+      .set('Authorization', bearer(USER_A));
 
     expect(repository.rows).toHaveLength(0);
   });
@@ -401,11 +415,13 @@ describe('DELETE /api/reservations/:id for a plan', () => {
   it('frees the times so that they can be booked again', async () => {
     const { app } = setup();
     const plan = await planOf(app);
-    await request(app).delete(`/api/reservations/${plan.reservations[0]!.id}`).set('X-User-Id', USER_A);
+    await request(app)
+      .delete(`/api/reservations/${plan.reservations[0]!.id}`)
+      .set('Authorization', bearer(USER_A));
 
     const again = await request(app)
       .post('/api/reservations')
-      .set('X-User-Id', USER_B)
+      .set('Authorization', bearer(USER_B))
       .send(part(CHARGER_2, SECOND));
 
     expect(again.status).toBe(201);
@@ -417,7 +433,7 @@ describe('DELETE /api/reservations/:id for a plan', () => {
 
     const res = await request(app)
       .delete(`/api/reservations/${plan.reservations[0]!.id}`)
-      .set('X-User-Id', USER_B);
+      .set('Authorization', bearer(USER_B));
 
     expect(res.status).toBe(404);
     expect(repository.rows).toHaveLength(2);
@@ -428,7 +444,7 @@ describe('DELETE /api/reservations/:id for a plan', () => {
     const plan = await planOf(app);
     const single = await request(app)
       .post('/api/reservations')
-      .set('X-User-Id', USER_A)
+      .set('Authorization', bearer(USER_A))
       .send(part(CHARGER_1, '2026-12-12T10:00:00Z'));
     const otherPlan = (
       await bookPlan(app, USER_A, {
@@ -436,7 +452,9 @@ describe('DELETE /api/reservations/:id for a plan', () => {
       })
     ).body as { planId: string };
 
-    await request(app).delete(`/api/reservations/${plan.reservations[0]!.id}`).set('X-User-Id', USER_A);
+    await request(app)
+      .delete(`/api/reservations/${plan.reservations[0]!.id}`)
+      .set('Authorization', bearer(USER_A));
 
     expect(repository.rows.map((row) => row.planId).sort()).toEqual(
       [null, otherPlan.planId, otherPlan.planId].sort(),
@@ -448,11 +466,16 @@ describe('DELETE /api/reservations/:id for a plan', () => {
     const { app, repository } = setup();
     const a = await request(app)
       .post('/api/reservations')
-      .set('X-User-Id', USER_A)
+      .set('Authorization', bearer(USER_A))
       .send(part(CHARGER_1, FIRST));
-    await request(app).post('/api/reservations').set('X-User-Id', USER_A).send(part(CHARGER_2, SECOND));
+    await request(app)
+      .post('/api/reservations')
+      .set('Authorization', bearer(USER_A))
+      .send(part(CHARGER_2, SECOND));
 
-    const res = await request(app).delete(`/api/reservations/${a.body.id}`).set('X-User-Id', USER_A);
+    const res = await request(app)
+      .delete(`/api/reservations/${a.body.id}`)
+      .set('Authorization', bearer(USER_A));
 
     expect(res.status).toBe(204);
     expect(repository.rows).toHaveLength(1);
@@ -461,11 +484,13 @@ describe('DELETE /api/reservations/:id for a plan', () => {
   it('answers 404 the second time', async () => {
     const { app } = setup();
     const plan = await planOf(app);
-    await request(app).delete(`/api/reservations/${plan.reservations[0]!.id}`).set('X-User-Id', USER_A);
+    await request(app)
+      .delete(`/api/reservations/${plan.reservations[0]!.id}`)
+      .set('Authorization', bearer(USER_A));
 
     const again = await request(app)
       .delete(`/api/reservations/${plan.reservations[1]!.id}`)
-      .set('X-User-Id', USER_A);
+      .set('Authorization', bearer(USER_A));
 
     expect(again.status).toBe(404);
   });

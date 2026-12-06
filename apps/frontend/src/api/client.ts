@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 import { API_URL } from '../config';
 import { getSession, setSession } from '../lib/session';
-import { getUserId } from '../lib/userId';
-import { apiErrorSchema } from './schemas';
+import { getAnonymousToken, setAnonymousToken } from '../lib/anonymousSession';
+import { anonymousSchema, apiErrorSchema } from './schemas';
 
 export class ApiError extends Error {
   constructor(
@@ -20,11 +20,29 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
-  // Adds the anonymous user id. Only for user-specific calls, since a custom header makes the
-  // browser send a preflight request first.
+  // Adds the identity (the account's session or the anonymous token). Only for user-specific
+  // calls, since the Authorization header makes the browser send a preflight request first.
   asUser?: boolean;
   // With `asUser`: act as the anonymous browser even if an account is signed in (creating one).
   anonymous?: boolean;
+}
+
+let pendingAnonymous: Promise<string> | null = null;
+
+// The token of this browser; the first call in a browser without one asks the server for it.
+// Calls that start together wait for the same answer instead of asking twice.
+function anonymousToken(): Promise<string> {
+  const stored = getAnonymousToken();
+  if (stored) return Promise.resolve(stored);
+  pendingAnonymous ??= request('/api/accounts/anonymous', { method: 'POST' }, anonymousSchema)
+    .then(({ token }) => {
+      setAnonymousToken(token);
+      return token;
+    })
+    .finally(() => {
+      pendingAnonymous = null;
+    });
+  return pendingAnonymous;
 }
 
 // The schema is what the response must look like; without one the call has no response body.
@@ -32,13 +50,13 @@ async function request<S extends z.ZodType>(
   path: string,
   options: RequestOptions = {},
   schema?: S,
+  retried = false,
 ): Promise<z.infer<S>> {
   const { method = 'GET', body, signal, asUser = false, anonymous = false } = options;
   const headers: Record<string, string> = {};
   const session = anonymous ? null : getSession();
   if (asUser) {
-    if (session) headers['Authorization'] = `Bearer ${session.token}`;
-    else headers['X-User-Id'] = getUserId();
+    headers['Authorization'] = `Bearer ${session ? session.token : await anonymousToken()}`;
   }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
@@ -57,8 +75,15 @@ async function request<S extends z.ZodType>(
 
   if (!response.ok) {
     const error = await toApiError(response);
-    // The server no longer accepts the session (it has expired): the browser signs out.
-    if (error.code === 'INVALID_SESSION' && session) setSession(null);
+    if (error.code === 'INVALID_SESSION' && asUser) {
+      // The server no longer accepts the session (it has expired): the browser signs out.
+      if (session) setSession(null);
+      else if (!retried) {
+        // An anonymous token that is out of date: take a new one and try once more.
+        setAnonymousToken(null);
+        return request(path, options, schema, true);
+      }
+    }
     throw error;
   }
   if (!schema) return undefined as z.infer<S>;

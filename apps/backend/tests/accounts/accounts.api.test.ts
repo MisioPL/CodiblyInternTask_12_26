@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { buildApp, DEFAULT_NOW } from '../helpers/app.js';
+import { bearer, buildApp, DEFAULT_NOW } from '../helpers/app.js';
 import { CHARGER_1, InMemoryReservations, USER_A, USER_B } from '../helpers/memoryReservations.js';
 
 const START = '2026-12-10T10:00:00Z';
@@ -13,7 +13,7 @@ function setup(options: Parameters<typeof buildApp>[2] = {}) {
 
 const register = (app: ReturnType<typeof buildApp>, body: object, user: string | null = USER_A) => {
   const req = request(app).post('/api/accounts');
-  if (user) req.set('X-User-Id', user);
+  if (user) req.set('Authorization', bearer(user));
   return req.send(body);
 };
 const signIn = (app: ReturnType<typeof buildApp>, body: object) =>
@@ -36,7 +36,7 @@ describe('POST /api/accounts', () => {
     const { app } = setup();
     await request(app)
       .post('/api/reservations')
-      .set('X-User-Id', USER_A)
+      .set('Authorization', bearer(USER_A))
       .send({ chargerId: CHARGER_1, start: START, hours: 2 });
 
     const { body } = await register(app, CREDENTIALS);
@@ -80,10 +80,10 @@ describe('POST /api/accounts', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
-  it('needs the id of the browser', async () => {
+  it('needs the anonymous session of the browser', async () => {
     const { app } = setup();
 
-    expect((await register(app, CREDENTIALS, null)).status).toBe(400);
+    expect((await register(app, CREDENTIALS, null)).status).toBe(401);
   });
 
   it('accepts a password of digits only', async () => {
@@ -191,8 +191,8 @@ describe('sessions', () => {
       .set('Authorization', `Bearer ${body.token}`)
       .send({ chargerId: CHARGER_1, start: START, hours: 2 });
 
-    const asBrowser = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
-    const asOther = await request(app).get('/api/reservations').set('X-User-Id', USER_B);
+    const asBrowser = await request(app).get('/api/reservations').set('Authorization', bearer(USER_A));
+    const asOther = await request(app).get('/api/reservations').set('Authorization', bearer(USER_B));
 
     expect(asBrowser.body.reservations).toHaveLength(1);
     expect(asOther.body.reservations).toHaveLength(0);
@@ -230,7 +230,7 @@ describe('sessions', () => {
   it('are not needed for the anonymous way, which keeps working', async () => {
     const { app } = setup();
 
-    const res = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+    const res = await request(app).get('/api/reservations').set('Authorization', bearer(USER_A));
 
     expect(res.status).toBe(200);
   });
@@ -240,7 +240,7 @@ describe('GET /api/accounts/me', () => {
   it('says there is no account for an anonymous browser', async () => {
     const { app } = setup();
 
-    const res = await request(app).get('/api/accounts/me').set('X-User-Id', USER_A);
+    const res = await request(app).get('/api/accounts/me').set('Authorization', bearer(USER_A));
 
     expect(res.body).toEqual({ account: null });
   });
@@ -248,8 +248,69 @@ describe('GET /api/accounts/me', () => {
   it('is not cached by shared caches', async () => {
     const { app } = setup();
 
-    const res = await request(app).get('/api/accounts/me').set('X-User-Id', USER_A);
+    const res = await request(app).get('/api/accounts/me').set('Authorization', bearer(USER_A));
 
     expect(res.headers['cache-control']).toBe('private, no-store');
+  });
+});
+
+describe('POST /api/accounts/anonymous', () => {
+  const start = (app: ReturnType<typeof buildApp>) => request(app).post('/api/accounts/anonymous');
+
+  it('gives a browser without an account a token that the server accepts', async () => {
+    const { app } = setup();
+
+    const res = await start(app);
+    const me = await request(app).get('/api/accounts/me').set('Authorization', `Bearer ${res.body.token}`);
+
+    expect(res.status).toBe(201);
+    expect(me.status).toBe(200);
+    expect(me.body).toEqual({ account: null });
+  });
+
+  it('gives every browser an owner of its own', async () => {
+    const { app } = setup();
+    const owner = async () => {
+      const { body } = await start(app);
+      const payload = (body.token as string).split('.')[0]!;
+      return (JSON.parse(Buffer.from(payload, 'base64url').toString()) as { u: string }).u;
+    };
+
+    const [first, second] = [await owner(), await owner()];
+
+    expect(first).not.toBe(second);
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('lets that browser make an account that keeps its reservations', async () => {
+    const { app } = setup();
+    const { body } = await start(app);
+    const auth = `Bearer ${body.token}`;
+
+    const created = await request(app).post('/api/accounts').set('Authorization', auth).send(CREDENTIALS);
+    const signedIn = await signIn(app, CREDENTIALS);
+
+    expect(created.status).toBe(201);
+    const ownerOf = (token: string) =>
+      (JSON.parse(Buffer.from(token.split('.')[0]!, 'base64url').toString()) as { u: string }).u;
+    const accountOwner = ownerOf(signedIn.body.token);
+    const anonymousOwner = ownerOf(body.token);
+    expect(accountOwner).toBe(anonymousOwner);
+  });
+
+  it('does not let a client take over somebody else’s id by sending it', async () => {
+    const { app } = setup();
+
+    const res = await request(app).post('/api/accounts').set('X-User-Id', USER_A).send(CREDENTIALS);
+
+    expect(res.status).toBe(401);
+  });
+
+  it('is rate limited like the other calls that start a session', async () => {
+    const { app } = setup({ authRateLimit: 2 });
+
+    const statuses = [(await start(app)).status, (await start(app)).status, (await start(app)).status];
+
+    expect(statuses).toEqual([201, 201, 429]);
   });
 });

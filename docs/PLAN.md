@@ -121,7 +121,7 @@ Seed: co najmniej 3 ładowarki z kodem, nazwą i lokalizacją. Zrobiono 12: po 4
 ## 5. API
 
 Wszystkie czasy w API i bazie w **UTC (ISO 8601)**. Frontend tylko formatuje.
-Użytkownik: nagłówek `X-User-Id` (UUID generowany na froncie i trzymany w localStorage).
+Użytkownik: pierwotnie nagłówek `X-User-Id` (UUID z frontendu). Zastąpiony podpisanym tokenem anonimowym wydawanym przez serwer w `Authorization: Bearer`, patrz README.
 
 | Metoda i ścieżka | Opis |
 | --- | --- |

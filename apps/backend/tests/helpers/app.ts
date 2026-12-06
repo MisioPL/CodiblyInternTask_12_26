@@ -3,6 +3,7 @@ import { createApp } from '../../src/app.js';
 import type { CarbonClient } from '../../src/modules/energy/carbon.client.js';
 import type { ChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
 import { AccountsService } from '../../src/modules/accounts/accounts.service.js';
+import { ANONYMOUS_DAYS, createSessionToken } from '../../src/modules/accounts/session.js';
 import type { AccountsRepository, AccountRecord } from '../../src/modules/accounts/accounts.repository.js';
 import { ChargersService } from '../../src/modules/chargers/chargers.service.js';
 import type { ReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
@@ -107,3 +108,7 @@ export function buildApp(
     },
   );
 }
+
+// The Authorization header of an anonymous browser (or an account) whose owner id is `userId`.
+export const bearer = (userId: string): string =>
+  `Bearer ${createSessionToken(userId, TEST_SESSION_SECRET, DEFAULT_NOW(), ANONYMOUS_DAYS)}`;

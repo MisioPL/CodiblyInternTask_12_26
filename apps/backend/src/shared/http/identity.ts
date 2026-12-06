@@ -1,27 +1,26 @@
 import type { Request, RequestHandler } from 'express';
-import { z } from 'zod';
 import { UnauthorizedError } from '../errors/UnauthorizedError.js';
 
 declare module 'express-serve-static-core' {
   interface Request {
-    // Set by `identify` when the request carries a valid session token.
-    accountId?: string;
+    // Set by `identify` when the request carries a valid token.
+    ownerId?: string;
   }
 }
 
-// Who is asking is either an account (a signed session token in "Authorization: Bearer ...") or,
-// without one, an anonymous browser: the frontend generates a UUID once and sends it in
-// "X-User-Id". The anonymous id is not authentication, only a way to tell reservations apart.
-const headersSchema = z.object({ 'x-user-id': z.uuid() });
-
+// Who is asking is always a signed token in "Authorization: Bearer ...": either an account's
+// session or the token the server gave to an anonymous browser. The id inside cannot be chosen by
+// the client, so one browser cannot act as another or take over its reservations.
 export function getUserId(req: Request): string {
-  return req.accountId ?? headersSchema.parse(req.headers)['x-user-id'];
+  if (!req.ownerId) {
+    throw new UnauthorizedError('MISSING_SESSION', 'Start a session first (POST /api/accounts/anonymous)');
+  }
+  return req.ownerId;
 }
 
-// `verifyToken` returns the account id for a good token and null otherwise; how tokens are made is
+// `verifyToken` returns the owner id for a good token and null otherwise; how tokens are made is
 // the business of the accounts module. A token that is sent but is not good (forged, damaged,
-// expired) is refused outright, so the frontend learns that it has to sign in again instead of
-// quietly acting as somebody anonymous.
+// expired) is refused outright, so the frontend learns that it has to get a new one.
 export function identify(verifyToken: (token: string) => string | null): RequestHandler {
   return (req, _res, next) => {
     const header = req.headers.authorization;
@@ -30,12 +29,12 @@ export function identify(verifyToken: (token: string) => string | null): Request
       return;
     }
     const token = /^Bearer (.+)$/.exec(header)?.[1];
-    const accountId = token ? verifyToken(token) : null;
-    if (!accountId) {
-      next(new UnauthorizedError('INVALID_SESSION', 'The session is not valid, sign in again'));
+    const ownerId = token ? verifyToken(token) : null;
+    if (!ownerId) {
+      next(new UnauthorizedError('INVALID_SESSION', 'The session is not valid, start a new one'));
       return;
     }
-    req.accountId = accountId;
+    req.ownerId = ownerId;
     next();
   };
 }

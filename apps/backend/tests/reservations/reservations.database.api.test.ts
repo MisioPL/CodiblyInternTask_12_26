@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '../../src/db/client.js';
 import { PrismaChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
 import { PrismaReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
-import { buildApp } from '../helpers/app.js';
+import { bearer, buildApp } from '../helpers/app.js';
 import { createTestPrisma, prepareChargers, resetReservations } from '../helpers/db.js';
 import { USER_A, USER_B } from '../helpers/memoryReservations.js';
 
@@ -14,7 +14,10 @@ let chargerId: string;
 let otherChargerId: string;
 
 const book = (user: string, id: string, start: string, hours: number) =>
-  request(app).post('/api/reservations').set('X-User-Id', user).send({ chargerId: id, start, hours });
+  request(app)
+    .post('/api/reservations')
+    .set('Authorization', bearer(user))
+    .send({ chargerId: id, start, hours });
 
 beforeAll(async () => {
   prisma = createTestPrisma();
@@ -41,10 +44,10 @@ afterAll(async () => {
 describe('reservations on a real database', () => {
   it('stores a reservation and shows it in the list and the calendar', async () => {
     const created = await book(USER_A, chargerId, '2026-12-10T10:00:00Z', 2);
-    const mine = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+    const mine = await request(app).get('/api/reservations').set('Authorization', bearer(USER_A));
     const calendar = await request(app)
       .get('/api/reservations/calendar?from=2026-12-10T00:00:00Z&to=2026-12-11T00:00:00Z')
-      .set('X-User-Id', USER_B);
+      .set('Authorization', bearer(USER_B));
 
     expect(created.status).toBe(201);
     expect(mine.body.reservations).toHaveLength(1);
@@ -112,7 +115,9 @@ describe('reservations on a real database', () => {
   it('refuses to cancel a foreign reservation and keeps it', async () => {
     const created = await book(USER_A, chargerId, '2026-12-10T10:00:00Z', 2);
 
-    const res = await request(app).delete(`/api/reservations/${created.body.id}`).set('X-User-Id', USER_B);
+    const res = await request(app)
+      .delete(`/api/reservations/${created.body.id}`)
+      .set('Authorization', bearer(USER_B));
 
     expect(res.status).toBe(404);
     expect(await prisma.reservation.count()).toBe(1);
@@ -123,7 +128,7 @@ describe('reservations on a real database', () => {
 
     const cancelled = await request(app)
       .delete(`/api/reservations/${created.body.id}`)
-      .set('X-User-Id', USER_A);
+      .set('Authorization', bearer(USER_A));
     const again = await book(USER_B, chargerId, '2026-12-10T10:00:00Z', 2);
 
     expect(cancelled.status).toBe(204);

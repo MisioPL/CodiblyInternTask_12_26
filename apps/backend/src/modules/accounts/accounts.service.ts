@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { isUniqueViolation } from '../../db/errors.js';
 import { ConflictError } from '../../shared/errors/ConflictError.js';
 import { TooManyRequestsError } from '../../shared/errors/TooManyRequestsError.js';
@@ -6,7 +7,7 @@ import type { AccountsRepository } from './accounts.repository.js';
 import type { Credentials } from './accounts.schema.js';
 import { LoginAttempts } from './loginAttempts.js';
 import { hashPassword, spendTimeLikeAVerification, verifyPassword } from './password.js';
-import { createSessionToken } from './session.js';
+import { ANONYMOUS_DAYS, createSessionToken } from './session.js';
 
 export interface SessionDto {
   login: string;
@@ -23,6 +24,12 @@ export class AccountsService {
     attempts?: LoginAttempts,
   ) {
     this.attempts = attempts ?? new LoginAttempts(now);
+  }
+
+  // The identity of a browser that has no account: an id made here, so that nobody can pick an id
+  // that belongs to somebody else, signed so that it cannot be changed.
+  startAnonymous(): { token: string } {
+    return { token: createSessionToken(randomUUID(), this.secret, this.now(), ANONYMOUS_DAYS) };
   }
 
   // The account takes over the anonymous id of the browser it is made in, and with it every

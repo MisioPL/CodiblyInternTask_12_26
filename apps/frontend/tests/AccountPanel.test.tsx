@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountPanel } from '../src/features/account/AccountPanel';
 import { getSession, resetSessionCache, setSession } from '../src/lib/session';
-import { getUserId } from '../src/lib/userId';
+import { getAnonymousToken } from '../src/lib/anonymousSession';
 import { jsonResponse } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
 
@@ -50,7 +50,7 @@ describe('AccountPanel, signed out', () => {
     expect(screen.getByText(/Konto założone/)).toBeVisible();
     const [url, init] = fetchMock.mock.calls[0]! as [string, RequestInit];
     expect(url).toBe('http://localhost:3001/api/accounts');
-    expect((init!.headers as Record<string, string>)['X-User-Id']).toBe(getUserId());
+    expect((init!.headers as Record<string, string>)['Authorization']).toBe('Bearer test-anonymous-token');
     expect(JSON.parse(init!.body as string)).toEqual({ login: 'janek', password: '12345678' });
     expect(getSession()).toEqual({ login: 'janek', token: 'tok' });
   });
@@ -119,7 +119,6 @@ describe('AccountPanel, signed in', () => {
   it('shows the account and signs out only after a confirmation, with a new anonymous identity', async () => {
     setSession({ login: 'janek', token: 'tok' });
     stub();
-    const before = getUserId();
     renderWithProviders(<AccountPanel />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Wyloguj' }));
@@ -128,7 +127,7 @@ describe('AccountPanel, signed in', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tak, wyloguj' }));
 
     await waitFor(() => expect(getSession()).toBeNull());
-    expect(getUserId()).not.toBe(before);
+    expect(getAnonymousToken()).not.toBe('test-anonymous-token');
     expect(await screen.findByText(/Rezerwujesz anonimowo/)).toBeVisible();
   });
 

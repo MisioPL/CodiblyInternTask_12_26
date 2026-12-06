@@ -6,7 +6,7 @@ import { ReservationsService } from '../../src/modules/reservations/reservations
 import type { Suggestion } from '../../src/modules/reservations/reservations.types.js';
 import { ConflictError } from '../../src/shared/errors/ConflictError.js';
 import { logger } from '../../src/shared/logger.js';
-import { buildApp } from '../helpers/app.js';
+import { bearer, buildApp } from '../helpers/app.js';
 import {
   CHARGER_1,
   CHARGER_2,
@@ -222,7 +222,11 @@ describe('409 response with suggestions', () => {
     chargerId: string,
     start: string,
     hours: number,
-  ) => request(app).post('/api/reservations').set('X-User-Id', user).send({ chargerId, start, hours });
+  ) =>
+    request(app)
+      .post('/api/reservations')
+      .set('Authorization', bearer(user))
+      .send({ chargerId, start, hours });
 
   it('sends the suggestions in details.suggestions', async () => {
     const { app } = appWithMemory();

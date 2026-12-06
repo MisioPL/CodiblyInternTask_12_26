@@ -12,6 +12,10 @@ export function createAccountsRouter(service: AccountsService, limitAttempts: Re
     next();
   });
 
+  router.post('/anonymous', limitAttempts, (_req, res) => {
+    res.status(201).json(service.startAnonymous());
+  });
+
   router.post('/', limitAttempts, async (req, res) => {
     const userId = getUserId(req);
     res.status(201).json(await service.register(userId, credentialsSchema.parse(req.body)));

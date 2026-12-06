@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { setSession } from '../lib/session';
-import { resetUserId } from '../lib/userId';
+import { setAnonymousToken } from '../lib/anonymousSession';
 import { apiPostAnonymous, apiPostPublic } from './client';
 import { sessionSchema } from './schemas';
 
@@ -39,13 +39,13 @@ export function useLogin() {
   });
 }
 
-// Signing out is the browser forgetting the session and taking a new anonymous identity, so that
+// Signing out is the browser forgetting the session and taking a new anonymous identity (asked for on the next call), so that
 // nothing booked afterwards lands on the account.
 export function useLogout() {
   const refresh = useRefreshEverything();
   return () => {
     setSession(null);
-    resetUserId();
+    setAnonymousToken(null);
     return refresh();
   };
 }

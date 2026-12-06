@@ -2,7 +2,7 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '../../src/shared/logger.js';
-import { buildApp, type BuildAppOptions } from '../helpers/app.js';
+import { bearer, buildApp, type BuildAppOptions } from '../helpers/app.js';
 import {
   CHARGER_1,
   CHARGER_2,
@@ -24,7 +24,7 @@ function setup(options: BuildAppOptions = {}) {
 
 const book = (app: Express, user: string | undefined, body: unknown) => {
   const req = request(app).post('/api/reservations');
-  if (user) req.set('X-User-Id', user);
+  if (user) req.set('Authorization', bearer(user));
   return req.send(body as object);
 };
 
@@ -196,15 +196,27 @@ describe('POST /api/reservations', () => {
       expect((await rejected(USER_A, {})).status).toBe(400);
     });
 
-    it('rejects a missing user id', async () => {
+    it('refuses a request without a session with 401 MISSING_SESSION', async () => {
       const res = await rejected(undefined, slot());
 
-      expect(res.status).toBe(400);
-      expect(res.body.details[0].path).toBe('x-user-id');
+      expect(res.status).toBe(401);
+      expect(res.body.code).toBe('MISSING_SESSION');
     });
 
-    it('rejects a user id that is not a UUID', async () => {
-      expect((await rejected('admin', slot())).status).toBe(400);
+    it('ignores an X-User-Id header: the id of the owner cannot be chosen by the client', async () => {
+      const res = await request(setup().app).post('/api/reservations').set('X-User-Id', USER_A).send(slot());
+
+      expect(res.status).toBe(401);
+    });
+
+    it('refuses a token that was not made by the server', async () => {
+      const res = await request(setup().app)
+        .post('/api/reservations')
+        .set('Authorization', 'Bearer eyJ1IjoiYWRtaW4ifQ.forged')
+        .send(slot());
+
+      expect(res.status).toBe(401);
+      expect(res.body.code).toBe('INVALID_SESSION');
     });
 
     it('rejects malformed JSON', async () => {
@@ -212,7 +224,7 @@ describe('POST /api/reservations', () => {
 
       const res = await request(app)
         .post('/api/reservations')
-        .set('X-User-Id', USER_A)
+        .set('Authorization', bearer(USER_A))
         .set('Content-Type', 'application/json')
         .send('{"chargerId": ');
 
@@ -239,7 +251,7 @@ describe('POST /api/reservations', () => {
     for (const hour of [10, 12, 14]) {
       statuses.push((await book(app, USER_A, slot(CHARGER_1, `2026-12-10T${hour}:00:00Z`, 1))).status);
     }
-    const listing = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+    const listing = await request(app).get('/api/reservations').set('Authorization', bearer(USER_A));
 
     expect(statuses).toEqual([201, 201, 429]);
     expect(listing.status).toBe(200);
@@ -253,7 +265,7 @@ describe('GET /api/reservations', () => {
     await book(app, USER_B, slot(CHARGER_2, '2026-12-11T10:00:00Z', 1));
     await book(app, USER_A, slot(CHARGER_2, '2026-12-10T10:00:00Z', 2));
 
-    const res = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+    const res = await request(app).get('/api/reservations').set('Authorization', bearer(USER_A));
 
     expect(res.status).toBe(200);
     expect(res.body.reservations.map((item: { start: string }) => item.start)).toEqual([
@@ -264,7 +276,7 @@ describe('GET /api/reservations', () => {
   });
 
   it('returns an empty list for a new user', async () => {
-    const res = await request(setup().app).get('/api/reservations').set('X-User-Id', USER_A);
+    const res = await request(setup().app).get('/api/reservations').set('Authorization', bearer(USER_A));
 
     expect(res.body).toEqual({ reservations: [], total: 0, limit: 50, offset: 0 });
   });
@@ -275,7 +287,9 @@ describe('GET /api/reservations', () => {
       await book(app, USER_A, slot(CHARGER_1, `2026-12-${day}T10:00:00Z`, 1));
     }
 
-    const res = await request(app).get('/api/reservations?limit=2&offset=1').set('X-User-Id', USER_A);
+    const res = await request(app)
+      .get('/api/reservations?limit=2&offset=1')
+      .set('Authorization', bearer(USER_A));
 
     expect(res.status).toBe(200);
     expect(res.body.reservations.map((item: { start: string }) => item.start)).toEqual([
@@ -288,7 +302,9 @@ describe('GET /api/reservations', () => {
   it.each(['limit=0', 'limit=101', 'limit=abc', 'offset=-1', 'offset=1.5'])(
     'refuses the page parameters %s with 400',
     async (query) => {
-      const res = await request(setup().app).get(`/api/reservations?${query}`).set('X-User-Id', USER_A);
+      const res = await request(setup().app)
+        .get(`/api/reservations?${query}`)
+        .set('Authorization', bearer(USER_A));
 
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('VALIDATION_ERROR');
@@ -299,12 +315,12 @@ describe('GET /api/reservations', () => {
     const { app } = setup({ chargers: MEMORY_CHARGERS });
     await request(app)
       .post('/api/reservation-plans')
-      .set('X-User-Id', USER_A)
+      .set('Authorization', bearer(USER_A))
       .send({
         parts: [slot(CHARGER_1, '2026-12-10T10:00:00Z', 1), slot(CHARGER_1, '2026-12-10T14:00:00Z', 1)],
       });
 
-    const res = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+    const res = await request(app).get('/api/reservations').set('Authorization', bearer(USER_A));
 
     expect(res.body.reservations.map((item: { plan: unknown }) => item.plan)).toEqual([
       { part: 1, total: 2 },
@@ -312,10 +328,10 @@ describe('GET /api/reservations', () => {
     ]);
   });
 
-  it('requires a user id', async () => {
+  it('requires a session', async () => {
     const res = await request(setup().app).get('/api/reservations');
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
   });
 });
 
@@ -327,7 +343,9 @@ describe('GET /api/reservations/calendar', () => {
     const own = await book(app, USER_A, slot(CHARGER_1, '2026-12-10T10:00:00Z', 2));
     await book(app, USER_B, slot(CHARGER_2, '2026-12-10T12:00:00Z', 1));
 
-    const res = await request(app).get(`/api/reservations/calendar${range}`).set('X-User-Id', USER_A);
+    const res = await request(app)
+      .get(`/api/reservations/calendar${range}`)
+      .set('Authorization', bearer(USER_A));
 
     expect(res.status).toBe(200);
     expect(res.body.reservations).toEqual([
@@ -352,7 +370,9 @@ describe('GET /api/reservations/calendar', () => {
     const { app } = setup();
     await book(app, USER_A, slot());
 
-    const res = await request(app).get(`/api/reservations/calendar${range}`).set('X-User-Id', USER_B);
+    const res = await request(app)
+      .get(`/api/reservations/calendar${range}`)
+      .set('Authorization', bearer(USER_B));
 
     expect(res.body.reservations).toHaveLength(1);
     expect(res.body.reservations[0].mine).toBe(false);
@@ -365,7 +385,9 @@ describe('GET /api/reservations/calendar', () => {
     await book(app, USER_A, slot(CHARGER_1, '2026-12-10T10:00:00Z', 2));
     await book(app, USER_A, slot(CHARGER_1, '2026-12-11T10:00:00Z', 2));
 
-    const res = await request(app).get(`/api/reservations/calendar${range}`).set('X-User-Id', USER_A);
+    const res = await request(app)
+      .get(`/api/reservations/calendar${range}`)
+      .set('Authorization', bearer(USER_A));
 
     expect(res.body.reservations).toHaveLength(1);
   });
@@ -377,23 +399,25 @@ describe('GET /api/reservations/calendar', () => {
     ['a range over 62 days', '?from=2026-01-01T00:00:00Z&to=2026-12-31T00:00:00Z'],
     ['dates that are not dates', '?from=dzis&to=jutro'],
   ])('answers 400 for %s', async (_name, query) => {
-    const res = await request(setup().app).get(`/api/reservations/calendar${query}`).set('X-User-Id', USER_A);
+    const res = await request(setup().app)
+      .get(`/api/reservations/calendar${query}`)
+      .set('Authorization', bearer(USER_A));
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
-  it('requires a user id', async () => {
+  it('requires a session', async () => {
     const res = await request(setup().app).get(`/api/reservations/calendar${range}`);
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
   });
 });
 
 describe('DELETE /api/reservations/:id', () => {
   const cancel = (app: Express, user: string | undefined, id: string) => {
     const req = request(app).delete(`/api/reservations/${id}`);
-    if (user) req.set('X-User-Id', user);
+    if (user) req.set('Authorization', bearer(user));
     return req;
   };
 
@@ -445,32 +469,32 @@ describe('DELETE /api/reservations/:id', () => {
     expect(res.status).toBe(400);
   });
 
-  it('requires a user id', async () => {
+  it('requires a session', async () => {
     const { app } = setup();
     const created = await book(app, USER_A, slot());
 
-    expect((await cancel(app, undefined, created.body.id)).status).toBe(400);
+    expect((await cancel(app, undefined, created.body.id)).status).toBe(401);
   });
 });
 
 describe('CORS for the reservation calls', () => {
-  it('allows the user id header and DELETE in the preflight', async () => {
+  it('allows the Authorization header and DELETE in the preflight', async () => {
     const res = await request(setup().app)
       .options('/api/reservations/99999999-9999-4999-8999-999999999999')
       .set('Origin', 'http://localhost:5173')
       .set('Access-Control-Request-Method', 'DELETE')
-      .set('Access-Control-Request-Headers', 'x-user-id,content-type');
+      .set('Access-Control-Request-Headers', 'authorization,content-type');
 
     expect(res.status).toBe(204);
     expect(res.headers['access-control-allow-methods']).toContain('DELETE');
-    expect(res.headers['access-control-allow-headers']).toMatch(/x-user-id/i);
+    expect(res.headers['access-control-allow-headers']).toMatch(/authorization/i);
   });
 
   it('does not allow another origin', async () => {
     const res = await request(setup().app)
       .get('/api/reservations')
       .set('Origin', 'https://evil.example')
-      .set('X-User-Id', USER_A);
+      .set('Authorization', bearer(USER_A));
 
     expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
   });
@@ -485,7 +509,7 @@ describe('DELETE /api/reservations/:id for reservations that have begun', () => 
     endsAt: new Date(Date.UTC(2026, 11, day, endHour)),
   });
   const cancel = (app: Express, id: string) =>
-    request(app).delete(`/api/reservations/${id}`).set('X-User-Id', USER_A);
+    request(app).delete(`/api/reservations/${id}`).set('Authorization', bearer(USER_A));
 
   it('refuses a reservation in progress with 422 ALREADY_STARTED and keeps it', async () => {
     const { app, repository } = setup();

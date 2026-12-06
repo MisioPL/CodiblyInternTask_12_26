@@ -18,7 +18,7 @@ describe('security headers', () => {
   it('are on an error answer too', async () => {
     const res = await request(buildApp()).post('/api/accounts').send({});
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 

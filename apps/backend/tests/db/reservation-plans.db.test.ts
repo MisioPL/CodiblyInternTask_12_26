@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '../../src/db/client.js';
 import { PrismaChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
 import { PrismaReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
-import { buildApp } from '../helpers/app.js';
+import { bearer, buildApp } from '../helpers/app.js';
 import { createTestPrisma, prepareChargers, resetReservations } from '../helpers/db.js';
 import { USER_A, USER_B } from '../helpers/memoryReservations.js';
 
@@ -23,7 +23,7 @@ const part = (code: string, hour: number, hours = 2, day = 10) => ({
   hours,
 });
 const bookPlan = (user: string, parts: unknown[]) =>
-  request(app).post('/api/reservation-plans').set('X-User-Id', user).send({ parts });
+  request(app).post('/api/reservation-plans').set('Authorization', bearer(user)).send({ parts });
 const rows = () => prisma.reservation.findMany({ orderBy: { startsAt: 'asc' } });
 
 beforeAll(async () => {
@@ -64,10 +64,10 @@ describe('plans on a real database', () => {
   it('shows the plan in the list of the user and in the calendar', async () => {
     await bookPlan(USER_A, [part('LON-01', 10), part('LON-02', 14)]);
 
-    const list = await request(app).get('/api/reservations').set('X-User-Id', USER_A);
+    const list = await request(app).get('/api/reservations').set('Authorization', bearer(USER_A));
     const calendar = await request(app)
       .get('/api/reservations/calendar?from=2026-12-10T00:00:00Z&to=2026-12-11T00:00:00Z')
-      .set('X-User-Id', USER_A);
+      .set('Authorization', bearer(USER_A));
 
     expect(list.body.reservations).toHaveLength(2);
     expect(list.body.reservations[0].charger.code).toBe('LON-01');
@@ -77,7 +77,7 @@ describe('plans on a real database', () => {
   it('saves nothing when the last part is taken', async () => {
     await request(app)
       .post('/api/reservations')
-      .set('X-User-Id', USER_B)
+      .set('Authorization', bearer(USER_B))
       .send({ chargerId: ids['LON-02'], start: at(13), hours: 2 });
 
     const res = await bookPlan(USER_A, [part('LON-01', 10), part('LON-02', 14)]);
@@ -90,7 +90,7 @@ describe('plans on a real database', () => {
   it('saves nothing when the first part is taken', async () => {
     await request(app)
       .post('/api/reservations')
-      .set('X-User-Id', USER_B)
+      .set('Authorization', bearer(USER_B))
       .send({ chargerId: ids['LON-01'], start: at(9), hours: 2 });
 
     const res = await bookPlan(USER_A, [part('LON-01', 10), part('LON-02', 14)]);
@@ -103,7 +103,7 @@ describe('plans on a real database', () => {
   it('allows a plan right next to an existing reservation', async () => {
     await request(app)
       .post('/api/reservations')
-      .set('X-User-Id', USER_B)
+      .set('Authorization', bearer(USER_B))
       .send({ chargerId: ids['LON-01'], start: at(8), hours: 2 });
 
     const res = await bookPlan(USER_A, [part('LON-01', 10), part('LON-01', 14)]);
@@ -143,7 +143,7 @@ describe('plans on a real database', () => {
     const book = (user: string, hour: number) =>
       request(app)
         .post('/api/reservations')
-        .set('X-User-Id', user)
+        .set('Authorization', bearer(user))
         .send({ chargerId: ids['LON-01'], start: at(hour), hours: 3 });
 
     // Twenty overlapping reservations of one charger, started together, at three different times.

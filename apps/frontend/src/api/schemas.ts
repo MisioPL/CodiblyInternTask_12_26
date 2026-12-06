@@ -69,6 +69,7 @@ const reservation = z.object({
   createdAt: z.string(),
 });
 
+export const anonymousSchema = z.object({ token: z.string() });
 export const reservationSchema = reservation;
 // One page of the user's reservations; `total` counts all of them.
 export const reservationsSchema = z.object({

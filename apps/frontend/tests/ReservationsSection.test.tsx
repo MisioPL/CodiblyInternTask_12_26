@@ -510,13 +510,13 @@ describe('ReservationsSection: my reservations', () => {
     expect(item).toHaveTextContent('2 h');
   });
 
-  it('sends the user id when loading the list', async () => {
+  it('sends the anonymous token when loading the list', async () => {
     const { fetchMock } = stubBackend();
     renderWithProviders(<ReservationsSection />);
     await screen.findByText('Nie masz jeszcze żadnych rezerwacji.');
 
     const [, init] = callsTo(fetchMock, 'GET').find(([url]) => url.includes('/api/reservations?'))!;
-    expect((init!.headers as Record<string, string>)['X-User-Id']).toBeTruthy();
+    expect((init!.headers as Record<string, string>)['Authorization']).toBe('Bearer test-anonymous-token');
   });
 
   it('marks finished reservations and offers no cancel button', async () => {

@@ -27,7 +27,7 @@ describe('request log', () => {
 
     await request(app).get('/api/reservations');
 
-    expect(lines[0]).toMatch(/^GET \/api\/reservations 400 \d+ms$/);
+    expect(lines[0]).toMatch(/^GET \/api\/reservations 401 \d+ms$/);
   });
 
   it('leaves the query string out, so nothing sent there reaches the logs', async () => {
@@ -39,15 +39,12 @@ describe('request log', () => {
     expect(lines[0]).toMatch(/^GET \/api\/charging-window /);
   });
 
-  it('never logs the session token or the anonymous id', async () => {
+  it('never logs the session token', async () => {
     const { app, lines } = appWithLog();
 
-    await request(app)
-      .get('/api/reservations')
-      .set('Authorization', 'Bearer abc.def')
-      .set('X-User-Id', '11111111-1111-4111-8111-111111111111');
+    await request(app).get('/api/reservations').set('Authorization', 'Bearer abc.def');
 
-    expect(lines.join('\n')).not.toMatch(/abc\.def|11111111/);
+    expect(lines.join('\n')).not.toMatch(/abc\.def/);
   });
 
   it('skips the health check', async () => {
