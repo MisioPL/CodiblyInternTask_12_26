@@ -16,6 +16,12 @@ export interface ReservationRecord {
   charger: ChargerSummary;
 }
 
+// How many reservations that have not ended by `now` one user may hold at most.
+export interface ActiveQuota {
+  maxActive: number;
+  now: Date;
+}
+
 export interface NewReservation {
   chargerId: string;
   userId: string;

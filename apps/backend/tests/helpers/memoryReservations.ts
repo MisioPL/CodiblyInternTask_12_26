@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { ChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
 import type { ReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
+import { DomainError } from '../../src/shared/errors/DomainError.js';
 import type {
+  ActiveQuota,
   ChargerSummary,
   NewReservation,
   PlanPart,
@@ -36,7 +38,16 @@ const databaseError = (originalCode: string) =>
 export class InMemoryReservations implements ReservationsRepository {
   readonly rows: ReservationRecord[] = [];
 
-  async create(reservation: NewReservation): Promise<ReservationRecord> {
+  private assertQuota(userId: string, adding: number, quota: ActiveQuota | undefined): void {
+    if (!quota) return;
+    const active = this.rows.filter((row) => row.userId === userId && row.endsAt > quota.now).length;
+    if (active + adding > quota.maxActive) {
+      throw new DomainError('TOO_MANY_RESERVATIONS', 'too many', { max: quota.maxActive });
+    }
+  }
+
+  async create(reservation: NewReservation, quota?: ActiveQuota): Promise<ReservationRecord> {
+    this.assertQuota(reservation.userId, 1, quota);
     const charger = CHARGERS[reservation.chargerId];
     if (!charger) throw databaseError('23503');
 
@@ -60,7 +71,13 @@ export class InMemoryReservations implements ReservationsRepository {
   }
 
   // All or nothing, like the transaction in the real repository.
-  async createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]> {
+  async createPlan(
+    planId: string,
+    parts: NewReservation[],
+    quota?: ActiveQuota,
+  ): Promise<ReservationRecord[]> {
+    const first = parts[0];
+    if (first) this.assertQuota(first.userId, parts.length, quota);
     const before = this.rows.length;
     try {
       const created: ReservationRecord[] = [];

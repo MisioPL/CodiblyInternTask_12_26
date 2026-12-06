@@ -7,6 +7,10 @@ export const MAX_CALENDAR_DAYS = 62;
 // How far ahead a reservation may start. Keeps absurd dates out of the database.
 export const MAX_RESERVATION_AHEAD_DAYS = 31;
 
+// How many reservations (parts of plans included) one user can hold that have not ended yet.
+// Anonymous identities are free, so this only keeps one browser from taking every charger.
+export const MAX_ACTIVE_RESERVATIONS = 10;
+
 // A reservation plan has two or three parts (one part is an ordinary reservation).
 export const MIN_PLAN_PARTS = 2;
 

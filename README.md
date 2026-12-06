@@ -103,7 +103,7 @@ Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszuk
 | `POST /api/reservation-plans` | `{ parts: [{ chargerId, start, hours }, …] }` (2–3 części): wszystkie części w jednej transakcji albo żadna |
 | `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji, która jeszcze się nie zaczęła (`422 ALREADY_STARTED` dla trwającej i minionej); część planu usuwa jego części, które jeszcze się nie zaczęły |
 
-Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`. Frontend sprawdza też kształt każdej odpowiedzi schematem Zod (typy aplikacji wynikają z tych schematów), a odpowiedź o nieoczekiwanym kształcie to błąd `INVALID_RESPONSE`, a nie dane na ekranie. Kody: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 401 `INVALID_CREDENTIALS` / `INVALID_SESSION`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części) / `LOGIN_TAKEN` / `BROWSER_ALREADY_LINKED`, 422 `IN_PAST` / `TOO_FAR` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
+Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`. Frontend sprawdza też kształt każdej odpowiedzi schematem Zod (typy aplikacji wynikają z tych schematów), a odpowiedź o nieoczekiwanym kształcie to błąd `INVALID_RESPONSE`, a nie dane na ekranie. Kody: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 401 `INVALID_CREDENTIALS` / `INVALID_SESSION`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części) / `LOGIN_TAKEN` / `BROWSER_ALREADY_LINKED`, 422 `IN_PAST` / `TOO_FAR` / `TOO_MANY_RESERVATIONS` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
 
 ## Decyzje projektowe
 
@@ -113,6 +113,7 @@ Nie miałem możliwości dopytać klienta, więc część decyzji podjąłem sam
 
 - **Start rezerwacji co 30 minut, długość w pełnych godzinach.** Zadanie mówi o pełnych godzinach, ale dane są w slotach 30-minutowych, więc pozwoliłem zaczynać o :00 i :30. Długość nadal wynosi 1–6 pełnych godzin. **Ryzyko:** ładowarka może zostać z 30-minutową luką, której nikt nie zarezerwuje. W normalnej sytuacji uzgodniłbym to z klientem; tu świadomie przyjąłem to ryzyko, bo dzięki temu najlepsze okno (które często zaczyna się o :30) da się zarezerwować dokładnie.
 - **Limit 31 dni do przodu** (`TOO_FAR`, 422). Chroni bazę przed bezsensownymi rezerwacjami na odległe daty.
+- **Limit 10 rezerwacji, które się jeszcze nie skończyły** na jedną tożsamość (`TOO_MANY_RESERVATIONS`, 422; części planu liczą się osobno, a plan, który by go przekroczył, nie zapisuje żadnej części). Bez niego jedna przeglądarka mogłaby zająć wszystkie ładowarki na 31 dni. Zliczanie i zapis to jeden krok w transakcji z blokadą per użytkownik, więc równoległe żądania nie przekroczą limitu. **Ograniczenie:** tożsamość anonimowa jest darmowa, więc limit nie powstrzyma kogoś, kto świadomie zakłada wiele tożsamości; to ogranicza dopiero limit żądań na IP.
 - **Rezerwacja poza zakresem prognozy jest możliwa, ale wymaga potwierdzenia.** Prognoza obejmuje ok. 3 dni. Dalszy termin da się zarezerwować po zaznaczeniu pola „Rozumiem i chcę zarezerwować mimo to” i przeczytaniu ostrzeżenia, że nie wiemy, jak czysta będzie wtedy energia. To wymaganie interfejsu; API przyjmuje taką rezerwację (do limitu 31 dni).
 - **„Dwa kolejne dni”** rozumiem jako jutro i pojutrze wg daty UK. Dzisiejsze sloty służą tylko do porównania „start od teraz” i do kontekstu wykresu.
 - **Najlepsze okno maksymalizuje łączny udział wybranych źródeł.** Domyślnie zaznaczone są wszystkie czyste źródła; formularz mówi to wprost i ma przyciski „Zaznacz wszystkie” i „Wyczyść”. Gdy kilka okien daje dokładnie taki sam udział (równa suma co do 0,1 pkt proc.), pokazuję je wszystkie (do 5, od najwcześniejszego), każde z własnym przyciskiem rezerwacji. Okna przesunięte o pół godziny w płaskim fragmencie prognozy też liczą się jako remis.
@@ -150,7 +151,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2316 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 748 testów w 45 plikach.
+Stan: backend 2325 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 750 testów w 45 plikach.
 
 ## Dodatki ponad wymagania
 

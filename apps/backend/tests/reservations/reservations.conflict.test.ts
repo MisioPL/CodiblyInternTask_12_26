@@ -138,10 +138,18 @@ describe('suggestions on a conflict', () => {
   });
 
   it('has nothing to offer when every charger is busy and the day is full', async () => {
-    const { book } = setup();
-    for (const charger of [CHARGER_1, CHARGER_2]) {
+    const { repository, book } = setup();
+    // Straight into the repository: one user could not hold this many (see the limit).
+    for (const chargerId of [CHARGER_1, CHARGER_2]) {
       for (let day = 8; day <= 12; day += 1) {
-        for (const hour of [0, 6, 12, 18]) await book(USER_A, charger, at(hour, day), 6);
+        for (const hour of [0, 6, 12, 18]) {
+          await repository.create({
+            chargerId,
+            userId: USER_A,
+            startsAt: at(hour, day),
+            endsAt: at(hour + 6, day),
+          });
+        }
       }
     }
 

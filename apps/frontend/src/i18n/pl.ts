@@ -37,6 +37,8 @@ export const pl = {
   'error.SLOT_TAKEN': 'Ta ładowarka jest już zajęta w wybranym terminie.',
   'error.IN_PAST': 'Rezerwacja musi zaczynać się w przyszłości.',
   'error.ALREADY_STARTED': 'Rezerwacja już się rozpoczęła, więc nie można jej anulować.',
+  'error.TOO_MANY_RESERVATIONS':
+    'Masz już 10 rezerwacji, które się jeszcze nie skończyły. Anuluj którąś albo poczekaj, aż się skończy.',
   'error.TOO_FAR': 'Rezerwacja może zaczynać się najwyżej 31 dni od teraz.',
   'error.RATE_LIMITED': 'Zbyt wiele zapytań. Odczekaj chwilę i spróbuj ponownie.',
   'error.VALIDATION_ERROR': 'Wysłane dane są niepoprawne.',

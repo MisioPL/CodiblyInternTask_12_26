@@ -148,4 +148,54 @@ describe('PrismaReservationsRepository', () => {
       expect((await prisma.reservation.findMany()).map((row) => row.startsAt)).toEqual([at(14)]);
     });
   });
+
+  describe('the quota of reservations that have not ended', () => {
+    const now = at(9, 1);
+    const quota = { maxActive: 3, now };
+    const row = (userId: string, code: string, day: number) => ({
+      chargerId: chargerIds[code]!,
+      userId,
+      startsAt: at(10, day),
+      endsAt: at(11, day),
+    });
+
+    it('refuses what goes over the quota and keeps what was saved', async () => {
+      for (const day of [2, 3, 4]) await repository.create(row(USER_A, 'LON-01', day), quota);
+
+      await expect(repository.create(row(USER_A, 'LON-01', 5), quota)).rejects.toMatchObject({
+        code: 'TOO_MANY_RESERVATIONS',
+      });
+
+      expect(await prisma.reservation.count()).toBe(3);
+    });
+
+    it('does not count what has ended or what belongs to somebody else', async () => {
+      await repository.create({ ...row(USER_A, 'LON-01', 1), startsAt: at(5, 1), endsAt: at(6, 1) });
+      await repository.create(row(USER_B, 'LON-02', 2));
+      await repository.create(row(USER_B, 'LON-02', 3));
+      await repository.create(row(USER_B, 'LON-02', 4));
+
+      await expect(repository.create(row(USER_A, 'LON-01', 2), quota)).resolves.toBeTruthy();
+    });
+
+    it('counts all the parts of a plan and saves none of them when it would go over', async () => {
+      await repository.create(row(USER_A, 'LON-01', 2), quota);
+      await repository.create(row(USER_A, 'LON-01', 3), quota);
+
+      await expect(
+        repository.createPlan(randomUUID(), [row(USER_A, 'LON-01', 4), row(USER_A, 'LON-01', 5)], quota),
+      ).rejects.toMatchObject({ code: 'TOO_MANY_RESERVATIONS' });
+
+      expect(await prisma.reservation.count()).toBe(2);
+    });
+
+    it('lets only the allowed number through when requests arrive together', async () => {
+      const results = await Promise.allSettled(
+        [2, 3, 4, 5, 6, 7].map((day) => repository.create(row(USER_A, 'LON-01', day), quota)),
+      );
+
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(3);
+      expect(await prisma.reservation.count()).toBe(3);
+    });
+  });
 });

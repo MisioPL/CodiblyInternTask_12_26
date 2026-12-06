@@ -43,6 +43,7 @@ describe('getErrorMessage in a chosen language', () => {
     'SLOT_TAKEN',
     'IN_PAST',
     'ALREADY_STARTED',
+    'TOO_MANY_RESERVATIONS',
     'TOO_FAR',
     'RATE_LIMITED',
     'VALIDATION_ERROR',

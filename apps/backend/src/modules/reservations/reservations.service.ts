@@ -7,11 +7,12 @@ import { logger } from '../../shared/logger.js';
 import { DAY_MS, HOUR_MS } from '../../shared/time.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
 import { MAX_CHARGING_HOURS } from '../windows/windows.constants.js';
-import { MAX_RESERVATION_AHEAD_DAYS } from './reservations.constants.js';
+import { MAX_ACTIVE_RESERVATIONS, MAX_RESERVATION_AHEAD_DAYS } from './reservations.constants.js';
 import { SUGGESTION_HORIZON_HOURS, findNearestFreeStart } from './reservations.suggestions.js';
 import type { CreateReservationBody, CreateReservationPlanBody, ListQuery } from './reservations.schema.js';
 import type { ReservationsRepository } from './reservations.repository.js';
 import type {
+  ActiveQuota,
   CalendarEntry,
   ChargerSummary,
   ReservationDto,
@@ -37,7 +38,10 @@ export class ReservationsService {
     // that can decide it reliably when requests arrive at the same time.
     const endsAt = new Date(start.getTime() + hours * HOUR_MS);
     try {
-      const created = await this.repository.create({ chargerId, userId, startsAt: start, endsAt });
+      const created = await this.repository.create(
+        { chargerId, userId, startsAt: start, endsAt },
+        this.quota(),
+      );
       return toDto(created);
     } catch (error) {
       if (!isSlotTaken(error)) throw error;
@@ -90,7 +94,7 @@ export class ReservationsService {
 
     try {
       const planId = randomUUID();
-      const created = await this.repository.createPlan(planId, inOrder);
+      const created = await this.repository.createPlan(planId, inOrder, this.quota());
       return {
         planId,
         hours: totalHours,
@@ -123,6 +127,10 @@ export class ReservationsService {
       logger.error('Could not find the parts of a plan that are taken', error);
       return [];
     }
+  }
+
+  private quota(): ActiveQuota {
+    return { maxActive: MAX_ACTIVE_RESERVATIONS, now: this.now() };
   }
 
   private assertCanStart(start: Date): void {

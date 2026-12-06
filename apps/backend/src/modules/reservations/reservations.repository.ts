@@ -1,11 +1,14 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaClient } from '../../db/client.js';
-import type { NewReservation, PlanPart, ReservationRecord } from './reservations.types.js';
+import { DomainError } from '../../shared/errors/DomainError.js';
+import type { ActiveQuota, NewReservation, PlanPart, ReservationRecord } from './reservations.types.js';
 
 export interface ReservationsRepository {
-  create(reservation: NewReservation): Promise<ReservationRecord>;
+  // With a `quota`, saving fails with TOO_MANY_RESERVATIONS when the user would hold more than
+  // the quota allows; the count and the insert are one step, so parallel requests cannot pass it.
+  create(reservation: NewReservation, quota?: ActiveQuota): Promise<ReservationRecord>;
   // All of them or none: if one part cannot be saved, nothing is. They share `planId`.
-  createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]>;
+  createPlan(planId: string, parts: NewReservation[], quota?: ActiveQuota): Promise<ReservationRecord[]>;
   // One page of the user's reservations, earliest first, with how many there are in all.
   findByUser(
     userId: string,
@@ -37,13 +40,34 @@ async function lockChargers(tx: Prisma.TransactionClient, chargerIds: string[]):
   }
 }
 
+// One user's reservations are counted and saved one request at a time, so two requests that
+// arrive together cannot both see room for the last place. Taken before the charger locks, always.
+async function enforceQuota(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  adding: number,
+  quota: ActiveQuota | undefined,
+): Promise<void> {
+  if (!quota) return;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`user:${userId}`}))`;
+  const active = await tx.reservation.count({ where: { userId, endsAt: { gt: quota.now } } });
+  if (active + adding > quota.maxActive) {
+    throw new DomainError(
+      'TOO_MANY_RESERVATIONS',
+      `You can hold at most ${quota.maxActive} reservations that have not ended yet`,
+      { max: quota.maxActive },
+    );
+  }
+}
+
 const withCharger = { charger: { select: { code: true, name: true, location: true } } } as const;
 
 export class PrismaReservationsRepository implements ReservationsRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  create(reservation: NewReservation): Promise<ReservationRecord> {
+  create(reservation: NewReservation, quota?: ActiveQuota): Promise<ReservationRecord> {
     return this.prisma.$transaction(async (tx) => {
+      await enforceQuota(tx, reservation.userId, 1, quota);
       await lockChargers(tx, [reservation.chargerId]);
       return tx.reservation.create({ data: reservation, include: withCharger });
     });
@@ -93,8 +117,10 @@ export class PrismaReservationsRepository implements ReservationsRepository {
 
   // All the chargers of the plan are locked first (see lockChargers), then the parts are saved one
   // after another in the order given, which the service makes the order of time.
-  createPlan(planId: string, parts: NewReservation[]): Promise<ReservationRecord[]> {
+  createPlan(planId: string, parts: NewReservation[], quota?: ActiveQuota): Promise<ReservationRecord[]> {
     return this.prisma.$transaction(async (tx) => {
+      const [first] = parts;
+      if (first) await enforceQuota(tx, first.userId, parts.length, quota);
       await lockChargers(
         tx,
         parts.map((part) => part.chargerId),

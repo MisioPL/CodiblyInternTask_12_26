@@ -38,6 +38,8 @@ export const en: Messages = {
   'error.SLOT_TAKEN': 'This charger is already taken for the chosen time.',
   'error.IN_PAST': 'A reservation must start in the future.',
   'error.ALREADY_STARTED': 'The reservation has already started, so it cannot be cancelled.',
+  'error.TOO_MANY_RESERVATIONS':
+    'You already hold 10 reservations that have not ended yet. Cancel one or wait until one ends.',
   'error.TOO_FAR': 'A reservation can start at most 31 days from now.',
   'error.RATE_LIMITED': 'Too many requests. Wait a moment and try again.',
   'error.VALIDATION_ERROR': 'The submitted data is invalid.',

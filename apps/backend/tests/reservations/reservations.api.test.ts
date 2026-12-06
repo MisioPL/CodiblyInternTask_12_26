@@ -1,6 +1,7 @@
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MAX_ACTIVE_RESERVATIONS } from '../../src/modules/reservations/reservations.constants.js';
 import { logger } from '../../src/shared/logger.js';
 import { bearer, buildApp, type BuildAppOptions } from '../helpers/app.js';
 import {
@@ -557,5 +558,77 @@ describe('DELETE /api/reservations/:id for reservations that have begun', () => 
 
     expect((await cancel(app, begun!.id)).status).toBe(422);
     expect(repository.rows).toHaveLength(2);
+  });
+});
+
+describe('the limit of reservations that have not ended', () => {
+  // One hour each, on the hour, a day apart: none of them overlaps another.
+  const fill = async (app: Express, user: string, count: number) => {
+    for (let day = 0; day < count; day += 1) {
+      const start = new Date(Date.UTC(2026, 11, 5 + day, 10)).toISOString();
+      expect((await book(app, user, slot(CHARGER_1, start, 1))).status).toBe(201);
+    }
+  };
+  const eleventh = slot(CHARGER_1, '2026-12-20T10:00:00Z', 1);
+
+  it('refuses the reservation over the limit with 422 TOO_MANY_RESERVATIONS', async () => {
+    const { app, repository } = setup();
+    await fill(app, USER_A, MAX_ACTIVE_RESERVATIONS);
+
+    const res = await book(app, USER_A, eleventh);
+
+    expect(res.status).toBe(422);
+    expect(res.body).toMatchObject({
+      code: 'TOO_MANY_RESERVATIONS',
+      details: { max: MAX_ACTIVE_RESERVATIONS },
+    });
+    expect(repository.rows).toHaveLength(MAX_ACTIVE_RESERVATIONS);
+  });
+
+  it('counts per user, so another user can still book', async () => {
+    const { app } = setup();
+    await fill(app, USER_A, MAX_ACTIVE_RESERVATIONS);
+
+    expect((await book(app, USER_B, eleventh)).status).toBe(201);
+  });
+
+  it('frees a place when a reservation is cancelled', async () => {
+    const { app, repository } = setup();
+    await fill(app, USER_A, MAX_ACTIVE_RESERVATIONS);
+
+    await request(app)
+      .delete(`/api/reservations/${repository.rows[0]!.id}`)
+      .set('Authorization', bearer(USER_A));
+
+    expect((await book(app, USER_A, eleventh)).status).toBe(201);
+  });
+
+  it('does not count reservations that have ended', async () => {
+    const { app, repository } = setup();
+    const ended = (day: number) => ({
+      chargerId: CHARGER_1,
+      userId: USER_A,
+      startsAt: new Date(Date.UTC(2026, 11, day, 6)),
+      endsAt: new Date(Date.UTC(2026, 11, day, 8)),
+    });
+    for (let day = 1; day <= MAX_ACTIVE_RESERVATIONS; day += 1) await repository.create(ended(day));
+
+    expect((await book(app, USER_A, slot())).status).toBe(201);
+  });
+
+  it('refuses a plan that would go over the limit and saves none of its parts', async () => {
+    const { app, repository } = setup({ chargers: MEMORY_CHARGERS });
+    await fill(app, USER_A, MAX_ACTIVE_RESERVATIONS - 1);
+
+    const res = await request(app)
+      .post('/api/reservation-plans')
+      .set('Authorization', bearer(USER_A))
+      .send({
+        parts: [slot(CHARGER_1, '2026-12-20T10:00:00Z', 1), slot(CHARGER_2, '2026-12-20T12:00:00Z', 1)],
+      });
+
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('TOO_MANY_RESERVATIONS');
+    expect(repository.rows).toHaveLength(MAX_ACTIVE_RESERVATIONS - 1);
   });
 });
