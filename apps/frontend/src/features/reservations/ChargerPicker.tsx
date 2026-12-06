@@ -31,7 +31,6 @@ export function ChargerPicker(props: ChargerPickerProps) {
       <legend>{t('reservation.charger')}</legend>
       <p className="hint">{t('reservation.chartsHint', { zone: timeZone })}</p>
       <div className="chargers">
-        {day && <DayAxis ticks={ticks} range={day} now={now} />}
         {props.chargers.map((charger) => {
           const taken = props.busy.has(charger.id);
           const chosen = props.chargerId === charger.id;
@@ -51,16 +50,19 @@ export function ChargerPicker(props: ChargerPickerProps) {
                 </span>
               </label>
               {day && props.dayEntries && (
-                <div className="gantt__row">
-                  <DayTrack
-                    code={charger.code}
-                    range={day}
-                    ticks={ticks}
-                    now={now}
-                    entries={props.dayEntries.filter((entry) => entry.chargerId === charger.id)}
-                    draft={chosen ? props.draft : null}
-                  />
-                </div>
+                <>
+                  <DayAxis ticks={ticks} range={day} now={now} />
+                  <div className="gantt__row">
+                    <DayTrack
+                      code={charger.code}
+                      range={day}
+                      ticks={ticks}
+                      now={now}
+                      entries={props.dayEntries.filter((entry) => entry.chargerId === charger.id)}
+                      draft={chosen ? props.draft : null}
+                    />
+                  </div>
+                </>
               )}
             </div>
           );
