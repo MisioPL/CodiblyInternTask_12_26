@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { getUserId } from '../../shared/http/userId.js';
+import { getUserId } from '../../shared/http/identity.js';
 import { createReservationPlanBodySchema } from './reservations.schema.js';
 import type { ReservationsService } from './reservations.service.js';
 

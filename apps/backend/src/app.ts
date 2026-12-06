@@ -17,8 +17,10 @@ import type { PlansService } from './modules/plans/plans.service.js';
 import type { AvailabilityService } from './modules/windows/windows.availability.service.js';
 import { createAvailabilityRouter, createWindowsRouter } from './modules/windows/windows.router.js';
 import type { WindowsService } from './modules/windows/windows.service.js';
-import { readSession } from './shared/http/userId.js';
-import { errorHandler, notFoundHandler, type ApiErrorBody } from './shared/errors/errorHandler.js';
+import { identify } from './shared/http/identity.js';
+import { readSessionToken } from './modules/accounts/session.js';
+import { mapDatabaseError } from './db/errorMapper.js';
+import { createErrorHandler, notFoundHandler, type ApiErrorBody } from './shared/errors/errorHandler.js';
 
 export interface AppDependencies {
   chargersService: ChargersService;
@@ -65,7 +67,11 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   });
 
   app.use('/api', limiter(config.RATE_LIMIT_PER_MINUTE));
-  app.use('/api', readSession(config.SESSION_SECRET, deps.now ?? (() => new Date())));
+  const now = deps.now ?? (() => new Date());
+  app.use(
+    '/api',
+    identify((token) => readSessionToken(token, config.SESSION_SECRET, now())),
+  );
   app.use(
     '/api/accounts',
     createAccountsRouter(deps.accountsService, limiter(config.AUTH_RATE_LIMIT_PER_MINUTE)),
@@ -81,7 +87,7 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   app.use('/api/charging-window', createWindowsRouter(deps.windowsService));
 
   app.use(notFoundHandler);
-  app.use(errorHandler);
+  app.use(createErrorHandler([mapDatabaseError]));
 
   return app;
 }

@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { getUserId } from '../../shared/http/userId.js';
+import { getUserId } from '../../shared/http/identity.js';
 import { credentialsSchema } from './accounts.schema.js';
 import type { AccountsService } from './accounts.service.js';
 

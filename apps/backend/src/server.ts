@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPrismaClient } from './db/client.js';
@@ -14,44 +15,59 @@ import { AvailabilityService } from './modules/windows/windows.availability.serv
 import { WindowsService } from './modules/windows/windows.service.js';
 import { MemoryCacheStore } from './shared/cache/CacheStore.js';
 import { SingleFlightCache } from './shared/cache/SingleFlightCache.js';
+import { logger } from './shared/logger.js';
 
-const config = loadConfig();
-const prisma = createPrismaClient(config.DATABASE_URL);
-const forecastCache = new SingleFlightCache<Forecast>(new MemoryCacheStore());
-const energyService = new EnergyService(
-  new CarbonClient(config.CARBON_API_BASE_URL),
-  () => new Date(),
-  forecastCache,
-);
-const windowsService = new WindowsService(energyService);
-const chargersRepository = new PrismaChargersRepository(prisma);
-const chargersService = new ChargersService(chargersRepository);
-const reservationsRepository = new PrismaReservationsRepository(prisma);
-const reservationsService = new ReservationsService(reservationsRepository, chargersRepository);
-const availabilityService = new AvailabilityService(
-  energyService,
-  chargersRepository,
-  reservationsRepository,
-);
-const plansService = new PlansService(energyService, chargersRepository, reservationsRepository);
-const accountsService = new AccountsService(new PrismaAccountsRepository(prisma), config.SESSION_SECRET);
-const app = createApp(config, {
-  accountsService,
-  energyService,
-  windowsService,
-  availabilityService,
-  plansService,
-  chargersService,
-  reservationsService,
-});
-
-const server = app.listen(config.PORT, () => {
-  console.log(`Backend listening on port ${config.PORT}`);
-});
-
-// Render stops the service with SIGTERM: finish open requests and release the database.
-process.on('SIGTERM', () => {
-  server.close(() => {
-    void prisma.$disconnect().finally(() => process.exit(0));
+export function startServer(): void {
+  const config = loadConfig();
+  const prisma = createPrismaClient(config.DATABASE_URL);
+  const forecastCache = new SingleFlightCache<Forecast>(new MemoryCacheStore());
+  const energyService = new EnergyService(
+    new CarbonClient(config.CARBON_API_BASE_URL),
+    () => new Date(),
+    forecastCache,
+  );
+  const windowsService = new WindowsService(energyService);
+  const chargersRepository = new PrismaChargersRepository(prisma);
+  const chargersService = new ChargersService(chargersRepository);
+  const reservationsRepository = new PrismaReservationsRepository(prisma);
+  const reservationsService = new ReservationsService(reservationsRepository, chargersRepository);
+  const availabilityService = new AvailabilityService(
+    energyService,
+    chargersRepository,
+    reservationsRepository,
+  );
+  const plansService = new PlansService(energyService, chargersRepository, reservationsRepository);
+  const accountsService = new AccountsService(new PrismaAccountsRepository(prisma), config.SESSION_SECRET);
+  const app = createApp(config, {
+    accountsService,
+    energyService,
+    windowsService,
+    availabilityService,
+    plansService,
+    chargersService,
+    reservationsService,
   });
-});
+
+  const server = app.listen(config.PORT, () => {
+    console.log(`Backend listening on port ${config.PORT}`);
+  });
+
+  // Render stops the service with SIGTERM (Ctrl+C locally sends SIGINT): finish open requests and
+  // release the database.
+  const shutdown = (exitCode: number) => {
+    server.close(() => {
+      void prisma.$disconnect().finally(() => process.exit(exitCode));
+    });
+  };
+  process.on('SIGTERM', () => shutdown(0));
+  process.on('SIGINT', () => shutdown(0));
+  process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled promise rejection', reason);
+    shutdown(1);
+  });
+}
+
+// Importing this module (from a test, for example) must not open a port.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  startServer();
+}

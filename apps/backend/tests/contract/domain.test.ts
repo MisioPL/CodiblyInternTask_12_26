@@ -2,10 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CLEAN_SOURCES, FUELS, SLOT_MINUTES } from '../../src/modules/energy/energy.constants.js';
 import { MAX_PLAN_PARTS } from '../../src/modules/plans/plans.constants.js';
+import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../src/modules/windows/windows.constants.js';
 import {
-  MAX_CHARGING_HOURS,
   MAX_RESERVATION_AHEAD_DAYS,
-  MIN_CHARGING_HOURS,
   START_STEP_MS,
 } from '../../src/modules/reservations/reservations.constants.js';
 import { MINUTE_MS } from '../../src/shared/time.js';

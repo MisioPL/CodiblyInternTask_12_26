@@ -1,13 +1,8 @@
 import { z } from 'zod';
 import { DAY_MS } from '../../shared/time.js';
-import {
-  MAX_CALENDAR_DAYS,
-  MAX_CHARGING_HOURS,
-  MIN_CHARGING_HOURS,
-  MAX_PLAN_PARTS,
-  MIN_PLAN_PARTS,
-  START_STEP_MS,
-} from './reservations.constants.js';
+import { MAX_PLAN_PARTS } from '../plans/plans.constants.js';
+import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../windows/windows.constants.js';
+import { MAX_CALENDAR_DAYS, MIN_PLAN_PARTS, START_STEP_MS } from './reservations.constants.js';
 
 const instant = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 

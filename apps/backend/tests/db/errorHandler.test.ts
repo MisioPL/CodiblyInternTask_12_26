@@ -1,8 +1,9 @@
 import express from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mapDatabaseError } from '../../src/db/errorMapper.js';
 import { ConflictError } from '../../src/shared/errors/ConflictError.js';
-import { errorHandler } from '../../src/shared/errors/errorHandler.js';
+import { createErrorHandler } from '../../src/shared/errors/errorHandler.js';
 import { logger } from '../../src/shared/logger.js';
 
 const prismaError = (originalCode: string) =>
@@ -16,7 +17,7 @@ function appThrowing(error: unknown) {
   app.get('/boom', () => {
     throw error;
   });
-  app.use(errorHandler);
+  app.use(createErrorHandler([mapDatabaseError]));
   return app;
 }
 
