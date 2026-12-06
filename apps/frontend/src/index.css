@@ -952,9 +952,13 @@ button:disabled {
   opacity: 1;
 }
 
+/* One column that may shrink: otherwise the input keeps its own width and the calendar button
+   spills over the next field. */
 .date-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+  min-width: 0;
 }
 
 .date-field__row {
