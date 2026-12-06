@@ -27,27 +27,17 @@ export function findTiedWindows(
   limit: number,
 ): ChargingWindow[] {
   const length = hours * SLOTS_PER_HOUR;
-  const sorted = [...slots].sort((a, b) => a.from.getTime() - b.from.getTime());
+  const sorted = sortedByTime(slots);
   const bestTotal = sorted
     .filter((slot) => slot.from.getTime() >= best.start.getTime() && slot.from.getTime() < best.end.getTime())
     .reduce((sum, slot) => sum + scoreInTenths(slot, sources), 0);
   const ties: ChargingWindow[] = [];
 
-  let runStart = 0;
-  let total = 0;
-  for (let index = 0; index < sorted.length && ties.length < limit; index++) {
-    const previous = sorted[index - 1];
-    const current = sorted[index] as Slot;
-    if (previous && current.from.getTime() - previous.from.getTime() !== SLOT_MS) {
-      runStart = index;
-      total = 0;
-    }
-    total += scoreInTenths(current, sources);
-    if (index - runStart + 1 > length) total -= scoreInTenths(sorted[index - length] as Slot, sources);
-
-    if (index - runStart + 1 >= length && total === bestTotal) {
-      const start = (sorted[index - length + 1] as Slot).from;
-      if (start.getTime() !== best.start.getTime()) ties.push(toWindow(start, length, total));
+  for (const { first, total } of scanWindows(sorted, sources, length)) {
+    if (ties.length >= limit) break;
+    const start = (sorted[first] as Slot).from;
+    if (total === bestTotal && start.getTime() !== best.start.getTime()) {
+      ties.push(toWindow(start, length, total));
     }
   }
   return ties;
@@ -135,10 +125,28 @@ function findExtremeWindow(
   isBetter: Comparator,
 ): ChargingWindow | null {
   const length = hours * SLOTS_PER_HOUR;
-  const sorted = [...slots].sort((a, b) => a.from.getTime() - b.from.getTime());
-  const scores = sorted.map((slot) => scoreInTenths(slot, sources));
+  const sorted = sortedByTime(slots);
 
   let best: { first: number; total: number } | null = null;
+  for (const window of scanWindows(sorted, sources, length)) {
+    if (best === null || isBetter(window.total, best.total)) best = window;
+  }
+
+  if (best === null) return null;
+  return toWindow((sorted[best.first] as Slot).from, length, best.total);
+}
+
+const sortedByTime = (slots: readonly Slot[]): Slot[] =>
+  [...slots].sort((a, b) => a.from.getTime() - b.from.getTime());
+
+// Every window of `length` consecutive slots (no gap inside), earliest first: the index of its
+// first slot in `sorted` and the sum of its scores in tenths. One pass with a rolling sum.
+function* scanWindows(
+  sorted: readonly Slot[],
+  sources: readonly Fuel[],
+  length: number,
+): Generator<{ first: number; total: number }> {
+  const scores = sorted.map((slot) => scoreInTenths(slot, sources));
   let runStart = 0;
   let total = 0;
 
@@ -151,17 +159,10 @@ function findExtremeWindow(
     }
 
     total += scores[index] as number;
-    if (index - runStart + 1 > length) {
-      total -= scores[index - length] as number;
-    }
+    if (index - runStart + 1 > length) total -= scores[index - length] as number;
 
-    if (index - runStart + 1 >= length && (best === null || isBetter(total, best.total))) {
-      best = { first: index - length + 1, total };
-    }
+    if (index - runStart + 1 >= length) yield { first: index - length + 1, total };
   }
-
-  if (best === null) return null;
-  return toWindow((sorted[best.first] as Slot).from, length, best.total);
 }
 
 function toWindow(start: Date, length: number, totalInTenths: number): ChargingWindow {

@@ -5,6 +5,7 @@ import { scoreInTenths } from '../energy/energy.scoring.js';
 import type { EnergyService } from '../energy/energy.service.js';
 import type { ReservationsRepository } from '../reservations/reservations.repository.js';
 import { findAvailableWindows, type FoundWindow } from './windows.availability.js';
+import { buildFreeGrid } from './windows.grid.js';
 import { averageShare, describeSearchRange, searchSlotsOf } from './windows.helpers.js';
 import type { AvailableWindowDto, AvailableWindowResult } from './windows.types.js';
 
@@ -39,15 +40,13 @@ export class AvailabilityService {
       this.chargers.findAll(),
       this.reservations.findOverlapping(new Date(gridStart), new Date(gridEnd)),
     ]);
-    const chargerIndex = new Map(chargers.map((charger, index) => [charger.id, index]));
-    const free = chargers.map(() => new Array<boolean>(slotCount).fill(true));
-    for (const reservation of reservations) {
-      const row = free[chargerIndex.get(reservation.chargerId) ?? -1];
-      if (!row) continue;
-      const from = Math.max(0, Math.floor((reservation.startsAt.getTime() - gridStart) / SLOT_MS));
-      const to = Math.min(slotCount, Math.ceil((reservation.endsAt.getTime() - gridStart) / SLOT_MS));
-      for (let slot = from; slot < to; slot++) row[slot] = false;
-    }
+    const free = buildFreeGrid(
+      chargers.map((charger) => charger.id),
+      reservations,
+      gridStart,
+      SLOT_MS,
+      slotCount,
+    );
 
     // A reservation must start after now, so only slots that start later can begin a window.
     const firstStart = Math.max(0, Math.floor((this.now().getTime() - gridStart) / SLOT_MS) + 1);

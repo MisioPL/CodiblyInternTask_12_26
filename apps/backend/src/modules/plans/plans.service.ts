@@ -5,9 +5,12 @@ import { SLOTS_PER_HOUR, type CleanSource } from '../energy/energy.constants.js'
 import { notEnoughForecastData } from '../energy/energy.errors.js';
 import { scoreInTenths } from '../energy/energy.scoring.js';
 import type { EnergyService } from '../energy/energy.service.js';
+import type { ChargerDto } from '../chargers/chargers.types.js';
+import type { Slot } from '../energy/energy.types.js';
 import type { ReservationsRepository } from '../reservations/reservations.repository.js';
+import { buildFreeGrid } from '../windows/windows.grid.js';
 import { averageShare } from '../windows/windows.helpers.js';
-import { findPlanVariants } from './plans.algorithm.js';
+import { findPlanVariants, type PlanVariant } from './plans.algorithm.js';
 import type { ChargingPlanResult, PlanVariantDto } from './plans.types.js';
 
 interface PlanRequest {
@@ -34,16 +37,7 @@ export class PlansService {
     }
 
     const forecast = await this.energy.getForecast();
-
-    // Whole hours with data: an hour needs both of its half-hour slots to be scored.
-    const byHour = new Map<number, { total: number; slots: number }>();
-    for (const slot of forecast.slots) {
-      const hour = Math.floor(slot.from.getTime() / HOUR_MS);
-      const entry = byHour.get(hour) ?? { total: 0, slots: 0 };
-      entry.total += scoreInTenths(slot, sources);
-      entry.slots += 1;
-      byHour.set(hour, entry);
-    }
+    const byHour = scoreByHour(forecast.slots, sources);
     const lastDataHour = Math.max(...byHour.keys());
 
     // A part has to start after now and on a full hour, so the grid starts at the next full hour.
@@ -60,20 +54,17 @@ export class PlansService {
     });
 
     const gridStart = firstHour * HOUR_MS;
-    const gridEnd = endHour * HOUR_MS;
     const [chargers, reservations] = await Promise.all([
       this.chargers.findAll(),
-      this.reservations.findOverlapping(new Date(gridStart), new Date(gridEnd)),
+      this.reservations.findOverlapping(new Date(gridStart), new Date(endHour * HOUR_MS)),
     ]);
-    const chargerIndex = new Map(chargers.map((charger, index) => [charger.id, index]));
-    const free = chargers.map(() => new Array<boolean>(hourCount).fill(true));
-    for (const reservation of reservations) {
-      const row = free[chargerIndex.get(reservation.chargerId) ?? -1];
-      if (!row) continue;
-      const from = Math.max(0, Math.floor((reservation.startsAt.getTime() - gridStart) / HOUR_MS));
-      const to = Math.min(hourCount, Math.ceil((reservation.endsAt.getTime() - gridStart) / HOUR_MS));
-      for (let hour = from; hour < to; hour++) row[hour] = false;
-    }
+    const free = buildFreeGrid(
+      chargers.map((charger) => charger.id),
+      reservations,
+      gridStart,
+      HOUR_MS,
+      hourCount,
+    );
 
     const cityNames = [...new Set(chargers.map((charger) => charger.city))];
     const found = findPlanVariants(
@@ -88,23 +79,7 @@ export class PlansService {
     if (found.length === 0) throw notEnoughForecastData(NOT_ENOUGH_FOR_PLAN);
 
     const toIso = (hour: number) => new Date(gridStart + hour * HOUR_MS).toISOString();
-    const variants: PlanVariantDto[] = found.map((variant) => ({
-      kind: variant.kind,
-      cleanShare: averageShare(variant.total, hours * SLOTS_PER_HOUR),
-      city: chargers[variant.blocks[0]!.charger]!.city,
-      parts: variant.blocks.map((block) => {
-        const total = scores
-          .slice(block.first, block.first + block.hours)
-          .reduce<number>((sum, score) => sum + (score ?? 0), 0);
-        return {
-          start: toIso(block.first),
-          end: toIso(block.first + block.hours),
-          hours: block.hours,
-          chargerId: chargers[block.charger]!.id,
-          cleanShare: averageShare(total, block.hours * SLOTS_PER_HOUR),
-        };
-      }),
-    }));
+    const variants = found.map((variant) => toVariantDto(variant, scores, chargers, toIso));
 
     return {
       hours,
@@ -119,3 +94,44 @@ export class PlansService {
 
 const NOT_ENOUGH_FOR_PLAN =
   'Not enough forecast data to plan a charge of the requested length before that time';
+
+// Whole hours with data: an hour needs both of its half-hour slots to be scored.
+function scoreByHour(slots: readonly Slot[], sources: readonly CleanSource[]) {
+  const byHour = new Map<number, { total: number; slots: number }>();
+  for (const slot of slots) {
+    const hour = Math.floor(slot.from.getTime() / HOUR_MS);
+    const entry = byHour.get(hour) ?? { total: 0, slots: 0 };
+    entry.total += scoreInTenths(slot, sources);
+    entry.slots += 1;
+    byHour.set(hour, entry);
+  }
+  return byHour;
+}
+
+function toVariantDto(
+  variant: PlanVariant,
+  scores: readonly (number | null)[],
+  chargers: readonly ChargerDto[],
+  toIso: (hour: number) => string,
+): PlanVariantDto {
+  return {
+    kind: variant.kind,
+    cleanShare: averageShare(variant.total, scoresToSlots(variant)),
+    city: chargers[variant.blocks[0]!.charger]!.city,
+    parts: variant.blocks.map((block) => {
+      const total = scores
+        .slice(block.first, block.first + block.hours)
+        .reduce<number>((sum, score) => sum + (score ?? 0), 0);
+      return {
+        start: toIso(block.first),
+        end: toIso(block.first + block.hours),
+        hours: block.hours,
+        chargerId: chargers[block.charger]!.id,
+        cleanShare: averageShare(total, block.hours * SLOTS_PER_HOUR),
+      };
+    }),
+  };
+}
+
+const scoresToSlots = (variant: PlanVariant) =>
+  variant.blocks.reduce((sum, block) => sum + block.hours, 0) * SLOTS_PER_HOUR;

@@ -1,4 +1,5 @@
 import { SLOTS_PER_HOUR } from '../energy/energy.constants.js';
+import { prefixSums } from './windows.grid.js';
 
 // The window search with charger availability, as a pure function over a grid of 30-minute slots.
 // Slot i is the half hour that starts i slots after the start of the grid.
@@ -49,12 +50,7 @@ export function findAvailableWindows({
   firstStart,
 }: AvailabilityInput): AvailabilityResult {
   const slotCount = scores.length;
-  const sums = new Array<number>(slotCount + 1).fill(0);
-  const gaps = new Array<number>(slotCount + 1).fill(0);
-  scores.forEach((score, index) => {
-    sums[index + 1] = (sums[index] as number) + (score ?? 0);
-    gaps[index + 1] = (gaps[index] as number) + (score === null ? 1 : 0);
-  });
+  const { sums, gaps } = prefixSums(scores);
 
   const runs = free.map((row) => {
     const run = new Array<number>(slotCount + 1).fill(0);

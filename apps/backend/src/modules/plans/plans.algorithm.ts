@@ -1,3 +1,5 @@
+import { prefixSums } from '../windows/windows.grid.js';
+
 // Charging plans with breaks, as pure functions over a grid of whole hours.
 // Hour t is the hour that starts t hours after the start of the grid.
 
@@ -58,12 +60,7 @@ export function bestBlocks(
   const start = Math.max(firstHour, 0);
   if (start >= hourCount) return null;
 
-  const sums = new Array<number>(hourCount + 1).fill(0);
-  const gaps = new Array<number>(hourCount + 1).fill(0);
-  scores.forEach((score, index) => {
-    sums[index + 1] = (sums[index] as number) + (score ?? 0);
-    gaps[index + 1] = (gaps[index] as number) + (score === null ? 1 : 0);
-  });
+  const { sums, gaps } = prefixSums(scores);
 
   const kCount = hours + 1;
   const pCount = maxParts + 1;
