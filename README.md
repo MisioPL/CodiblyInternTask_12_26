@@ -145,11 +145,11 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Testy różnicowe:** szybki algorytm porównuję z prostym wyszukiwaniem siłowym. Algorytm okna z ładowarkami ma 1500 losowych przypadków z ustalonym ziarnem (wynik jest powtarzalny, a błąd da się odtworzyć po numerze przypadku), a algorytm planów z przerwami analogiczne porównanie, obok ręcznych testów przypadków brzegowych.
 - **Testy API (Supertest)** sprawdzają kody błędów i kształt odpowiedzi dla każdej ścieżki: walidację, limity zapytań, nagłówki cache (`304`), 409 z podpowiedziami i konta (rejestracja, logowanie, wygasłe i sfałszowane sesje).
 - **Czas jest wstrzykiwany**, więc testy nie zależą od zegara i strefy maszyny.
-- **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa).
+- **Frontend (Vitest + React Testing Library)** sprawdza zachowanie widziane oczami użytkownika (elementy wyszukiwane po roli i nazwie dostępnej dla czytników ekranu): formularze i błędy, miasto i wykresy ładowarek, podgląd rezerwacji z nakładaniem, okna potwierdzeń, rezerwację z „zarezerwuj to okno”, ostrzeżenie poza prognozą i limity dat, formatowanie godzin w różnych strefach, przełączniki języka, motywu i strefy, mapowanie kodów błędów, zgodność słowników PL/EN i granicę błędów renderowania (zepsuta sekcja pokazuje komunikat z ponowieniem, a reszta strony działa; błędy poza Reactem, czyli `error` i `unhandledrejection` okna, trafiają do konsoli w jednym formacie, bez zewnętrznego raportowania).
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2284 testy w 48 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 730 testów w 44 plikach.
+Stan: backend 2284 testy w 48 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 739 testów w 46 plikach.
 
 ## Dodatki ponad wymagania
 

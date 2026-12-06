@@ -51,9 +51,9 @@ export const en: Messages = {
   'error.LOGIN_LOCKED': 'Too many wrong passwords for this login. Try again in an hour.',
   'error.INVALID_RESPONSE': 'The server answered in an unexpected way. Try again in a moment.',
   'error.INVALID_SESSION': 'The session has expired. Sign in again.',
+  'error.fallback': 'Something went wrong. Please try again.',
   'crash.text':
     'This part of the page stopped working. Try again or reload the page; the rest of the app keeps working.',
-  'error.fallback': 'Something went wrong. Please try again.',
 
   'energy.title': 'Energy mix for 3 days',
   'energy.cleanest': 'Cleanest day',

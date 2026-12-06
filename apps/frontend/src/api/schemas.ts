@@ -123,6 +123,13 @@ export const reservationPlanResultSchema = z.object({
   reservations: z.array(reservation),
 });
 
+// The body of an error answer, the same for every error of the API.
+export const apiErrorSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+  details: z.unknown().optional(),
+});
+
 export const sessionSchema = z.object({ login: z.string(), token: z.string() });
 
 // A suggestion comes inside the details of a 409 error, not as a response of its own.

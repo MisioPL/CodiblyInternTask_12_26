@@ -6,6 +6,7 @@ import {
   progressOf,
   toCalendarEvents,
   toWallClock,
+  readEventProps,
 } from '../src/features/reservations/calendarEvents';
 
 const LONDON = 'Europe/London';
@@ -195,5 +196,18 @@ describe('pastBackground', () => {
 
   it('follows the zone', () => {
     expect(pastBackground(new Date('2026-12-05T12:00:00Z'), 'Europe/Warsaw').end).toBe('2026-12-05T13:00:00');
+  });
+});
+
+describe('readEventProps', () => {
+  it('reads what an event of the calendar carries', () => {
+    expect(readEventProps({ reservationId: 'r1', mine: true })).toEqual({ reservationId: 'r1', mine: true });
+    expect(readEventProps({ mine: false })).toEqual({ mine: false });
+  });
+
+  it('gives null for properties that are not ours, instead of guessing', () => {
+    expect(readEventProps({})).toBeNull();
+    expect(readEventProps({ mine: 'yes' })).toBeNull();
+    expect(readEventProps(undefined)).toBeNull();
   });
 });

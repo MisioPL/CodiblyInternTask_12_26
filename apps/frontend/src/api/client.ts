@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import { API_URL } from '../config';
 import { getSession, setSession } from '../lib/session';
 import { getUserId } from '../lib/userId';
-import type { ApiErrorBody } from './types';
+import { apiErrorSchema } from './schemas';
 
 export class ApiError extends Error {
   constructor(
@@ -122,9 +122,9 @@ export async function apiDelete(path: string): Promise<void> {
 
 async function toApiError(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as Partial<ApiErrorBody>;
-    if (typeof body.code === 'string' && typeof body.message === 'string') {
-      return new ApiError(body.code, body.message, response.status, body.details);
+    const body = apiErrorSchema.safeParse(await response.json());
+    if (body.success) {
+      return new ApiError(body.data.code, body.data.message, response.status, body.data.details);
     }
   } catch {
     // Body was not JSON; fall through to the generic error.

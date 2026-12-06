@@ -10,6 +10,7 @@ import type {
   energyMixSchema,
   reservationPlanResultSchema,
   reservationSchema,
+  apiErrorSchema,
   sessionSchema,
   suggestionSchema,
 } from './schemas';
@@ -50,11 +51,7 @@ export type PlanPart = PlanVariant['parts'][number];
 export type ReservationPlanResult = z.infer<typeof reservationPlanResultSchema>;
 export type SessionResponse = z.infer<typeof sessionSchema>;
 
-export interface ApiErrorBody {
-  code: string;
-  message: string;
-  details?: unknown;
-}
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 
 // What the app sends.
 export interface WindowParams {

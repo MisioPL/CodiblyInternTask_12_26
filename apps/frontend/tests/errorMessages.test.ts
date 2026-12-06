@@ -81,3 +81,15 @@ describe('getErrorMessage in a chosen language', () => {
     );
   });
 });
+
+describe('getErrorMessage and the dictionary', () => {
+  it('knows a code as soon as the dictionary has a text for it', () => {
+    expect(getErrorMessage(new ApiError('LOGIN_LOCKED', 'x', 429))).toContain('godzin');
+  });
+
+  it('does not treat the word "fallback" as an error code of the server', () => {
+    const generic = getErrorMessage(new Error('boom'));
+
+    expect(getErrorMessage(new ApiError('fallback', 'x', 500))).toBe(generic);
+  });
+});

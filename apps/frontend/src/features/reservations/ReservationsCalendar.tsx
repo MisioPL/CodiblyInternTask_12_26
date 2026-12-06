@@ -11,7 +11,7 @@ import { formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
 import { CancelDialog } from './ReservationList';
-import { fromWallClock, pastBackground, toCalendarEvents } from './calendarEvents';
+import { fromWallClock, pastBackground, toCalendarEvents, readEventProps } from './calendarEvents';
 import { validRangeFor, viewLimits } from './viewRange';
 
 // Stable references: FullCalendar re-initialises, and reports its dates again, when a prop changes.
@@ -69,11 +69,8 @@ export default function ReservationsCalendar() {
   };
 
   const handleEventClick = (arg: EventClickArg) => {
-    const { mine: isMine, reservationId } = arg.event.extendedProps as {
-      mine: boolean;
-      reservationId?: string;
-    };
-    setSelectedId(isMine && reservationId ? reservationId : null);
+    const props = readEventProps(arg.event.extendedProps);
+    setSelectedId(props?.mine && props.reservationId ? props.reservationId : null);
   };
 
   return (

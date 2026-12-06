@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { CalendarEntry, Charger } from '../../api/types';
 import { dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 import { EARLIEST_VIEW_DATE } from './viewRange';
@@ -23,13 +24,23 @@ export function fromWallClock(wall: Date, timeZone: string): Date {
   return instant ?? zonedToUtc(day, hour + 1, timeZone, minute) ?? wall;
 }
 
+// What an event carries for the click handler: whose it is and, if it is mine, which reservation.
+const eventPropsSchema = z.object({ reservationId: z.string().optional(), mine: z.boolean() });
+export type EventProps = z.infer<typeof eventPropsSchema>;
+
+// The properties FullCalendar hands back with a clicked event, or null if they are not ours.
+export function readEventProps(props: unknown): EventProps | null {
+  const parsed = eventPropsSchema.safeParse(props);
+  return parsed.success ? parsed.data : null;
+}
+
 export interface CalendarEvent {
   id: string;
   title: string;
   start: string;
   end: string;
   classNames: string[];
-  extendedProps: { reservationId?: string; mine: boolean };
+  extendedProps: EventProps;
 }
 
 // What a reservation is at `now`: not begun, in progress (charging), or over.
