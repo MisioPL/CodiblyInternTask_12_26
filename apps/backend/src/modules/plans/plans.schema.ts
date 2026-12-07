@@ -10,7 +10,7 @@ export const chargingPlanQuerySchema = chargingWindowQuerySchema.extend({
     .datetime({ offset: true })
     .transform((value) => new Date(value))
     .optional(),
-  // The earliest moment the charging may start. Without it: the next full hour.
+  // The earliest moment the charging may start. Without it: the start of the search (the next half hour).
   from: z.iso
     .datetime({ offset: true })
     .transform((value) => new Date(value))

@@ -112,7 +112,7 @@ export const pl = {
   'plan.stayStartDate': 'Dzień startu',
   'plan.stayStartTime': 'Godzina startu',
   'plan.stayDuration': 'Czas postoju',
-  'plan.stayHint': 'Puste: od najbliższej pełnej godziny do końca prognozy. Godziny w czasie {zone}.',
+  'plan.stayHint': 'Puste: od najbliższych pełnych 30 minut do końca prognozy. Godziny w czasie {zone}.',
   'plan.maxParts': 'Najwięcej części',
   'plan.checking': 'Szukam planów…',
   'plan.partialForecast': 'Prognoza sięga tylko do {until}, więc plan ułożono do tego momentu.',

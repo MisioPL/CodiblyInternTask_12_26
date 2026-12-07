@@ -1,6 +1,5 @@
 import { CLEAN_SOURCES, SLOT_MS, SLOTS_PER_HOUR, type Fuel } from '../energy/energy.constants.js';
-import { HOUR_MS, ukDateOf, type UkDate } from '../../shared/time.js';
-import { countSlotsInDay } from '../energy/energy.helpers.js';
+import { HOUR_MS, addUkDays, ukDayStart, type UkDate } from '../../shared/time.js';
 import { TENTHS, roundToHundredths, scoreInTenths } from '../energy/energy.scoring.js';
 import type { Forecast } from '../energy/energy.service.js';
 import type { Slot } from '../energy/energy.types.js';
@@ -88,26 +87,32 @@ export function contextAround(
     }));
 }
 
-// The slots a window is searched in: tomorrow and the day after tomorrow (UK dates). Today's
-// slots are only used for the "start now" comparison and the chart context. A plan (see
-// PlansService) searches the same forecast and ends at the same moment, but starts at the next
-// full hour, because the driver gives it a deadline and wants to begin soon.
-export function searchSlotsOf({ dates, slots }: Pick<Forecast, 'dates' | 'slots'>): {
-  dates: UkDate[];
-  slots: Slot[];
-} {
-  const searchDates = dates.slice(1);
-  return { dates: searchDates, slots: slots.filter((slot) => searchDates.includes(ukDateOf(slot.from))) };
+// Where every search for charging time begins: the next full half hour, or now when it is one.
+// The best window, the "start now" comparison, the search with free chargers and the plans (see
+// PlansService) all use this one instant, and all search from it to the end of the forecast, today
+// included. Nothing is cut off by date. The step stays 30 minutes, like the slots and the starts of
+// reservations. Depends on the time, so whatever is computed from it must not outlive it.
+export function searchStartOf(now: Date): Date {
+  return ceilToSlot(now);
 }
 
-export function describeSearchRange(dates: UkDate[], slots: Slot[]): SearchRange {
+// The slots a window may lie in: those that start at `start` or later, to the end of the forecast.
+export function searchSlotsOf({ slots }: Pick<Forecast, 'slots'>, start: Date): Slot[] {
+  return slots.filter((slot) => slot.from.getTime() >= start.getTime());
+}
+
+// Where the search ends and whether it covered everything it could have: every slot from `start`
+// to the end of the last day of the forecast. A gap in the data, or a forecast that stops before the
+// end of its last day, makes it incomplete. (A day that has begun is no reason: the range starts
+// in the middle of it.)
+export function describeSearchRange(dates: UkDate[], slots: Slot[], start: Date): SearchRange {
   const lastSlot = slots.at(-1);
-  const complete = dates.every(
-    (date) => slots.filter((slot) => ukDateOf(slot.from) === date).length === countSlotsInDay(date),
-  );
+  const lastDate = dates.at(-1);
+  const forecastEnd = lastDate ? ukDayStart(addUkDays(lastDate, 1)).getTime() : start.getTime();
+  const expected = Math.max(0, Math.round((forecastEnd - start.getTime()) / SLOT_MS));
   return {
     until: new Date((lastSlot?.from.getTime() ?? 0) + SLOT_MS).toISOString(),
-    complete,
+    complete: slots.length === expected,
   };
 }
 

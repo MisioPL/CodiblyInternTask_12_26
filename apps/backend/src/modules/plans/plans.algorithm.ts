@@ -1,18 +1,22 @@
 import { prefixSums } from '../windows/windows.grid.js';
 
-// Charging plans with breaks, as pure functions over a grid of whole hours.
-// Hour t is the hour that starts t hours after the start of the grid.
+// Charging plans with breaks, as pure functions over a grid of equal cells: an hour each by default,
+// or half an hour (cellsPerHour 2), which lets a part start on the half hour like a reservation.
+// Cell t is the one that starts t cells after the start of the grid. A part is always a whole
+// number of hours long.
 
 export interface PlanGrid {
-  // Clean share of each hour in tenths of a percent (the sum of its two half-hour scores);
-  // null where the forecast has no data for the hour.
+  // Clean share of each cell in tenths of a percent (for an hour cell the sum of its two
+  // half-hour scores); null where the forecast has no data for the cell.
   scores: readonly (number | null)[];
   // free[c][t]: charger c has no reservation at any time in hour t.
   free: readonly (readonly boolean[])[];
   // The city of each charger, as an index. A plan may change chargers only inside one city.
   cities: readonly number[];
-  // First hour a part may start at (earlier ones are in the past).
+  // First cell a part may start at (earlier ones are in the past).
   firstHour: number;
+  // How many cells make an hour: 1 (default) or 2.
+  cellsPerHour?: number;
 }
 
 export interface PlanQuery {
@@ -23,6 +27,7 @@ export interface PlanQuery {
 }
 
 export interface PlanBlock {
+  // The cell the block starts in.
   first: number;
   hours: number;
   charger: number;
@@ -40,10 +45,14 @@ export interface PlanVariant extends FoundPlan {
   kind: PlanKind;
 }
 
-type Block = Omit<PlanBlock, 'charger'>;
+// A block as the search sees it: its length in cells.
+interface Block {
+  first: number;
+  length: number;
+}
 
 // The best way to charge `hours` hours in at most `maxParts` blocks. `reach[t]` is the longest
-// block that may start in hour t (how long the chosen chargers stay free from t on).
+// block, in cells, that may start in cell t (how long the chosen chargers stay free from t on).
 //
 // f[t][k][p] is the best total for the hours before t, with k hours charged in p blocks. An hour
 // is either skipped or the start of a block of 1..hours hours, so a state has at most 1 + hours
@@ -55,6 +64,7 @@ export function bestBlocks(
   hours: number,
   maxParts: number,
   firstHour: number,
+  cellsPerHour = 1,
 ): { total: number; blocks: Block[] } | null {
   const hourCount = scores.length;
   const start = Math.max(firstHour, 0);
@@ -62,7 +72,8 @@ export function bestBlocks(
 
   const { sums, gaps } = prefixSums(scores);
 
-  const kCount = hours + 1;
+  const cells = hours * cellsPerHour;
+  const kCount = cells + 1;
   const pCount = maxParts + 1;
   const size = (hourCount + 1) * kCount * pCount;
   const best = new Array<number>(size).fill(Number.NEGATIVE_INFINITY);
@@ -80,15 +91,15 @@ export function bestBlocks(
 
   best[at(start, 0, 0)] = 0;
   for (let t = start; t < hourCount; t++) {
-    for (let k = 0; k <= hours; k++) {
+    for (let k = 0; k <= cells; k++) {
       for (let p = 0; p <= maxParts; p++) {
         const current = best[at(t, k, p)] as number;
         if (current === Number.NEGATIVE_INFINITY) continue;
 
         relax(t + 1, k, p, current, 0);
         if (p === maxParts) continue;
-        const longest = Math.min(hours - k, reach[t] ?? 0, hourCount - t);
-        for (let length = 1; length <= longest; length++) {
+        const longest = Math.min(cells - k, reach[t] ?? 0, hourCount - t);
+        for (let length = cellsPerHour; length <= longest; length += cellsPerHour) {
           if ((gaps[t + length] as number) - (gaps[t] as number) > 0) break;
           const gain = (sums[t + length] as number) - (sums[t] as number);
           relax(t + length, k + length, p + 1, current + gain, length);
@@ -101,7 +112,7 @@ export function bestBlocks(
   let bestParts = 0;
   let total = Number.NEGATIVE_INFINITY;
   for (let p = 1; p <= maxParts; p++) {
-    const value = best[at(hourCount, hours, p)] as number;
+    const value = best[at(hourCount, cells, p)] as number;
     if (value > total) {
       total = value;
       bestParts = p;
@@ -110,13 +121,13 @@ export function bestBlocks(
   if (bestParts === 0) return null;
 
   const blocks: Block[] = [];
-  let [t, k, p] = [hourCount, hours, bestParts];
+  let [t, k, p] = [hourCount, cells, bestParts];
   while (t > start) {
     const how = choice[at(t, k, p)] as number;
     if (how === 0) {
       t -= 1;
     } else {
-      blocks.push({ first: t - how, hours: how });
+      blocks.push({ first: t - how, length: how });
       t -= how;
       k -= how;
       p -= 1;
@@ -143,13 +154,14 @@ function assignChargers(
   blocks: readonly Block[],
   chargers: readonly number[],
   runs: readonly (readonly number[])[],
+  cellsPerHour: number,
 ): PlanBlock[] {
   let previous: number | null = null;
   return blocks.map((block) => {
-    const fits = (charger: number) => (runs[charger]?.[block.first] ?? 0) >= block.hours;
+    const fits = (charger: number) => (runs[charger]?.[block.first] ?? 0) >= block.length;
     const charger: number = previous !== null && fits(previous) ? previous : (chargers.find(fits) as number);
     previous = charger;
-    return { ...block, charger };
+    return { first: block.first, hours: block.length / cellsPerHour, charger };
   });
 }
 
@@ -159,7 +171,7 @@ function assignChargers(
 //  - WITH_BREAKS: up to `maxParts` blocks, all on the same charger;
 //  - WITH_CHARGER_CHANGE: up to `maxParts` blocks that may move between the chargers of one city.
 export function findPlanVariants(grid: PlanGrid, { hours, maxParts }: PlanQuery): PlanVariant[] {
-  const { scores, free, cities, firstHour } = grid;
+  const { scores, free, cities, firstHour, cellsPerHour = 1 } = grid;
   const hourCount = scores.length;
   const runs = freeRuns(free, hourCount);
   const all = free.map((_, charger) => charger);
@@ -171,13 +183,13 @@ export function findPlanVariants(grid: PlanGrid, { hours, maxParts }: PlanQuery)
   // Without a free stretch long enough there is no continuous plan, but one with breaks or a
   // charger change may still exist.
   let cleanest = Number.NEGATIVE_INFINITY;
-  const continuous = bestBlocks(scores, reachOf(all), hours, 1, firstHour);
+  const continuous = bestBlocks(scores, reachOf(all), hours, 1, firstHour, cellsPerHour);
   if (continuous) {
     const [block] = continuous.blocks as [Block];
     variants.push({
       kind: 'CONTINUOUS',
       total: continuous.total,
-      blocks: assignChargers([block], all, runs),
+      blocks: assignChargers([block], all, runs, cellsPerHour),
     });
     cleanest = continuous.total;
   }
@@ -185,12 +197,12 @@ export function findPlanVariants(grid: PlanGrid, { hours, maxParts }: PlanQuery)
 
   let withBreaks: PlanVariant | null = null;
   for (const charger of all) {
-    const found = bestBlocks(scores, reachOf([charger]), hours, maxParts, firstHour);
+    const found = bestBlocks(scores, reachOf([charger]), hours, maxParts, firstHour, cellsPerHour);
     if (found && (withBreaks === null || found.total > withBreaks.total)) {
       withBreaks = {
         kind: 'WITH_BREAKS',
         total: found.total,
-        blocks: assignChargers(found.blocks, [charger], runs),
+        blocks: assignChargers(found.blocks, [charger], runs, cellsPerHour),
       };
     }
   }
@@ -202,12 +214,12 @@ export function findPlanVariants(grid: PlanGrid, { hours, maxParts }: PlanQuery)
   let withChange: PlanVariant | null = null;
   for (const city of new Set(cities)) {
     const inCity = all.filter((charger) => cities[charger] === city);
-    const found = bestBlocks(scores, reachOf(inCity), hours, maxParts, firstHour);
+    const found = bestBlocks(scores, reachOf(inCity), hours, maxParts, firstHour, cellsPerHour);
     if (found && (withChange === null || found.total > withChange.total)) {
       withChange = {
         kind: 'WITH_CHARGER_CHANGE',
         total: found.total,
-        blocks: assignChargers(found.blocks, inCity, runs),
+        blocks: assignChargers(found.blocks, inCity, runs, cellsPerHour),
       };
     }
   }

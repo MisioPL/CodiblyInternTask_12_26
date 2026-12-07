@@ -7,7 +7,7 @@ import type { EnergyService } from '../energy/energy.service.js';
 import type { ReservationsRepository } from '../reservations/reservations.repository.js';
 import { findAvailableWindows, type FoundWindow } from './windows.availability.js';
 import { buildFreeGrid } from './windows.grid.js';
-import { averageShare, describeSearchRange, searchSlotsOf } from './windows.helpers.js';
+import { averageShare, describeSearchRange, searchSlotsOf, searchStartOf } from './windows.helpers.js';
 import type { AvailableWindowDto, AvailableWindowResult } from './windows.types.js';
 
 // Not cached: the search is O(T*C + T) over at most ~100 slots and a few chargers, and the
@@ -22,7 +22,8 @@ export class AvailabilityService {
 
   async findAvailableWindow(hours: number, sources: readonly CleanSource[]): Promise<AvailableWindowResult> {
     const forecast = await this.energy.getForecast();
-    const { dates, slots } = searchSlotsOf(forecast);
+    const start = searchStartOf(this.now());
+    const slots = searchSlotsOf(forecast, start);
     const sorted = [...slots].sort((a, b) => a.from.getTime() - b.from.getTime());
     const firstSlot = sorted[0];
     const lastSlot = sorted.at(-1);
@@ -49,14 +50,13 @@ export class AvailabilityService {
       slotCount,
     );
 
-    // A reservation must start after now, so only slots that start later can begin a window.
-    const firstStart = Math.max(0, Math.floor((this.now().getTime() - gridStart) / SLOT_MS) + 1);
+    // The slots are already those from the start of the search on, so any of them may begin a window.
     const length = hours * SLOTS_PER_HOUR;
     const { ideal, bestAvailable, idealShorter } = findAvailableWindows({
       scores,
       free,
       length,
-      firstStart,
+      firstStart: 0,
     });
     if (!ideal) throw notEnoughForecastData();
 
@@ -73,7 +73,7 @@ export class AvailabilityService {
     return {
       hours,
       sources: [...sources],
-      searchRange: describeSearchRange(dates, sorted),
+      searchRange: describeSearchRange(forecast.dates, sorted, start),
       ideal: { ...toDto(ideal), available: ideal.chargers.length > 0 },
       bestAvailable: bestAvailable && toDto(bestAvailable),
       idealShorter: idealShorter && {

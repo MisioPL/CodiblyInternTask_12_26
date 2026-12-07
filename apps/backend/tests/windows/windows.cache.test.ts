@@ -107,7 +107,7 @@ describe('WindowsService cache', () => {
     expect(before.cleanShare).toBe(80);
   });
 
-  it('still computes the comparison with starting now for the current time', async () => {
+  it('searches again when the start of the search moves, with the comparison starting there', async () => {
     let current = new Date('2026-12-03T10:00:00Z');
     const { service } = setup(forecastWith(80), () => current);
 
@@ -117,11 +117,27 @@ describe('WindowsService cache', () => {
 
     expect(early.comparison.fromNow?.start).toBe('2026-12-03T10:00:00.000Z');
     expect(late.comparison.fromNow?.start).toBe('2026-12-03T14:00:00.000Z');
+    // 6 lengths for each of the two starts.
+    expect(searches()).toBe(12);
+  });
+
+  it('shares the results of all requests that have the same start of the search', async () => {
+    let current = new Date('2026-12-03T10:01:00Z');
+    const { service } = setup(forecastWith(80), () => current);
+
+    const first = await service.findBestWindow(1, [...ALL]);
+    current = new Date('2026-12-03T10:29:59Z');
+    const second = await service.findBestWindow(1, [...ALL]);
+
+    // Both begin at 10:30, the next half hour.
+    expect(first.comparison.fromNow?.start).toBe('2026-12-03T10:30:00.000Z');
+    expect(second).toEqual(first);
     expect(searches()).toBe(6);
   });
 
   it('remembers that there is not enough data and keeps reporting it', async () => {
-    const slots = makeSlots('2026-12-03T00:00:00Z', 48, () => ({ wind: 50 }));
+    // 00:00-09:30: all before the start of the search (now is 10:00).
+    const slots = makeSlots('2026-12-03T00:00:00Z', 20, () => ({ wind: 50 }));
     const { service } = setup({
       dates: DATES,
       slots,

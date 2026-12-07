@@ -40,13 +40,23 @@ describe('WindowsService.findBestWindow', () => {
     });
   });
 
-  it('ignores today when searching, even if today is much cleaner', async () => {
+  it('searches today from the start of the search on, when today is much cleaner', async () => {
     const slots = threeDays((index) => ({ wind: index < 48 ? 95 : 20 }));
 
     const result = await serviceWith({ dates: WINTER_DATES, slots }).findBestWindow(1, [...ALL]);
 
+    // Now is 10:00, which is slot 20: that is where the cleanest stretch of today begins.
+    expect(result.cleanShare).toBe(95);
+    expect(result.start).toBe('2026-12-03T10:00:00.000Z');
+  });
+
+  it('does not use the part of today that has passed, even if it is much cleaner', async () => {
+    const slots = threeDays((index) => ({ wind: index < 20 ? 95 : 20 }));
+
+    const result = await serviceWith({ dates: WINTER_DATES, slots }).findBestWindow(1, [...ALL]);
+
     expect(result.cleanShare).toBe(20);
-    expect(result.start >= '2026-12-04T00:00:00.000Z').toBe(true);
+    expect(result.start >= '2026-12-03T10:00:00.000Z').toBe(true);
   });
 
   it('can span tomorrow into the day after tomorrow', async () => {
@@ -139,7 +149,9 @@ describe('WindowsService.findBestWindow', () => {
 
   it('treats a short clock-change day as complete when it has 46 slots', async () => {
     const dates = ['2026-03-28', '2026-03-29', '2026-03-30'] as UkDate[];
-    const slots = makeSlots('2026-03-29T00:00:00Z', 94, () => ({ wind: 40 }));
+    // From the start of the search (10:00 on the 28th) to the end of the 30th: 28 slots, the 46 of the
+    // short day and the 48 of the last one.
+    const slots = makeSlots('2026-03-28T10:00:00Z', 122, () => ({ wind: 40 }));
 
     const result = await serviceWith({ dates, slots }, () => new Date('2026-03-28T10:00:00Z')).findBestWindow(
       1,
@@ -160,8 +172,9 @@ describe('WindowsService.findBestWindow', () => {
     expect(result.searchRange.complete).toBe(false);
   });
 
-  it('throws NOT_ENOUGH_DATA when tomorrow and the day after have too few slots', async () => {
-    const slots = [...makeSlots('2026-12-03T00:00:00Z', 48), makeSlot('2026-12-04T00:00:00Z', { wind: 50 })];
+  it('throws NOT_ENOUGH_DATA when the slots from the start of the search are too few', async () => {
+    // Before 10:00, and one slot after it: not the two in a row that an hour needs.
+    const slots = [...makeSlots('2026-12-03T00:00:00Z', 20), makeSlot('2026-12-04T00:00:00Z', { wind: 50 })];
 
     const error = await serviceWith({ dates: WINTER_DATES, slots })
       .findBestWindow(1, [...ALL])
@@ -171,8 +184,8 @@ describe('WindowsService.findBestWindow', () => {
     expect((error as DomainError).code).toBe('NOT_ENOUGH_DATA');
   });
 
-  it('throws NOT_ENOUGH_DATA when only today has data', async () => {
-    const slots = makeSlots('2026-12-03T00:00:00Z', 48, () => ({ wind: 50 }));
+  it('throws NOT_ENOUGH_DATA when the forecast ends before the search starts', async () => {
+    const slots = makeSlots('2026-12-03T00:00:00Z', 20, () => ({ wind: 50 }));
 
     await expect(
       serviceWith({ dates: WINTER_DATES, slots }).findBestWindow(1, [...ALL]),
@@ -187,8 +200,8 @@ describe('WindowsService.findBestWindow', () => {
     ).rejects.toMatchObject({ code: 'NOT_ENOUGH_DATA' });
   });
 
-  it('assigns slots to days by UK date in summer', async () => {
-    // 23:30 UTC on 1 July is 00:30 BST on 2 July, so it belongs to "tomorrow".
+  it('searches by instant, not by UK date, in summer', async () => {
+    // 23:30 UTC on 1 July is 00:30 BST on 2 July. The range is cut by the start of the search only.
     const summer = ['2026-07-01', '2026-07-02', '2026-07-03'] as UkDate[];
     const slots = [
       makeSlot('2026-07-01T22:00:00Z', { wind: 99 }),
@@ -202,8 +215,8 @@ describe('WindowsService.findBestWindow', () => {
       () => new Date('2026-07-01T10:00:00Z'),
     ).findBestWindow(1, [...ALL]);
 
-    expect(result.start).toBe('2026-07-01T23:00:00.000Z');
-    expect(result.cleanShare).toBe(40);
+    expect(result.start).toBe('2026-07-01T22:00:00.000Z');
+    expect(result.cleanShare).toBe(99);
   });
 
   it('propagates upstream failures', async () => {

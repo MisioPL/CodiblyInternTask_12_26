@@ -99,10 +99,11 @@ describe('GET /api/charging-window', () => {
     expect(res.body.details[0].path).toBe('hours');
   });
 
-  it('returns 422 NOT_ENOUGH_DATA when the forecast does not cover tomorrow', async () => {
+  it('returns 422 NOT_ENOUGH_DATA when the forecast ends before the search starts', async () => {
+    // Now is 10:00, so these slots (00:00-09:30) are all in the past.
     const onlyToday = vi
       .fn<FetchGeneration>()
-      .mockResolvedValue(makeSlots('2026-12-03T00:00:00Z', 48, () => ({ wind: 50 })));
+      .mockResolvedValue(makeSlots('2026-12-03T00:00:00Z', 20, () => ({ wind: 50 })));
     const app = buildApp(onlyToday);
 
     const res = await request(app).get('/api/charging-window?hours=3');

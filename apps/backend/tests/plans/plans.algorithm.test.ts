@@ -271,21 +271,21 @@ describe('against brute force', () => {
       expect(found?.total ?? null, context).toBe(bruteForce(scores, reach, hours, maxParts, firstHour));
       if (!found) continue;
       expect(
-        found.blocks.reduce((sum, block) => sum + block.hours, 0),
+        found.blocks.reduce((sum, block) => sum + block.length, 0),
         context,
       ).toBe(hours);
       expect(found.blocks.length, context).toBeLessThanOrEqual(maxParts);
       let end = firstHour;
       for (const block of found.blocks) {
         expect(block.first, context).toBeGreaterThanOrEqual(end);
-        expect(block.hours, context).toBeLessThanOrEqual(reach[block.first] as number);
-        end = block.first + block.hours;
+        expect(block.length, context).toBeLessThanOrEqual(reach[block.first] as number);
+        end = block.first + block.length;
       }
       const recomputed = found.blocks.reduce(
         (sum, block) =>
           sum +
           scores
-            .slice(block.first, block.first + block.hours)
+            .slice(block.first, block.first + block.length)
             .reduce<number>((s, score) => s + (score ?? 0), 0),
         0,
       );
@@ -365,5 +365,42 @@ describe('against brute force', () => {
         }
       }
     }
+  });
+});
+
+describe('bestBlocks on a grid of half-hour cells', () => {
+  it('finds a block that starts on the half hour, whole hours long', () => {
+    // Cells of 30 minutes; the two clean hours begin at cell 3 (the half hour).
+    const scores = [1, 1, 1, 9, 9, 9, 9, 1, 1, 1];
+    const reach = scores.map((_, t) => scores.length - t);
+
+    const found = bestBlocks(scores, reach, 2, 1, 0, 2);
+
+    expect(found).toEqual({ total: 36, blocks: [{ first: 3, length: 4 }] });
+  });
+
+  it('splits a charge into parts that are whole hours', () => {
+    const scores = [9, 9, 1, 1, 1, 1, 9, 9, 1, 1];
+    const reach = scores.map((_, t) => scores.length - t);
+
+    const found = bestBlocks(scores, reach, 2, 2, 0, 2);
+
+    expect(found?.blocks).toEqual([
+      { first: 0, length: 2 },
+      { first: 6, length: 2 },
+    ]);
+    expect(found?.total).toBe(36);
+  });
+
+  it('counts the hours of a plan in the blocks it returns', () => {
+    const scores = [1, 1, 9, 9, 9, 9, 1, 1];
+    const free = [scores.map(() => true)];
+
+    const [plan] = findPlanVariants(
+      { scores, free, cities: [0], firstHour: 0, cellsPerHour: 2 },
+      { hours: 2, maxParts: 1 },
+    );
+
+    expect(plan?.blocks).toEqual([{ first: 2, hours: 2, charger: 0 }]);
   });
 });

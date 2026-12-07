@@ -21,7 +21,8 @@ export interface ContextSlot {
 export interface SearchRange {
   // End of the last forecast slot that was searched.
   until: string;
-  // False when tomorrow or the day after tomorrow has fewer slots than a full day.
+  // False when the forecast has a gap, or stops before the end of its last day, so the search did
+  // not cover every slot from its start to there.
   complete: boolean;
 }
 

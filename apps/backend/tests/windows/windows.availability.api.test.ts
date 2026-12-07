@@ -184,8 +184,9 @@ describe('GET /api/charging-window/available', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.sources).toEqual(['solar']);
-    // Wind is not counted, so the whole range is flat and the first window wins.
-    expect(res.body.ideal).toMatchObject({ start: '2026-12-04T00:00:00.000Z', cleanShare: 0 });
+    // Wind is not counted, so the whole range is flat and the first window wins: the one at the
+    // start of the search (now is 10:00).
+    expect(res.body.ideal).toMatchObject({ start: '2026-12-03T10:00:00.000Z', cleanShare: 0 });
   });
 
   it('is never cached', async () => {
@@ -205,10 +206,10 @@ describe('GET /api/charging-window/available', () => {
     expect(res.body.code).toBe('NOT_ENOUGH_DATA');
   });
 
-  it('answers 422 NOT_ENOUGH_DATA without any forecast for the searched days', async () => {
+  it('answers 422 NOT_ENOUGH_DATA when the forecast ends before the search starts', async () => {
     const todayOnly = vi
       .fn<FetchGeneration>()
-      .mockResolvedValue(makeSlots('2026-12-03T00:00:00Z', 48, () => ({ wind: 50 })));
+      .mockResolvedValue(makeSlots('2026-12-03T00:00:00Z', 20, () => ({ wind: 50 })));
 
     const res = await setup(todayOnly).available();
 

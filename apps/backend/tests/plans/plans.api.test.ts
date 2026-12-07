@@ -288,10 +288,10 @@ describe('GET /api/charging-plan', () => {
       }
     });
 
-    it('rounds the ready-by time down to a full hour', async () => {
+    it('rounds the ready-by time down to a half hour, the step of the search', async () => {
       const res = await setup().plan('hours=2&readyBy=2026-12-05T07:45:00Z');
 
-      expect(res.body.readyBy).toBe('2026-12-05T07:00:00.000Z');
+      expect(res.body.readyBy).toBe('2026-12-05T07:30:00.000Z');
     });
 
     it('stops at the end of the forecast and says so when the time is later', async () => {
@@ -327,8 +327,8 @@ describe('GET /api/charging-plan', () => {
     });
 
     it('returns not-enough-data when there is no room for the charge before that time', async () => {
-      // The first usable hour starts at 11:00, so only two hours fit before 13:00.
-      const res = await setup().plan('hours=3&readyBy=2026-12-03T13:00:00Z');
+      // The search starts at 10:00 (now is on a half hour), so only three hours fit before 13:00.
+      const res = await setup().plan('hours=4&readyBy=2026-12-03T13:00:00Z');
 
       expect(res.status).toBe(422);
       expect(res.body.code).toBe('NOT_ENOUGH_DATA');

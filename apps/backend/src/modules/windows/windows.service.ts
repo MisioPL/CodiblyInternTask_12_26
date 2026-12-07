@@ -3,13 +3,13 @@ import { notEnoughForecastData } from '../energy/energy.errors.js';
 import type { EnergyService, Forecast } from '../energy/energy.service.js';
 import { MAX_CHARGING_HOURS, MAX_TIED_WINDOWS, MIN_CHARGING_HOURS } from './windows.constants.js';
 import {
-  ceilToSlot,
   contextAround,
   describeSearchRange,
   findBestWindow,
   findTiedWindows,
   findWorstWindow,
   searchSlotsOf,
+  searchStartOf,
   windowStartingAt,
 } from './windows.helpers.js';
 import type {
@@ -20,9 +20,12 @@ import type {
   WindowDto,
 } from './windows.types.js';
 
-// Everything that depends only on the forecast, not on the current time.
+// Everything that depends only on the forecast and on where the search starts (not on anything else
+// about the current time).
 interface SearchOutcome {
   best: ChargingWindow;
+  // The window that begins at the start of the search: starting right away. It can be the best one.
+  fromStart: ChargingWindow | null;
   ties: ChargingWindow[];
   worst: ChargingWindow;
   context: ContextSlot[];
@@ -30,8 +33,12 @@ interface SearchOutcome {
 }
 
 export class WindowsService {
+  // The results are valid for one data version and one start of the search. The start moves every
+  // half hour, so a new one empties the cache like a new version does (and a cache keyed by the start
+  // would only grow); within a half hour all requests share the entries, keyed by hours and sources
+  // (at most 6 x 31).
   private cachedVersion: string | null = null;
-  // Results for the cached data version, keyed by hours and sources (at most 6 x 31 entries).
+  private cachedStart: number | null = null;
   private outcomes = new Map<string, SearchOutcome | null>();
 
   constructor(
@@ -41,15 +48,13 @@ export class WindowsService {
 
   async findBestWindow(hours: number, sources: CleanSource[]): Promise<ChargingWindowResult> {
     const forecast = await this.energy.getForecast();
-    this.syncWithVersion(forecast);
+    const start = searchStartOf(this.now());
+    this.syncWith(forecast, start);
 
-    const outcome = this.outcomeFor(forecast, hours, sources);
+    const outcome = this.outcomeFor(forecast, start, hours, sources);
     if (!outcome) {
       throw notEnoughForecastData();
     }
-
-    // Depends on the current time, so it is computed per request.
-    const fromNow = windowStartingAt(forecast.slots, ceilToSlot(this.now()), hours, sources);
 
     return {
       ...toDto(outcome.best),
@@ -58,23 +63,28 @@ export class WindowsService {
       sources,
       searchRange: outcome.searchRange,
       context: outcome.context,
-      comparison: { fromNow: fromNow ? toDto(fromNow) : null, worst: toDto(outcome.worst) },
+      comparison: {
+        fromNow: outcome.fromStart ? toDto(outcome.fromStart) : null,
+        worst: toDto(outcome.worst),
+      },
     };
   }
 
-  // A new data version invalidates everything and precomputes the default (all sources) windows.
-  private syncWithVersion(forecast: Forecast): void {
-    if (forecast.dataVersion === this.cachedVersion) return;
+  // A new data version or a new start invalidates everything and precomputes the default (all sources) windows.
+  private syncWith(forecast: Forecast, start: Date): void {
+    if (forecast.dataVersion === this.cachedVersion && start.getTime() === this.cachedStart) return;
 
     this.cachedVersion = forecast.dataVersion;
+    this.cachedStart = start.getTime();
     this.outcomes = new Map();
     for (let hours = MIN_CHARGING_HOURS; hours <= MAX_CHARGING_HOURS; hours += 1) {
-      this.outcomeFor(forecast, hours, CLEAN_SOURCES);
+      this.outcomeFor(forecast, start, hours, CLEAN_SOURCES);
     }
   }
 
   private outcomeFor(
     forecast: Forecast,
+    start: Date,
     hours: number,
     sources: readonly CleanSource[],
   ): SearchOutcome | null {
@@ -82,7 +92,7 @@ export class WindowsService {
     const cached = this.outcomes.get(key);
     if (cached !== undefined) return cached;
 
-    const outcome = search(forecast, hours, sources);
+    const outcome = search(forecast, start, hours, sources);
     this.outcomes.set(key, outcome);
     return outcome;
   }
@@ -90,10 +100,11 @@ export class WindowsService {
 
 function search(
   { dates, slots }: Forecast,
+  start: Date,
   hours: number,
   sources: readonly CleanSource[],
 ): SearchOutcome | null {
-  const { dates: searchDates, slots: searchSlots } = searchSlotsOf({ dates, slots });
+  const searchSlots = searchSlotsOf({ slots }, start);
 
   const best = findBestWindow(searchSlots, hours, sources);
   const worst = findWorstWindow(searchSlots, hours, sources);
@@ -101,10 +112,11 @@ function search(
 
   return {
     best,
+    fromStart: windowStartingAt(searchSlots, start, hours, sources),
     ties: findTiedWindows(searchSlots, hours, sources, best, MAX_TIED_WINDOWS),
     worst,
     context: contextAround(slots, best, sources),
-    searchRange: describeSearchRange(searchDates, searchSlots),
+    searchRange: describeSearchRange(dates, searchSlots, start),
   };
 }
 

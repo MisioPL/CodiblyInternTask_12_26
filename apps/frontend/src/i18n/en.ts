@@ -116,7 +116,7 @@ export const en: Messages = {
   'plan.stayStartDate': 'Start day',
   'plan.stayStartTime': 'Start time',
   'plan.stayDuration': 'Stay length',
-  'plan.stayHint': 'Empty: from the next full hour until the forecast ends. Times in {zone}.',
+  'plan.stayHint': 'Empty: from the next half hour until the forecast ends. Times in {zone}.',
   'plan.maxParts': 'Most parts',
   'plan.checking': 'Looking for plans…',
   'plan.partialForecast': 'The forecast only reaches {until}, so the plan was made up to that time.',
