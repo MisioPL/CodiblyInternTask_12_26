@@ -27,7 +27,7 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
             <Tooltip
               {...TOOLTIP_STYLES}
               shared={false}
-              formatter={(value) => `${Number(value).toFixed(1)}%`}
+              formatter={(value) => formatPercent(Number(value), locale)}
             />
             <Legend />
             {FUEL_ORDER.map((fuel) => (
@@ -62,7 +62,7 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
                 <th scope="row">{formatDayLabel(day.date, locale)}</th>
                 {FUEL_ORDER.map((fuel) => {
                   const share = day.mix.find((entry) => entry.fuel === fuel);
-                  return <td key={fuel}>{share ? formatPercent(share.perc) : '–'}</td>;
+                  return <td key={fuel}>{share ? formatPercent(share.perc, locale) : '–'}</td>;
                 })}
               </tr>
             ))}

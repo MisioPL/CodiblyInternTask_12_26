@@ -108,8 +108,8 @@ describe('PlanPanel', () => {
     stub();
     renderWithProviders(<PlanPanel params={PARAMS} />);
 
-    expect(await screen.findByText(/\+6\.5 p\.p\. względem ciągłego/)).toBeVisible();
-    expect(screen.getByText(/\+10\.0 p\.p\. względem ciągłego/)).toBeVisible();
+    expect(await screen.findByText(/\+6,5 p\.p\. względem ciągłego/)).toBeVisible();
+    expect(screen.getByText(/\+10,0 p\.p\. względem ciągłego/)).toBeVisible();
   });
 
   it('lists the parts with the charger codes', async () => {

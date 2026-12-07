@@ -7,7 +7,7 @@ import type { BookingRequest, PlanVariant, WindowParams } from '../../api/types'
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatDecimal } from '../../lib/format';
 import { DAY_MS } from '../../lib/time';
 import { dateInZone } from '../../lib/timeZone';
 import { useChargerCode } from '../../lib/useChargerCode';
@@ -34,7 +34,7 @@ interface PlanPanelProps {
 }
 
 export function PlanPanel({ params, onBook }: PlanPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { timeZone } = useTimeZone();
   const [readyByDate, setReadyByDate] = useState('');
   const [readyByTime, setReadyByTime] = useState('00:00');
@@ -118,7 +118,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
             variant={variant}
             cleanerBy={
               baseline !== null && variant.kind !== 'CONTINUOUS'
-                ? (variant.cleanShare - baseline).toFixed(1)
+                ? formatDecimal(variant.cleanShare - baseline, locale)
                 : null
             }
             codeOf={codeOf}

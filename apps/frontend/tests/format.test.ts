@@ -42,10 +42,15 @@ describe('formatDayLabel', () => {
 });
 
 describe('formatPercent', () => {
-  it('uses one decimal place', () => {
-    expect(formatPercent(35.9)).toBe('35.9%');
-    expect(formatPercent(40)).toBe('40.0%');
-    expect(formatPercent(0)).toBe('0.0%');
+  it('uses one decimal place, with a comma in Polish', () => {
+    expect(formatPercent(35.9)).toBe('35,9%');
+    expect(formatPercent(40)).toBe('40,0%');
+    expect(formatPercent(0)).toBe('0,0%');
+  });
+
+  it('uses a point in English', () => {
+    expect(formatPercent(35.9, 'en')).toBe('35.9%');
+    expect(formatPercent(40, 'en')).toBe('40.0%');
   });
 });
 

@@ -2,7 +2,7 @@ import type { AvailableWindowDto, AvailableWindowResult, BookingRequest } from '
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
-import { formatPercent, formatWindowRange } from '../../lib/format';
+import { formatPercent, formatWindowRange, formatDecimal } from '../../lib/format';
 import { useChargerCode } from '../../lib/useChargerCode';
 import { useTimeZone } from '../../lib/timeZoneContext';
 
@@ -67,11 +67,11 @@ interface BodyProps {
 
 function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
   const { timeZone } = useTimeZone();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { ideal, bestAvailable, idealShorter, hours } = availability;
   const range = (window: { start: string; end: string }) =>
     formatWindowRange(window.start, window.end, timeZone);
-  const idealParams = { range: range(ideal), share: formatPercent(ideal.cleanShare) };
+  const idealParams = { range: range(ideal), share: formatPercent(ideal.cleanShare, locale) };
 
   if (ideal.available) {
     return (
@@ -99,7 +99,7 @@ function AvailabilityBody({ availability, bookButtons, codeOf }: BodyProps) {
               range: range(bestAvailable),
               share: formatPercent(bestAvailable.cleanShare),
               diff: t('common.percentPoints', {
-                n: (ideal.cleanShare - bestAvailable.cleanShare).toFixed(1),
+                n: formatDecimal(ideal.cleanShare - bestAvailable.cleanShare, locale),
               }),
             })}
           </p>

@@ -26,7 +26,7 @@ interface WindowContextChartProps {
 
 export function WindowContextChart({ context, start, end, outline }: WindowContextChartProps) {
   const { timeZone } = useTimeZone();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const points = toContextPoints(context);
   const startMs = new Date(start).getTime();
   const endMs = new Date(end).getTime();
@@ -50,7 +50,7 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
             <Tooltip
               {...TOOLTIP_STYLES}
               labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
-              formatter={(value) => [`${Number(value).toFixed(1)}%`, t('window.chartCleanEnergy')]}
+              formatter={(value) => [formatPercent(Number(value), locale), t('window.chartCleanEnergy')]}
             />
             <ReferenceArea x1={startMs} x2={endMs} fill="#2f9e44" fillOpacity={0.25} />
             {outline && (
@@ -91,7 +91,7 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
               return (
                 <tr key={slot.from}>
                   <th scope="row">{formatDateTime(slot.from, timeZone)}</th>
-                  <td>{formatPercent(slot.cleanShare)}</td>
+                  <td>{formatPercent(slot.cleanShare, locale)}</td>
                   <td>{at >= startMs && at < endMs ? t('chart.yes') : ''}</td>
                 </tr>
               );

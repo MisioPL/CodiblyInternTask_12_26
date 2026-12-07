@@ -38,8 +38,13 @@ export function formatDayLabel(date: string, locale = DEFAULT_LOCALE): string {
   return `${formatter('weekday', 'UTC', locale).format(instant)} ${formatDate(instant, 'UTC')}`;
 }
 
-export function formatPercent(value: number): string {
-  return `${value.toFixed(1)}%`;
+// One decimal place, with the decimal separator of the language ("80,8" in Polish, "80.8" in English).
+export function formatDecimal(value: number, locale = DEFAULT_LOCALE): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+}
+
+export function formatPercent(value: number, locale = DEFAULT_LOCALE): string {
+  return `${formatDecimal(value, locale)}%`;
 }
 
 export function formatTime(value: string | number, timeZone = DEFAULT_TIME_ZONE): string {

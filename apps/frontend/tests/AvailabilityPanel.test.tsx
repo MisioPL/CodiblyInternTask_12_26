@@ -70,8 +70,8 @@ describe('AvailabilityPanel: ideal window is taken', () => {
     await search(taken());
 
     const text = await screen.findByText(/Najlepsze dostępne okno:/);
-    expect(text.closest('p')).toHaveTextContent('62.5%');
-    expect(text.closest('p')).toHaveTextContent('o 3.5 p.p. mniej niż idealne');
+    expect(text.closest('p')).toHaveTextContent('62,5%');
+    expect(text.closest('p')).toHaveTextContent('o 3,5 p.p. mniej niż idealne');
   });
 
   it('books the best free window on its charger', async () => {
@@ -101,7 +101,7 @@ describe('AvailabilityPanel: ideal window is taken', () => {
 
     const text = await screen.findByText(/krótszy, wolny fragment idealnego okna/);
     expect(text.closest('p')).toHaveTextContent('2 h');
-    expect(text.closest('p')).toHaveTextContent('68.0%');
+    expect(text.closest('p')).toHaveTextContent('68,0%');
     const option = text.closest('.availability__option') as HTMLElement;
     await userEvent.click(within(option).getByRole('button', { name: 'Zarezerwuj EV-01' }));
 
@@ -188,7 +188,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Znajdź najlepsze okno' }));
 
     expect(await screen.findByText('Sprawdzam dostępność ładowarek…')).toBeVisible();
-    expect(screen.getByText('66.0%', { selector: '.window-result__value' })).toBeVisible();
+    expect(screen.getByText('66,0%', { selector: '.window-result__value' })).toBeVisible();
   });
 
   it('keeps the window result and offers a retry when the availability fails', async () => {
@@ -211,7 +211,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Znajdź najlepsze okno' }));
 
     const alert = await screen.findByRole('alert');
-    expect(screen.getByText('66.0%', { selector: '.window-result__value' })).toBeVisible();
+    expect(screen.getByText('66,0%', { selector: '.window-result__value' })).toBeVisible();
     await userEvent.click(within(alert).getByRole('button', { name: 'Spróbuj ponownie' }));
 
     expect(await screen.findByText(/jest wolne na:/)).toBeVisible();

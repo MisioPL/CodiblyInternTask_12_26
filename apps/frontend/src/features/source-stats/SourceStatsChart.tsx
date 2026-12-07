@@ -85,7 +85,7 @@ export function SourceStatsChart({ fuels, measures, rows, days }: SourceStatsCha
             <Tooltip
               {...TOOLTIP_STYLES}
               labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
-              formatter={(value) => formatPercent(Number(value))}
+              formatter={(value) => formatPercent(Number(value), locale)}
             />
             <Legend iconType="plainline" iconSize={24} />
             {days.slice(1).map((day) => (
@@ -157,7 +157,7 @@ export function SourceStatsChart({ fuels, measures, rows, days }: SourceStatsCha
               <tr key={row.t}>
                 <th scope="row">{formatDateTime(row.t, timeZone)}</th>
                 {series.map(({ key }) => (
-                  <td key={key}>{row[key] == null ? '–' : formatPercent(row[key])}</td>
+                  <td key={key}>{row[key] == null ? '–' : formatPercent(row[key], locale)}</td>
                 ))}
               </tr>
             ))}

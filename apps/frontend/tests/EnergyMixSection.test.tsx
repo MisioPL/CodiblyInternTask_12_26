@@ -37,9 +37,9 @@ describe('EnergyMixSection', () => {
 
     renderWithProviders(<EnergyMixSection />);
 
-    expect(await screen.findByText('60.0%', { selector: '.day-card__value' })).toBeInTheDocument();
-    expect(screen.getByText('30.0%', { selector: '.day-card__value' })).toBeInTheDocument();
-    expect(screen.getByText('45.0%', { selector: '.day-card__value' })).toBeInTheDocument();
+    expect(await screen.findByText('60,0%', { selector: '.day-card__value' })).toBeInTheDocument();
+    expect(screen.getByText('30,0%', { selector: '.day-card__value' })).toBeInTheDocument();
+    expect(screen.getByText('45,0%', { selector: '.day-card__value' })).toBeInTheDocument();
     expect(screen.getAllByText('Najczystszy dzień')).toHaveLength(1);
     expect(screen.queryByText('Ładowanie danych…')).not.toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe('EnergyMixSection', () => {
 
     renderWithProviders(<EnergyMixSection />);
 
-    await screen.findByText('60.0%', { selector: '.day-card__value' });
+    await screen.findByText('60,0%', { selector: '.day-card__value' });
     expect(screen.queryByText('Najczystszy dzień')).not.toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe('EnergyMixSection', () => {
     renderWithProviders(<EnergyMixSection />);
     await user.click(await screen.findByRole('button', { name: 'Spróbuj ponownie' }));
 
-    expect(await screen.findByText('60.0%', { selector: '.day-card__value' })).toBeInTheDocument();
+    expect(await screen.findByText('60,0%', { selector: '.day-card__value' })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

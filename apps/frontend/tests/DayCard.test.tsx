@@ -7,7 +7,7 @@ describe('DayCard', () => {
   it('shows the clean energy share', () => {
     render(<DayCard day={makeDay({ cleanShare: 35.9 })} isCleanest={false} />);
 
-    expect(screen.getByText('35.9%')).toBeInTheDocument();
+    expect(screen.getByText('35,9%')).toBeInTheDocument();
     expect(screen.getByText('czystej energii')).toBeInTheDocument();
   });
 

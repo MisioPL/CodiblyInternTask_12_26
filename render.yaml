@@ -10,6 +10,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Without it the backend would take the development defaults (see SESSION_SECRET below).
+      - key: NODE_ENV
+        value: production
       - key: CORS_ORIGIN
         sync: false
       - key: DATABASE_URL

@@ -17,7 +17,7 @@ export function DayCard({ day, isCleanest }: DayCardProps) {
         {isCleanest && <span className="badge">{t('energy.cleanest')}</span>}
       </header>
       <p className="day-card__value">
-        {day.cleanShare === null ? t('energy.noData') : formatPercent(day.cleanShare)}
+        {day.cleanShare === null ? t('energy.noData') : formatPercent(day.cleanShare, locale)}
       </p>
       <p className="day-card__label">{t('energy.cleanEnergy')}</p>
       {!day.complete && day.slots > 0 && (

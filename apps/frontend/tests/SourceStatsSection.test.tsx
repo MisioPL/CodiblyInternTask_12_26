@@ -45,9 +45,9 @@ describe('SourceStatsSection', () => {
 
     await screen.findByRole('table');
     const summary = within(document.querySelector<HTMLElement>('.summary')!);
-    expect(summary.getByText('20.0%')).toBeInTheDocument();
-    expect(summary.getByText('30.0%')).toBeInTheDocument();
-    expect(summary.getByText('10.0%')).toBeInTheDocument();
+    expect(summary.getByText('20,0%')).toBeInTheDocument();
+    expect(summary.getByText('30,0%')).toBeInTheDocument();
+    expect(summary.getByText('10,0%')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: 'Udział źródła Wiatr w kolejnych godzinach' }),
     ).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('SourceStatsSection', () => {
     expect(screen.getByRole('checkbox', { name: 'Gaz' })).toBeChecked();
     expect(screen.getByRole('img', { name: /Gaz/ })).toBeInTheDocument();
     const average = screen.getByText('Średnia').closest('div')!;
-    expect(within(average).getByText('76.7%')).toBeInTheDocument();
+    expect(within(average).getByText('76,7%')).toBeInTheDocument();
   });
 
   it('adds up several sources and says so', async () => {
@@ -78,7 +78,7 @@ describe('SourceStatsSection', () => {
 
     // Wind plus gas is everything but solar: 100, 100 and 90 per cent.
     const average = screen.getByText('Średnia').closest('div')!;
-    expect(within(average).getByText('96.7%')).toBeInTheDocument();
+    expect(within(average).getByText('96,7%')).toBeInTheDocument();
     expect(screen.queryByText(/sumy zaznaczonych/)).not.toBeInTheDocument();
   });
 
@@ -224,7 +224,7 @@ describe('SourceStatsSection', () => {
       for (const row of rows.slice(1)) {
         expect(within(row).getByRole('rowheader')).toBeInTheDocument();
         for (const cell of within(row).getAllByRole('cell')) {
-          expect(cell).toHaveTextContent(/^(\d+\.\d%|–)$/);
+          expect(cell).toHaveTextContent(/^(\d+,\d%|–)$/);
         }
       }
     });
