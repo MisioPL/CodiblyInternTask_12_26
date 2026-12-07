@@ -11,7 +11,7 @@ Obie części działają na darmowych planach (Render, Neon), które usypiają s
 
 ## Użycie narzędzi AI
 
-Aplikację zbudowałem z pomocą Claude Code (Anthropic). Specyfikację, kolejność prac i wszystkie decyzje produktowe (opisane niżej) ustalałem sam. Asystent pisał kod i testy według tej specyfikacji, krok po kroku, a każdy krok przeglądałem, uruchamiałem i commitowałem sam. Plan prac jest w [`docs/PLAN.md`](docs/PLAN.md), a historia git pokazuje kolejne kroki, każdy z kodem i testami.
+Aplikację zbudowałem z pomocą Claude Code (Anthropic). Specyfikację, kolejność prac i wszystkie decyzje produktowe (opisane niżej) ustalałem sam. Asystent pisał kod i testy według tej specyfikacji, krok po kroku, a każdy krok przeglądałem, uruchamiałem i commitowałem sam. Historia git pokazuje kolejne kroki, każdy z kodem i testami.
 
 ## Uruchomienie lokalne
 
@@ -78,7 +78,6 @@ apps/backend    Node 22, TypeScript, Express 5, Zod, Prisma (adapter pg), Neon
   prisma/                   schema i migracje (część constraintów w SQL)
 apps/frontend   React 19, Vite, TanStack Query, Recharts, FullCalendar
 shared/          wartości, w których backend i frontend muszą się zgadzać (domain.json)
-docs/PLAN.md    początkowa specyfikacja i kolejność prac (aktualny opis jest w tym README)
 ```
 
 Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszukiwania okien to czyste funkcje, bez dostępu do bazy i zegara, więc da się je sprawdzić testami własności.
