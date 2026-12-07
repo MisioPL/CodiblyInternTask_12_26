@@ -1,3 +1,5 @@
+// Reads .env into process.env for local runs; it never overrides a variable that is already set (Render).
+import 'dotenv/config';
 import { pathToFileURL } from 'node:url';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';

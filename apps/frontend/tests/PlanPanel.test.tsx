@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChargingPlanResult, PlanVariant } from '../src/api/types';
@@ -195,7 +195,7 @@ describe('PlanPanel', () => {
 
       // London in December is UTC.
       await userEvent.type(screen.getByLabelText('Dzień startu'), '061226');
-      fireEvent.change(screen.getByLabelText('Godzina startu'), { target: { value: '07:30' } });
+      await userEvent.selectOptions(screen.getByLabelText('Godzina startu'), '07:30');
       await userEvent.selectOptions(screen.getByLabelText('Czas postoju'), '5');
 
       await waitFor(() =>
@@ -241,7 +241,7 @@ describe('PlanPanel', () => {
 
     // London in December is UTC.
     await userEvent.type(screen.getByLabelText('Gotowe do'), '061226');
-    fireEvent.change(screen.getByLabelText('Godzina'), { target: { value: '07:30' } });
+    await userEvent.selectOptions(screen.getByLabelText('Godzina'), '07:30');
 
     await waitFor(() =>
       expect(planUrls(fetchMock).some((url) => url.includes('readyBy=2026-12-06T07%3A30%3A00.000Z'))).toBe(
@@ -283,7 +283,7 @@ describe('PlanPanel', () => {
 
     // The clocks in London skip 01:00-02:00 on 2027-03-28.
     // The time comes first: with the date alone (and midnight) the search would be legitimate.
-    fireEvent.change(screen.getByLabelText('Godzina'), { target: { value: '01:30' } });
+    await userEvent.selectOptions(screen.getByLabelText('Godzina'), '01:30');
     await userEvent.type(screen.getByLabelText('Gotowe do'), '280327');
 
     expect(await screen.findByRole('alert')).toBeVisible();

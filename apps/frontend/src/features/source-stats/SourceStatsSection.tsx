@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Collapsible } from '../../components/Collapsible';
 import { ErrorBlock } from '../../components/ErrorBlock';
 import { useEnergyIntervals } from '../../api/energy';
 import type { Fuel } from '../../api/types';
@@ -28,23 +29,29 @@ export function SourceStatsSection() {
 
   return (
     <section aria-labelledby="source-stats-title">
-      <h2 id="source-stats-title">{t('stats.title')}</h2>
-      <SourceSelector value={fuels} onChange={setFuels} />
-      <MeasureToggle
-        value={measures[0] ?? 'mix'}
-        onChange={setChosen}
-        cleanAvailable={hasCleanSource(fuels)}
-      />
+      <Collapsible level={2} headingId="source-stats-title" title={t('stats.title')}>
+        <SourceSelector value={fuels} onChange={setFuels} />
+        <MeasureToggle
+          value={measures[0] ?? 'mix'}
+          onChange={setChosen}
+          cleanAvailable={hasCleanSource(fuels)}
+        />
 
-      {isPending && <Skeleton label={t('common.loadingData')} height={340} />}
-      {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
-      {data && summary && (
-        <>
-          <SourceSummary summary={summary} />
-          <SourceStatsChart fuels={fuels} measures={measures} rows={rows} days={dayStarts(data.intervals)} />
-        </>
-      )}
-      {data && !summary && <p role="status">{t('stats.noData')}</p>}
+        {isPending && <Skeleton label={t('common.loadingData')} height={340} />}
+        {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
+        {data && summary && (
+          <>
+            <SourceSummary summary={summary} />
+            <SourceStatsChart
+              fuels={fuels}
+              measures={measures}
+              rows={rows}
+              days={dayStarts(data.intervals)}
+            />
+          </>
+        )}
+        {data && !summary && <p role="status">{t('stats.noData')}</p>}
+      </Collapsible>
     </section>
   );
 }

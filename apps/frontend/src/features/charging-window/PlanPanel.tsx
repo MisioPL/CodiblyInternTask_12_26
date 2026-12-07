@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Collapsible } from '../../components/Collapsible';
 import { ErrorBlock } from '../../components/ErrorBlock';
 import { usePlan } from '../../api/chargingPlan';
 import { useCalendar, useChargers } from '../../api/reservations';
@@ -71,65 +72,66 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
 
   return (
     <div className="plan">
-      <h3>{t('plan.title')}</h3>
-      <p className="hint">{t('plan.intro')}</p>
+      <Collapsible level={3} title={t('plan.title')}>
+        <p className="hint">{t('plan.intro')}</p>
 
-      <PlanControls
-        cities={cities}
-        city={city}
-        onCity={setCity}
-        mode={mode}
-        onMode={setMode}
-        date={readyByDate}
-        onDate={setReadyByDate}
-        time={readyByTime}
-        onTime={setReadyByTime}
-        stayHours={stay}
-        onStayHours={setStayHours}
-        minStayHours={params.hours}
-        maxParts={maxParts}
-        onMaxParts={setMaxParts}
-        minDate={dateInZone(now, timeZone)}
-        maxDate={dateInZone(new Date(now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS), timeZone)}
-      />
+        <PlanControls
+          cities={cities}
+          city={city}
+          onCity={setCity}
+          mode={mode}
+          onMode={setMode}
+          date={readyByDate}
+          onDate={setReadyByDate}
+          time={readyByTime}
+          onTime={setReadyByTime}
+          stayHours={stay}
+          onStayHours={setStayHours}
+          minStayHours={params.hours}
+          maxParts={maxParts}
+          onMaxParts={setMaxParts}
+          minDate={dateInZone(now, timeZone)}
+          maxDate={dateInZone(new Date(now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS), timeZone)}
+        />
 
-      {'problem' in range && (
-        <p role="alert" className="warning">
-          {t(READY_BY_PROBLEM_KEYS[range.problem])}
-        </p>
-      )}
-      {!('problem' in range) && plan.isPending && <Skeleton label={t('plan.checking')} height={96} />}
-      {plan.isError && <ErrorBlock error={plan.error} onRetry={() => void plan.refetch()} />}
+        {'problem' in range && (
+          <p role="alert" className="warning">
+            {t(READY_BY_PROBLEM_KEYS[range.problem])}
+          </p>
+        )}
+        {!('problem' in range) && plan.isPending && <Skeleton label={t('plan.checking')} height={96} />}
+        {plan.isError && <ErrorBlock error={plan.error} onRetry={() => void plan.refetch()} />}
 
-      {plan.data && !plan.data.searchRange.complete && (
-        <p className="warning" role="note">
-          {t('plan.partialForecast', { until: formatDateTime(plan.data.searchRange.until, timeZone) })}
-        </p>
-      )}
+        {plan.data && !plan.data.searchRange.complete && (
+          <p className="warning" role="note">
+            {t('plan.partialForecast', { until: formatDateTime(plan.data.searchRange.until, timeZone) })}
+          </p>
+        )}
 
-      <div className="plan__variants">
-        {plan.data?.variants.map((variant) => (
-          <PlanVariantCard
-            key={variant.kind}
-            variant={variant}
-            cleanerBy={
-              baseline !== null && variant.kind !== 'CONTINUOUS'
-                ? formatDecimal(variant.cleanShare - baseline, locale)
-                : null
-            }
-            codeOf={codeOf}
-            buttonLabel={buttonLabelFor(variant)}
-            disabled={book.isPending}
-            entries={calendar.data}
-            onReserve={() => reserve(variant)}
-          />
-        ))}
-      </div>
+        <div className="plan__variants">
+          {plan.data?.variants.map((variant) => (
+            <PlanVariantCard
+              key={variant.kind}
+              variant={variant}
+              cleanerBy={
+                baseline !== null && variant.kind !== 'CONTINUOUS'
+                  ? formatDecimal(variant.cleanShare - baseline, locale)
+                  : null
+              }
+              codeOf={codeOf}
+              buttonLabel={buttonLabelFor(variant)}
+              disabled={book.isPending}
+              entries={calendar.data}
+              onReserve={() => reserve(variant)}
+            />
+          ))}
+        </div>
 
-      {asking && (
-        <PlanBookingDialog variant={asking} codeOf={codeOf} onConfirm={bookAsked} onCancel={cancelAsking} />
-      )}
-      <PlanBookingStatus book={book} />
+        {asking && (
+          <PlanBookingDialog variant={asking} codeOf={codeOf} onConfirm={bookAsked} onCancel={cancelAsking} />
+        )}
+        <PlanBookingStatus book={book} />
+      </Collapsible>
     </div>
   );
 }

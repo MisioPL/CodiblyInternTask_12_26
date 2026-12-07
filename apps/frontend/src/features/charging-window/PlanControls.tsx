@@ -2,6 +2,7 @@ import { DateField } from '../../components/DateField';
 import { useI18n } from '../../i18n/I18nContext';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { MAX_STAY_HOURS, PART_CHOICES } from './planInput';
+import { START_TIMES, formatMinutes } from '../reservations/slot';
 
 export type PlanMode = 'deadline' | 'stay';
 
@@ -74,12 +75,17 @@ export function PlanControls(props: PlanControlsProps) {
               max={props.maxDate}
               onChange={props.onDate}
             />
-            <input
-              type="time"
+            <select
               aria-label={stay ? t('plan.stayStartTime') : t('plan.readyByTime')}
               value={props.time}
               onChange={(event) => props.onTime(event.target.value)}
-            />
+            >
+              {START_TIMES.map((minutes) => (
+                <option key={minutes} value={formatMinutes(minutes)}>
+                  {formatMinutes(minutes)}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
         {stay && (

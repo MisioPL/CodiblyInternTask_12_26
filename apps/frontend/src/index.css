@@ -1146,3 +1146,49 @@ button:disabled {
 .charger-name--chosen {
   color: inherit;
 }
+
+/* A heading that folds its content away: a button with a chevron, like a group in a list of chats. */
+.collapsible__heading {
+  margin: 0 0 12px;
+}
+
+.collapsible__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collapsible__toggle:hover {
+  background: var(--past-bg);
+}
+
+.collapsible__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s;
+}
+
+.collapsible__toggle[aria-expanded='false'] .collapsible__chevron {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsible__chevron {
+    transition: none;
+  }
+}
+
+.collapsible > [hidden] {
+  display: none;
+}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Collapsible } from '../../components/Collapsible';
 import { useCalendar, useChargers } from '../../api/reservations';
 import { ErrorBlock } from '../../components/ErrorBlock';
 import { DateField } from '../../components/DateField';
@@ -51,76 +52,77 @@ export function ReservationsGantt({ jump = null }: { jump?: DayJump | null }) {
 
   return (
     <div className="gantt">
-      <h3>{t('gantt.title')}</h3>
-      <p className="hint">{t('gantt.hint', { zone: timeZone })}</p>
+      <Collapsible level={3} title={t('gantt.title')}>
+        <p className="hint">{t('gantt.hint', { zone: timeZone })}</p>
 
-      <div className="gantt__controls">
-        <button type="button" className="secondary" disabled={date <= limits.min} onClick={() => move(-1)}>
-          {t('gantt.prevDay')}
-        </button>
-        <div className="field">
-          <label htmlFor="gantt-date">{t('gantt.date')}</label>
-          <DateField
-            id="gantt-date"
-            value={date}
-            min={limits.min}
-            max={limits.max}
-            onChange={(next) => next >= limits.min && next <= limits.max && pickDay(next)}
-          />
+        <div className="gantt__controls">
+          <button type="button" className="secondary" disabled={date <= limits.min} onClick={() => move(-1)}>
+            {t('gantt.prevDay')}
+          </button>
+          <div className="field">
+            <label htmlFor="gantt-date">{t('gantt.date')}</label>
+            <DateField
+              id="gantt-date"
+              value={date}
+              min={limits.min}
+              max={limits.max}
+              onChange={(next) => next >= limits.min && next <= limits.max && pickDay(next)}
+            />
+          </div>
+          <button type="button" className="secondary" disabled={date >= limits.max} onClick={() => move(1)}>
+            {t('gantt.nextDay')}
+          </button>
+          <button type="button" className="secondary" onClick={() => pickDay(null)}>
+            {t('calendar.today')}
+          </button>
         </div>
-        <button type="button" className="secondary" disabled={date >= limits.max} onClick={() => move(1)}>
-          {t('gantt.nextDay')}
-        </button>
-        <button type="button" className="secondary" onClick={() => pickDay(null)}>
-          {t('calendar.today')}
-        </button>
-      </div>
-      <p className="gantt__day">{formatDayLabel(date, locale)}</p>
-      {isPastDay(date, now, timeZone) && (
-        <p className="warning" role="note">
-          {t('gantt.past')}
-        </p>
-      )}
-
-      {failure != null && (
-        <ErrorBlock
-          error={failure}
-          onRetry={() => {
-            void chargers.refetch();
-            void calendar.refetch();
-          }}
-        />
-      )}
-      {failure == null && !chargers.isError && (chargers.isPending || calendar.isPending) && (
-        <Skeleton label={t('gantt.loading')} height={160} />
-      )}
-
-      {range && chargers.data && calendar.data && (
-        <div className="gantt__chart">
-          <DayAxis ticks={ticks} range={range} now={now} />
-          {[...groupByCity(chargers.data)].map(([city, inCity]) => (
-            <div key={city} className="gantt__city">
-              <div className="gantt__city-name">{city}</div>
-              {inCity.map((charger) => (
-                <div key={charger.id} className="gantt__row">
-                  <span className="gantt__label">{charger.code}</span>
-                  <DayTrack
-                    code={charger.code}
-                    range={range}
-                    ticks={ticks}
-                    now={now}
-                    entries={calendar.data.filter((entry) => entry.chargerId === charger.id)}
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-          <p className="gantt__legend">
-            <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
-            <span className="gantt__swatch" /> {t('gantt.legendBusy')}
+        <p className="gantt__day">{formatDayLabel(date, locale)}</p>
+        {isPastDay(date, now, timeZone) && (
+          <p className="warning" role="note">
+            {t('gantt.past')}
           </p>
-        </div>
-      )}
+        )}
+
+        {failure != null && (
+          <ErrorBlock
+            error={failure}
+            onRetry={() => {
+              void chargers.refetch();
+              void calendar.refetch();
+            }}
+          />
+        )}
+        {failure == null && !chargers.isError && (chargers.isPending || calendar.isPending) && (
+          <Skeleton label={t('gantt.loading')} height={160} />
+        )}
+
+        {range && chargers.data && calendar.data && (
+          <div className="gantt__chart">
+            <DayAxis ticks={ticks} range={range} now={now} />
+            {[...groupByCity(chargers.data)].map(([city, inCity]) => (
+              <div key={city} className="gantt__city">
+                <div className="gantt__city-name">{city}</div>
+                {inCity.map((charger) => (
+                  <div key={charger.id} className="gantt__row">
+                    <span className="gantt__label">{charger.code}</span>
+                    <DayTrack
+                      code={charger.code}
+                      range={range}
+                      ticks={ticks}
+                      now={now}
+                      entries={calendar.data.filter((entry) => entry.chargerId === charger.id)}
+                    />
+                  </div>
+                ))}
+              </div>
+            ))}
+            <p className="gantt__legend">
+              <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
+              <span className="gantt__swatch" /> {t('gantt.legendBusy')}
+            </p>
+          </div>
+        )}
+      </Collapsible>
     </div>
   );
 }

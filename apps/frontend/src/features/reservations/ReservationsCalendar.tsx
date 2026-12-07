@@ -1,4 +1,5 @@
 import dayGridPlugin from '@fullcalendar/daygrid';
+import { Collapsible } from '../../components/Collapsible';
 import { ErrorBlock } from '../../components/ErrorBlock';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -104,85 +105,86 @@ export default function ReservationsCalendar({ jump = null }: { jump?: DayJump |
 
   return (
     <div className="reservations-calendar">
-      <h3>{t('calendar.title')}</h3>
-      <p className="hint">{t('calendar.hint', { zone: timeZone })}</p>
-      {viewIsPast && (
-        <p className="warning" role="note">
-          {t('calendar.past')}
-        </p>
-      )}
-      {calendar.isError && <ErrorBlock error={calendar.error} onRetry={() => void calendar.refetch()} />}
-      <FullCalendar
-        ref={calendarRef}
-        plugins={[timeGridPlugin, dayGridPlugin]}
-        initialView="timeGridWeek"
-        validRange={validRange}
-        timeZone="UTC"
-        locales={LOCALES}
-        locale={language}
-        firstDay={1}
-        height="auto"
-        allDaySlot={false}
-        slotDuration="01:00:00"
-        titleFormat={{ day: '2-digit', month: '2-digit', year: '2-digit' }}
-        dayHeaderFormat={{ weekday: 'short', day: '2-digit', month: '2-digit' }}
-        slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-        eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-        headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
-        buttonText={buttonText}
-        events={events}
-        slotEventOverlap={false}
-        eventMaxStack={MAX_SIDE_BY_SIDE}
-        dayMaxEvents={MAX_SIDE_BY_SIDE}
-        moreLinkClick="popover"
-        moreLinkContent={moreLinkContent}
-        datesSet={handleDatesSet}
-        eventClick={handleEventClick}
-      />
-      {cancel.isSuccess && (
-        <SuccessMessage>
-          {t(cancelled === 'plan' ? 'reservations.planCancelled' : 'reservations.cancelled')}
-        </SuccessMessage>
-      )}
-      {cancel.isError && (
-        <p role="alert" className="warning">
-          {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
-        </p>
-      )}
-      {selected && asking && (
-        <CancelDialog
-          reservation={selected}
-          total={selected.plan?.total ?? null}
-          onConfirm={() => {
-            setCancelled(selected.plan ? 'plan' : 'one');
-            cancel.mutate(selected.id);
-            setAsking(false);
-            setSelectedId(null);
-          }}
-          onCancel={() => setAsking(false)}
+      <Collapsible level={3} title={t('calendar.title')} keepMounted={false}>
+        <p className="hint">{t('calendar.hint', { zone: timeZone })}</p>
+        {viewIsPast && (
+          <p className="warning" role="note">
+            {t('calendar.past')}
+          </p>
+        )}
+        {calendar.isError && <ErrorBlock error={calendar.error} onRetry={() => void calendar.refetch()} />}
+        <FullCalendar
+          ref={calendarRef}
+          plugins={[timeGridPlugin, dayGridPlugin]}
+          initialView="timeGridWeek"
+          validRange={validRange}
+          timeZone="UTC"
+          locales={LOCALES}
+          locale={language}
+          firstDay={1}
+          height="auto"
+          allDaySlot={false}
+          slotDuration="01:00:00"
+          titleFormat={{ day: '2-digit', month: '2-digit', year: '2-digit' }}
+          dayHeaderFormat={{ weekday: 'short', day: '2-digit', month: '2-digit' }}
+          slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+          eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+          headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
+          buttonText={buttonText}
+          events={events}
+          slotEventOverlap={false}
+          eventMaxStack={MAX_SIDE_BY_SIDE}
+          dayMaxEvents={MAX_SIDE_BY_SIDE}
+          moreLinkClick="popover"
+          moreLinkContent={moreLinkContent}
+          datesSet={handleDatesSet}
+          eventClick={handleEventClick}
         />
-      )}
-      {selected && (
-        <div className="calendar-selection" role="status">
-          <div>
-            <strong>{selected.charger.code}</strong> · {selected.charger.location}
+        {cancel.isSuccess && (
+          <SuccessMessage>
+            {t(cancelled === 'plan' ? 'reservations.planCancelled' : 'reservations.cancelled')}
+          </SuccessMessage>
+        )}
+        {cancel.isError && (
+          <p role="alert" className="warning">
+            {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
+          </p>
+        )}
+        {selected && asking && (
+          <CancelDialog
+            reservation={selected}
+            total={selected.plan?.total ?? null}
+            onConfirm={() => {
+              setCancelled(selected.plan ? 'plan' : 'one');
+              cancel.mutate(selected.id);
+              setAsking(false);
+              setSelectedId(null);
+            }}
+            onCancel={() => setAsking(false)}
+          />
+        )}
+        {selected && (
+          <div className="calendar-selection" role="status">
             <div>
-              {formatWindowRange(selected.start, selected.end, timeZone)} ·{' '}
-              {t('common.hours', { n: selected.hours })}
+              <strong>{selected.charger.code}</strong> · {selected.charger.location}
+              <div>
+                {formatWindowRange(selected.start, selected.end, timeZone)} ·{' '}
+                {t('common.hours', { n: selected.hours })}
+              </div>
             </div>
+            {!selectedIsOver && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={cancel.isPending}
+                onClick={() => setAsking(true)}
+              >
+                {t('calendar.cancel')}
+              </button>
+            )}
           </div>
-          {!selectedIsOver && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={cancel.isPending}
-              onClick={() => setAsking(true)}
-            >
-              {t('calendar.cancel')}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </Collapsible>
     </div>
   );
 }

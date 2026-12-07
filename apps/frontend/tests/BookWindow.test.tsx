@@ -69,6 +69,20 @@ describe('book this window', () => {
     expect(screen.getByLabelText('Miasto')).toHaveFocus();
   });
 
+  it('opens the reservation form again when it was folded away', async () => {
+    stubBackend();
+    renderWithProviders(<App />);
+    const button = await findWindow();
+    await screen.findByLabelText('Miasto');
+    await userEvent.click(screen.getByRole('button', { name: 'Rezerwacja ładowarki' }));
+    expect(screen.getByLabelText('Miasto')).not.toBeVisible();
+
+    await userEvent.click(button);
+
+    expect(screen.getByLabelText('Miasto')).toBeVisible();
+    expect(screen.getByLabelText('Miasto')).toHaveFocus();
+  });
+
   it('fills the reservation form with the best window', async () => {
     stubBackend(
       makeWindowResult({ start: '2026-12-05T04:00:00.000Z', end: '2026-12-05T08:00:00.000Z', hours: 4 }),

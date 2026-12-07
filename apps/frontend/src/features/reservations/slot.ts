@@ -9,6 +9,16 @@ export type SlotProblem = 'INVALID_HOUR' | 'IN_PAST' | 'TOO_FAR';
 // A reservation starts on the full or the half hour (minutes).
 export const START_STEP_MINUTES = 30;
 
+// The times a reservation may start at, as minutes since midnight: every 30 minutes.
+export const START_TIMES = Array.from(
+  { length: (24 * 60) / START_STEP_MINUTES },
+  (_, index) => index * START_STEP_MINUTES,
+);
+
+// "07:30" for 450.
+export const formatMinutes = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
 // Mirrors the backend limit on how far ahead a reservation may start (see shared/domain.json).
 export const MAX_RESERVATION_AHEAD_DAYS = 31;
 

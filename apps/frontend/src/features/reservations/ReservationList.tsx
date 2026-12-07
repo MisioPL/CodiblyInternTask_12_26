@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Collapsible } from '../../components/Collapsible';
 import { ErrorBlock } from '../../components/ErrorBlock';
 import { useCancelReservation, useMyReservations } from '../../api/reservations';
 import type { Reservation } from '../../api/types';
@@ -117,55 +118,56 @@ export function ReservationList() {
 
   return (
     <div className="reservation-list">
-      <h3>{t('reservations.mine')}</h3>
-      {isPending && <Skeleton label={t('reservations.loading')} height={56} />}
-      {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
-      {cancel.isError && (
-        <p role="alert" className="warning">
-          {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
-        </p>
-      )}
-      {cancel.isSuccess && (
-        <SuccessMessage>
-          {t(cancelled === 'plan' ? 'reservations.planCancelled' : 'reservations.cancelled')}
-        </SuccessMessage>
-      )}
-      {asking && (
-        <CancelDialog
-          reservation={asking}
-          total={asking.plan?.total ?? null}
-          onConfirm={() => {
-            setCancelled(asking.plan ? 'plan' : 'one');
-            cancel.mutate(asking.id);
-            setAsking(null);
-          }}
-          onCancel={() => setAsking(null)}
-        />
-      )}
-      {data && data.length === 0 && <p className="hint">{t('reservations.none')}</p>}
-      {data && data.length > 0 && (
-        <ul>
-          {data.map((reservation) => (
-            <ReservationItem
-              key={reservation.id}
-              reservation={reservation}
-              now={now}
-              disabled={cancel.isPending}
-              onCancel={(id) => setAsking(data.find((item) => item.id === id) ?? null)}
-            />
-          ))}
-        </ul>
-      )}
-      {hasNextPage && (
-        <button
-          type="button"
-          className="secondary"
-          disabled={isFetchingNextPage}
-          onClick={() => void fetchNextPage()}
-        >
-          {t('reservations.showMore')}
-        </button>
-      )}
+      <Collapsible level={3} title={t('reservations.mine')}>
+        {isPending && <Skeleton label={t('reservations.loading')} height={56} />}
+        {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
+        {cancel.isError && (
+          <p role="alert" className="warning">
+            {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
+          </p>
+        )}
+        {cancel.isSuccess && (
+          <SuccessMessage>
+            {t(cancelled === 'plan' ? 'reservations.planCancelled' : 'reservations.cancelled')}
+          </SuccessMessage>
+        )}
+        {asking && (
+          <CancelDialog
+            reservation={asking}
+            total={asking.plan?.total ?? null}
+            onConfirm={() => {
+              setCancelled(asking.plan ? 'plan' : 'one');
+              cancel.mutate(asking.id);
+              setAsking(null);
+            }}
+            onCancel={() => setAsking(null)}
+          />
+        )}
+        {data && data.length === 0 && <p className="hint">{t('reservations.none')}</p>}
+        {data && data.length > 0 && (
+          <ul>
+            {data.map((reservation) => (
+              <ReservationItem
+                key={reservation.id}
+                reservation={reservation}
+                now={now}
+                disabled={cancel.isPending}
+                onCancel={(id) => setAsking(data.find((item) => item.id === id) ?? null)}
+              />
+            ))}
+          </ul>
+        )}
+        {hasNextPage && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+          >
+            {t('reservations.showMore')}
+          </button>
+        )}
+      </Collapsible>
     </div>
   );
 }
