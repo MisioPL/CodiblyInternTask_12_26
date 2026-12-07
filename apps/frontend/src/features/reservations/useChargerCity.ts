@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import type { Charger } from '../../api/types';
-
-// Chargers of one city together, in the order the server sends them.
-function groupByCity(chargers: Charger[]): Map<string, Charger[]> {
-  const groups = new Map<string, Charger[]>();
-  for (const charger of chargers) groups.set(charger.city, [...(groups.get(charger.city) ?? []), charger]);
-  return groups;
-}
+import { groupByCity } from '../../lib/chargers';
 
 // Which city is shown and which of its chargers can be picked. The city follows the chosen charger
 // (a suggestion may pick one elsewhere) unless the user picked a city, else it is the first one.

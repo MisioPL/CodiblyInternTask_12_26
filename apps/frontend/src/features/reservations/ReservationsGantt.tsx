@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useCalendar, useChargers } from '../../api/reservations';
-import type { Charger } from '../../api/types';
 import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
+import { groupByCity } from '../../lib/chargers';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDayLabel } from '../../lib/format';
 import { dateInZone } from '../../lib/timeZone';
@@ -12,12 +12,6 @@ import { useNow } from '../../lib/useNow';
 import { DayAxis, DayTrack } from './DayTrack';
 import { dayRange, hourTicks, shiftDate } from './gantt';
 import { clampDate, isPastDay, viewLimits } from './viewRange';
-
-function groupByCity(chargers: Charger[]): Map<string, Charger[]> {
-  const groups = new Map<string, Charger[]>();
-  for (const charger of chargers) groups.set(charger.city, [...(groups.get(charger.city) ?? []), charger]);
-  return groups;
-}
 
 // One day, one row per charger: when each of them is taken, and which of those are mine.
 export function ReservationsGantt() {

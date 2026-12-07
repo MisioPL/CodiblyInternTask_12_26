@@ -1,9 +1,9 @@
-import { useChargers } from '../../api/reservations';
 import type { AvailableWindowDto, AvailableWindowResult, BookingRequest } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatPercent, formatWindowRange } from '../../lib/format';
+import { useChargerCode } from '../../lib/useChargerCode';
 import { useTimeZone } from '../../lib/timeZoneContext';
 
 interface AvailabilityPanelProps {
@@ -22,9 +22,7 @@ export function AvailabilityPanel({
   onBook,
 }: AvailabilityPanelProps) {
   const { t } = useI18n();
-  const chargers = useChargers();
-  const codeOf = (id: string) =>
-    chargers.data?.find((charger) => charger.id === id)?.code ?? t('availability.charger');
+  const codeOf = useChargerCode();
 
   const bookButtons = (option: AvailableWindowDto, hours: number) =>
     onBook && (

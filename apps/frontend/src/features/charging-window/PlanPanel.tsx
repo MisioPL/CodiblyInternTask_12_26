@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { usePlan } from '../../api/chargingPlan';
-import { useChargers } from '../../api/reservations';
+
 import type { BookingRequest, PlanVariant, WindowParams } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDateTime } from '../../lib/format';
+import { useChargerCode } from '../../lib/useChargerCode';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { PlanBookingDialog } from './PlanBookingDialog';
 import { PlanBookingStatus } from './PlanBookingStatus';
@@ -29,9 +30,8 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
 
   const ready = readyByInstant(readyByDate, readyByTime, timeZone);
   const plan = usePlan('iso' in ready ? { ...params, readyBy: ready.iso, maxParts } : null);
-  const chargers = useChargers();
   const { book, asking, cancelAsking, reserve, bookAsked } = usePlanBooking(onBook);
-  const codeOf = (id: string) => chargers.data?.find((charger) => charger.id === id)?.code ?? '?';
+  const codeOf = useChargerCode();
 
   // A plan of several parts is booked here; a single part goes to the reservation form, if there is one.
   const buttonLabelFor = (variant: PlanVariant): string | null => {
