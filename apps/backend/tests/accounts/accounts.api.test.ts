@@ -306,11 +306,22 @@ describe('POST /api/accounts/anonymous', () => {
     expect(res.status).toBe(401);
   });
 
-  it('is rate limited like the other calls that start a session', async () => {
-    const { app } = setup({ authRateLimit: 2 });
+  it('is rate limited', async () => {
+    const { app } = setup({ anonymousRateLimit: 2 });
 
     const statuses = [(await start(app)).status, (await start(app)).status, (await start(app)).status];
 
     expect(statuses).toEqual([201, 201, 429]);
+  });
+
+  it('is counted apart from the attempts to sign in, so a busy address does not lock people out', async () => {
+    const { app } = setup({ authRateLimit: 1, anonymousRateLimit: 5 });
+    await signIn(app, CREDENTIALS);
+    expect((await signIn(app, CREDENTIALS)).status).toBe(429);
+
+    const statuses = [];
+    for (let i = 0; i < 5; i += 1) statuses.push((await start(app)).status);
+
+    expect(statuses).toEqual([201, 201, 201, 201, 201]);
   });
 });

@@ -3,8 +3,18 @@ import { getUserId } from '../../shared/http/identity.js';
 import { credentialsSchema } from './accounts.schema.js';
 import type { AccountsService } from './accounts.service.js';
 
-// `limitAttempts` is a strict rate limit for the calls where a password can be guessed.
-export function createAccountsRouter(service: AccountsService, limitAttempts: RequestHandler): Router {
+interface AccountsLimits {
+  // Strict: for the calls where a password can be guessed.
+  limitAttempts: RequestHandler;
+  // Looser and counted apart: handing out anonymous tokens guesses nothing, and many browsers
+  // can arrive from one address.
+  limitAnonymous: RequestHandler;
+}
+
+export function createAccountsRouter(
+  service: AccountsService,
+  { limitAttempts, limitAnonymous }: AccountsLimits,
+): Router {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -12,7 +22,7 @@ export function createAccountsRouter(service: AccountsService, limitAttempts: Re
     next();
   });
 
-  router.post('/anonymous', limitAttempts, (_req, res) => {
+  router.post('/anonymous', limitAnonymous, (_req, res) => {
     res.status(201).json(service.startAnonymous());
   });
 

@@ -45,6 +45,7 @@ npm run dev                 # http://localhost:5173
 | `RATE_LIMIT_PER_MINUTE` | backend | limit zapytań na `/api` (domyślnie 120) |
 | `RESERVATION_RATE_LIMIT_PER_MINUTE` | backend | ostrzejszy limit na tworzenie rezerwacji, wspólny dla `POST /api/reservations` i `POST /api/reservation-plans` (domyślnie 10) |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | backend | limit prób rejestracji i logowania na klienta (domyślnie 10) |
+| `ANONYMOUS_RATE_LIMIT_PER_MINUTE` | backend | limit wydawania tokenów anonimowych na klienta, liczony osobno od logowania i luźniejszy, bo wiele przeglądarek może wychodzić z jednego adresu (domyślnie 60) |
 | `SESSION_SECRET` | backend | co najmniej 32 losowe znaki, podpisują sesje kont. **Wymagany w produkcji** (na Render generowany przez `render.yaml`); lokalnie jest wartość deweloperska |
 | `VITE_API_URL` | frontend | adres API, wstawiany podczas budowania |
 | `TEST_DATABASE_URL` | testy backendu | lokalny Postgres z `docker-compose.yml` |
@@ -151,7 +152,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2325 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 754 testów w 45 plikach.
+Stan: backend 2326 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 754 testów w 45 plikach.
 
 ## Dodatki ponad wymagania
 

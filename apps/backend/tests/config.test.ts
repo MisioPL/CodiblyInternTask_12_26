@@ -72,7 +72,10 @@ describe('loadConfig: sessions', () => {
   const SECRET = 'x'.repeat(32);
 
   it('has a development secret and a limit for sign-in attempts by default', () => {
-    expect(loadConfig(BASE)).toMatchObject({ AUTH_RATE_LIMIT_PER_MINUTE: 10 });
+    expect(loadConfig(BASE)).toMatchObject({
+      AUTH_RATE_LIMIT_PER_MINUTE: 10,
+      ANONYMOUS_RATE_LIMIT_PER_MINUTE: 60,
+    });
     expect(loadConfig(BASE).SESSION_SECRET.length).toBeGreaterThanOrEqual(32);
   });
 

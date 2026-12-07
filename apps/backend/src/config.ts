@@ -17,6 +17,9 @@ const envSchema = z
     RESERVATION_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
     // Stricter limit for registering and signing in, counted per client (guessing passwords).
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+    // Limit for handing out anonymous tokens, counted per client. Looser than the one for
+    // passwords: nothing is guessed here, but many browsers can share one address (an office).
+    ANONYMOUS_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(60),
     // Signs the session tokens of accounts. Required in production, where a leaked or guessable
     // value would let anybody sign in as anybody.
     SESSION_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),

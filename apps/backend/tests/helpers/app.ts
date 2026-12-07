@@ -63,6 +63,7 @@ export interface BuildAppOptions {
   reservations?: ReservationsRepository;
   reservationRateLimit?: number;
   authRateLimit?: number;
+  anonymousRateLimit?: number;
   logRequest?: (line: string) => void;
   accounts?: AccountsRepository;
 }
@@ -93,6 +94,7 @@ export function buildApp(
       RATE_LIMIT_PER_MINUTE: options.rateLimit ?? 1000,
       RESERVATION_RATE_LIMIT_PER_MINUTE: options.reservationRateLimit ?? 1000,
       AUTH_RATE_LIMIT_PER_MINUTE: options.authRateLimit ?? 1000,
+      ANONYMOUS_RATE_LIMIT_PER_MINUTE: options.anonymousRateLimit ?? 1000,
       SESSION_SECRET: TEST_SESSION_SECRET,
     },
     {

@@ -44,6 +44,7 @@ export type AppConfig = Pick<
   | 'RATE_LIMIT_PER_MINUTE'
   | 'RESERVATION_RATE_LIMIT_PER_MINUTE'
   | 'AUTH_RATE_LIMIT_PER_MINUTE'
+  | 'ANONYMOUS_RATE_LIMIT_PER_MINUTE'
   | 'SESSION_SECRET'
 >;
 
@@ -78,7 +79,10 @@ export function createApp(config: AppConfig, deps: AppDependencies): Express {
   );
   app.use(
     '/api/accounts',
-    createAccountsRouter(deps.accountsService, limiter(config.AUTH_RATE_LIMIT_PER_MINUTE)),
+    createAccountsRouter(deps.accountsService, {
+      limitAttempts: limiter(config.AUTH_RATE_LIMIT_PER_MINUTE),
+      limitAnonymous: limiter(config.ANONYMOUS_RATE_LIMIT_PER_MINUTE),
+    }),
   );
   // One limit for creating anything, so that plans cannot be used to get around it.
   const limitCreation = limiter(config.RESERVATION_RATE_LIMIT_PER_MINUTE);
