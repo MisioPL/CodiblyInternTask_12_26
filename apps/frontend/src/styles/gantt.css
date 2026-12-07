@@ -1,0 +1,229 @@
+/* The occupancy chart of the chargers, also drawn in the plan and the picker. */
+
+.gantt__bar--live::after {
+  transform-origin: left;
+  animation-name: charging-across;
+}
+
+@keyframes charging {
+  0% {
+    transform: scaleY(0);
+  }
+  85%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes charging-across {
+  0% {
+    transform: scaleX(0);
+  }
+  85%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* No motion for those who asked for none: the battery just shows as half full. */
+@media (prefers-reduced-motion: reduce) {
+  .booking--live::after,
+  .gantt__bar--live::after {
+    animation: none;
+    transform: scale(1, 0.5);
+  }
+
+  .gantt__bar--live::after {
+    transform: scale(0.5, 1);
+  }
+}
+
+.gantt {
+  display: grid;
+  gap: 8px;
+}
+
+.gantt__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.gantt__day {
+  margin: 0;
+  font-weight: 600;
+}
+
+.gantt__chart {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  overflow-x: auto;
+}
+
+.gantt__city-name {
+  margin: 8px 0 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.gantt__row {
+  display: grid;
+  grid-template-columns: 64px minmax(480px, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.gantt__label {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.gantt__track {
+  position: relative;
+  height: 24px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.gantt__row--axis .gantt__track {
+  height: 18px;
+  background: none;
+  border: none;
+}
+
+.gantt__now-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--warning);
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+  z-index: 2;
+}
+
+.gantt__now--axis {
+  top: 16px;
+  bottom: -4px;
+}
+
+.gantt__tick--hidden {
+  visibility: hidden;
+}
+
+.gantt__tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-2px);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.gantt__grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.gantt__now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--warning);
+  z-index: 2;
+}
+
+.gantt__bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: var(--muted);
+  opacity: 0.7;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.gantt__bar--mine {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.gantt__bar--over {
+  background: var(--past-other);
+  opacity: 1;
+}
+
+.gantt__bar--mine.gantt__bar--over {
+  background: var(--past-mine);
+}
+
+.gantt__draft {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.gantt__clash {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--danger),
+    var(--danger) 4px,
+    color-mix(in srgb, var(--danger) 55%, transparent) 4px,
+    color-mix(in srgb, var(--danger) 55%, transparent) 8px
+  );
+  border: 2px solid var(--danger);
+  border-radius: 4px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.gantt__swatch--draft {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border: 2px dashed var(--accent);
+  box-sizing: border-box;
+  opacity: 1;
+}
+
+.gantt__swatch--clash {
+  background: var(--danger);
+  opacity: 1;
+}
+
+.gantt__legend {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.gantt__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--muted);
+  opacity: 0.7;
+  vertical-align: middle;
+}
+
+.gantt__swatch--mine {
+  background: var(--accent);
+  opacity: 1;
+}

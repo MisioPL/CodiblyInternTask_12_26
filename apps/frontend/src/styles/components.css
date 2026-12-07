@@ -1,0 +1,85 @@
+/* Modal dialog and the folding headings. */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.modal__box {
+  width: min(440px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.modal__box h3 {
+  margin-top: 0;
+}
+
+.modal__body p,
+.modal__body ul {
+  margin: 0 0 8px;
+}
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* A heading that folds its content away: a button with a chevron, like a group in a list of chats. */
+.collapsible__heading {
+  margin: 0 0 12px;
+}
+
+.collapsible__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collapsible__toggle:hover {
+  background: var(--past-bg);
+}
+
+.collapsible__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s;
+}
+
+.collapsible__toggle[aria-expanded='false'] .collapsible__chevron {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsible__chevron {
+    transition: none;
+  }
+}
+
+.collapsible > [hidden] {
+  display: none;
+}

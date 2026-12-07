@@ -1,0 +1,105 @@
+/* Fields, chips, the date field. */
+
+.window-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.field legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.field input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+}
+
+.chip span {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.chip input:checked + span {
+  opacity: 1;
+  background: var(--bg);
+}
+
+.chip input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* One column that may shrink: otherwise the input keeps its own width and the calendar button
+   spills over the next field. */
+.date-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+
+.date-field__row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  position: relative;
+}
+
+.date-field__row > input[type='text'] {
+  min-width: 0;
+  flex: 1;
+}
+
+.date-field__pick {
+  padding: 0 10px;
+}
+
+/* The browser's calendar needs a real element to open from, but it must not be seen. */
+.date-field__native {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.date-field__problem {
+  color: var(--warning);
+}
+
+.chips__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

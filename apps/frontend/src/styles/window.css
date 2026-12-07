@@ -1,0 +1,165 @@
+/* The best window, free chargers and the plan with breaks. */
+
+.window-result {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.window-result p {
+  margin: 0;
+}
+
+.window-result__title {
+  color: var(--muted);
+}
+
+.window-result__range {
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.window-result__value {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-top: 8px !important;
+}
+
+.comparison {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+
+.comparison li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.comparison__label {
+  font-weight: 600;
+}
+
+.comparison__value {
+  font-weight: 700;
+}
+
+.comparison__hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.plan-variant__chart {
+  margin-top: 4px;
+}
+
+.availability {
+  display: grid;
+  gap: 8px;
+}
+
+.availability h3 {
+  margin: 8px 0 0;
+}
+
+.availability p {
+  margin: 0;
+}
+
+.availability__option {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.book-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan {
+  margin-top: 24px;
+}
+
+.plan__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.plan__controls input,
+.plan__controls select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.plan__variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.plan-variant {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.plan-variant h4 {
+  margin: 0 0 8px;
+}
+
+.plan-variant__value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.plan-variant__value small {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.plan-variant__parts {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+}
+
+.plan__ready-by {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.plan__ready-by .date-field {
+  flex: 1;
+}
+
+/* The chargers of a plan's city, each with its own chart; the one the part is on is marked. */
+.charger-name {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.charger-name--chosen {
+  color: inherit;
+}

@@ -1,0 +1,244 @@
+/* Reservations: charger picker, list, calendar, account. */
+
+.reservation-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.reservation-fields input,
+.reservation-fields select,
+.gantt__controls input[type='text'],
+.plan__controls input,
+.plan__controls select,
+.account__form input {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.chargers {
+  display: grid;
+  gap: 8px;
+}
+
+.chargers + .chargers {
+  margin-top: 12px;
+}
+
+.chargers__city {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.charger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.charger--busy {
+  border-color: var(--danger);
+}
+
+.charger-block {
+  display: grid;
+  gap: 4px;
+}
+
+.chargers {
+  overflow-x: auto;
+}
+
+.chargers .gantt__row {
+  grid-template-columns: minmax(480px, 1fr);
+  margin-bottom: 0;
+}
+
+.chargers .gantt__label {
+  display: none;
+}
+
+.suggestions ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.suggestions p {
+  margin: 0;
+}
+
+.suggestion {
+  text-align: left;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--accent);
+}
+
+.reservation-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.reservation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.reservation--over {
+  opacity: 0.6;
+}
+
+.reservations-calendar {
+  display: grid;
+  gap: 8px;
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--surface);
+  --fc-neutral-bg-color: var(--bg);
+  --fc-today-bg-color: transparent;
+  --fc-button-bg-color: var(--accent);
+  --fc-button-border-color: var(--accent);
+  --fc-button-hover-bg-color: var(--accent);
+  --fc-button-hover-border-color: var(--accent);
+  --fc-button-active-bg-color: var(--accent);
+  --fc-button-active-border-color: var(--accent);
+}
+
+.reservations-calendar .fc {
+  background: var(--surface);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.reservations-calendar .fc-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reservations-calendar .fc-toolbar-title {
+  font-size: 1.1rem;
+}
+
+.booking {
+  border: none;
+  cursor: default;
+}
+
+.booking--other {
+  background: var(--muted);
+}
+
+.booking--mine {
+  background: var(--accent);
+  cursor: pointer;
+}
+
+/* What has already happened: another grey for other people's reservations, another green for mine. */
+.booking--over.booking--other {
+  background: var(--past-other);
+}
+
+.booking--over.booking--mine {
+  background: var(--past-mine);
+}
+
+.calendar-past {
+  background: var(--past-bg);
+  opacity: 1;
+}
+
+/* A reservation in progress charges like a battery: the outline stays, the fill climbs and empties. */
+.booking--live,
+.gantt__bar--live {
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.booking--live::after,
+.gantt__bar--live::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  transform-origin: bottom;
+  animation: charging 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.calendar-selection {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+}
+
+.forecast-warning {
+  padding: 12px 16px;
+  border: 1px solid var(--warning);
+  border-radius: 12px;
+  color: var(--warning);
+  display: grid;
+  gap: 8px;
+}
+
+.forecast-warning p {
+  margin: 0;
+}
+
+.forecast-warning label {
+  color: var(--text);
+  cursor: pointer;
+}
+
+.account {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.account h3 {
+  margin: 0;
+}
+
+.account__modes,
+.account__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.account__form .field {
+  min-width: 220px;
+  flex: 1;
+}
+
+.account__form > .hint {
+  flex-basis: 100%;
+  margin: 0;
+}

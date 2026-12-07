@@ -4,7 +4,9 @@ import { resolve } from 'node:path';
 import { TOOLTIP_STYLES } from '../src/lib/chartTooltip';
 
 // Read as a file: the test runner turns imported CSS into an empty string. Tests run from the app folder.
-const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+const css = ['base', 'theme']
+  .map((name) => readFileSync(resolve(process.cwd(), `src/styles/${name}.css`), 'utf8'))
+  .join('\n');
 
 // Pulls the names out of "var(--name)".
 const variableOf = (value: unknown) => /^var\((--[a-z-]+)\)$/.exec(String(value))?.[1];
