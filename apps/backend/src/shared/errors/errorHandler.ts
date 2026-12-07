@@ -100,9 +100,9 @@ export const createErrorHandler =
       }
     }
 
-    if (isMalformedBody(error)) {
-      const body: ApiErrorBody = { code: 'VALIDATION_ERROR', message: 'Malformed request body' };
-      res.status(400).json(body);
+    const rejected = rejectedBody(error);
+    if (rejected) {
+      res.status(rejected.status).json(rejected.body);
       return;
     }
 
@@ -111,8 +111,26 @@ export const createErrorHandler =
     res.status(500).json(body);
   };
 
-function isMalformedBody(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.parse.failed'
-  );
+// What the body parser of Express reports about a body it refuses: it is the client's doing, so it
+// is answered as such and not logged as a failure of the server. They all carry a `type`
+// (entity.parse.failed, entity.too.large, encoding.unsupported, request.aborted, ...).
+function rejectedBody(error: unknown): { status: number; body: ApiErrorBody } | undefined {
+  if (typeof error !== 'object' || error === null || !('type' in error) || !('status' in error)) {
+    return undefined;
+  }
+  if (typeof error.type !== 'string' || typeof error.status !== 'number') return undefined;
+
+  if (error.status === 413) {
+    return { status: 413, body: { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large' } };
+  }
+  if (error.status === 415) {
+    return {
+      status: 415,
+      body: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'The request body has an unsupported encoding' },
+    };
+  }
+  if (error.status === 400) {
+    return { status: 400, body: { code: 'VALIDATION_ERROR', message: 'Malformed request body' } };
+  }
+  return undefined;
 }

@@ -22,6 +22,7 @@ export interface Forecast {
 const FORECAST_KEY = 'forecast';
 // How soon the provider is asked again while its older data is being served.
 const STALE_RETRY_MS = 60_000;
+const retryAt = (now: Date) => new Date(now.getTime() + STALE_RETRY_MS);
 
 export class EnergyService {
   private lastLoaded?: Forecast;
@@ -75,14 +76,22 @@ export class EnergyService {
     } catch (error) {
       return this.staleForecast(error, today, now);
     }
+
+    // An empty answer is no forecast: the forecast loaded earlier is served in its place, and with
+    // nothing earlier the empty one is kept only for a minute, not until the next half hour.
+    if (slots.length === 0) {
+      const last = this.usableLast(today);
+      if (last) return this.serveAgain(last, now);
+      return { dates, slots, dataVersion: computeDataVersion(dates, slots), validUntil: retryAt(now) };
+    }
+
     const forecast = {
       dates,
       slots,
       dataVersion: computeDataVersion(dates, slots),
       validUntil: nextRefreshAt(now),
     };
-    // An empty answer is not worth keeping in place of a forecast that has data.
-    if (slots.length > 0) this.lastLoaded = forecast;
+    this.lastLoaded = forecast;
     return forecast;
   }
 
@@ -90,9 +99,18 @@ export class EnergyService {
   // long as it still covers today. It is served for a minute at a time, then the provider is asked
   // again.
   private staleForecast(error: unknown, today: UkDate, now: Date): Forecast {
-    const last = this.lastLoaded;
-    if (!(error instanceof IntegrationError) || !last?.dates.includes(today)) throw error;
+    const last = this.usableLast(today);
+    if (!(error instanceof IntegrationError) || !last) throw error;
     logger.error('Carbon Intensity API failed, serving the forecast loaded earlier', error);
-    return { ...last, validUntil: new Date(now.getTime() + STALE_RETRY_MS) };
+    return this.serveAgain(last, now);
+  }
+
+  // The forecast loaded earlier, if it still covers today.
+  private usableLast(today: UkDate): Forecast | undefined {
+    return this.lastLoaded?.dates.includes(today) ? this.lastLoaded : undefined;
+  }
+
+  private serveAgain(last: Forecast, now: Date): Forecast {
+    return { ...last, validUntil: retryAt(now) };
   }
 }

@@ -123,7 +123,7 @@ describe('EnergyService when the provider fails', () => {
     await expect(service.getForecast()).rejects.toBeInstanceOf(IntegrationError);
   });
 
-  it('does not replace a forecast that has data with an empty answer', async () => {
+  it('serves the earlier forecast, not an empty answer, and asks again in a minute', async () => {
     let time = new Date('2026-12-03T10:00:00Z');
     const fetchGeneration = vi
       .fn()
@@ -133,12 +133,38 @@ describe('EnergyService when the provider fails', () => {
     const service = new EnergyService({ fetchGeneration }, () => time);
     await service.getForecast();
     time = new Date('2026-12-03T10:40:00Z');
-    expect((await service.getForecast()).slots).toEqual([]);
+    const afterEmpty = await service.getForecast();
+
+    expect(afterEmpty.slots).toEqual(slots);
+    expect(afterEmpty.validUntil).toEqual(new Date('2026-12-03T10:41:00Z'));
 
     time = new Date('2026-12-03T11:10:00Z');
     const served = await service.getForecast();
 
     expect(served.slots).toEqual(slots);
+  });
+
+  it('keeps an empty answer for a minute only, when there is nothing earlier', async () => {
+    const service = new EnergyService(
+      { fetchGeneration: vi.fn().mockResolvedValue([]) },
+      () => new Date('2026-12-03T10:10:00Z'),
+    );
+
+    const served = await service.getForecast();
+
+    expect(served.slots).toEqual([]);
+    expect(served.validUntil).toEqual(new Date('2026-12-03T10:11:00Z'));
+  });
+
+  it('does not serve an earlier forecast that no longer covers today in place of an empty answer', async () => {
+    let time = new Date('2026-12-03T10:00:00Z');
+    const fetchGeneration = vi.fn().mockResolvedValueOnce(slots).mockResolvedValue([]);
+    const service = new EnergyService({ fetchGeneration }, () => time);
+    await service.getForecast();
+
+    time = new Date('2026-12-06T00:30:00Z');
+
+    expect((await service.getForecast()).slots).toEqual([]);
   });
 
   it('gives the error when there was nothing loaded before', async () => {
