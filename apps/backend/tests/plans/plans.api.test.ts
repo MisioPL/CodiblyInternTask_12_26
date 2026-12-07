@@ -93,6 +93,16 @@ describe('GET /api/charging-plan', () => {
     ]);
   });
 
+  it('searches up to the same moment as the window search, from the next hour instead of tomorrow', async () => {
+    const { app, plan } = setup();
+
+    const window = await request(app).get('/api/charging-window?hours=4');
+    const res = await plan();
+
+    expect(res.body.searchRange).toEqual(window.body.searchRange);
+    expect(res.body.readyBy).toBe(window.body.searchRange.until);
+  });
+
   it('keeps the parts in time order, whole hours long, and as long in total as asked', async () => {
     const res = await setup().plan('hours=5');
 

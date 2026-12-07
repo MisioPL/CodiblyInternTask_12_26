@@ -41,6 +41,9 @@ export class PlansService {
     const lastDataHour = Math.max(...byHour.keys());
 
     // A part has to start after now and on a full hour, so the grid starts at the next full hour.
+    // The search ends where the forecast ends, like the search for a window (searchSlotsOf), unless
+    // the driver's deadline comes first. Only the start differs: a window is looked for tomorrow and
+    // the day after (the task), a plan from now, because a plan has a deadline and today can fit it.
     const firstHour = Math.floor(now / HOUR_MS) + 1;
     const forecastEnd = lastDataHour + 1;
     const requestedEnd = readyBy ? Math.floor(readyBy.getTime() / HOUR_MS) : forecastEnd;

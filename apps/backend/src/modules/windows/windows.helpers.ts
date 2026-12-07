@@ -89,7 +89,9 @@ export function contextAround(
 }
 
 // The slots a window is searched in: tomorrow and the day after tomorrow (UK dates). Today's
-// slots are only used for the "start now" comparison and the chart context.
+// slots are only used for the "start now" comparison and the chart context. A plan (see
+// PlansService) searches the same forecast and ends at the same moment, but starts at the next
+// full hour, because the driver gives it a deadline and wants to begin soon.
 export function searchSlotsOf({ dates, slots }: Pick<Forecast, 'dates' | 'slots'>): {
   dates: UkDate[];
   slots: Slot[];
