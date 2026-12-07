@@ -92,7 +92,7 @@ export function PlanVariantCard({
           </p>
         )}
         {buttonLabel !== null && (
-          <button type="button" className="secondary" disabled={disabled || overlaps} onClick={onReserve}>
+          <button type="button" disabled={disabled || overlaps} onClick={onReserve}>
             {buttonLabel}
           </button>
         )}
