@@ -34,7 +34,7 @@ services:
         destination: /index.html
     # The app is never shown inside another page, and it does not tell other sites where the user came from.
     # The policy lets the page run only its own scripts and talk only to itself and to the API (its
-    # address must be the one in VITE_API_URL). Styles may be inline and the calendar's icon font is
+    # address must be the one in VITE_API_URL below; a test checks it). Styles may be inline and the calendar's icon font is
     # embedded (data:), because the calendar and the charts do it from script; nothing else is loaded
     # from anywhere.
     headers:
@@ -53,5 +53,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Not a secret, and the policy above must name the same address (a test compares them).
       - key: VITE_API_URL
-        sync: false
+        value: https://ev-charging-api-9kbu.onrender.com

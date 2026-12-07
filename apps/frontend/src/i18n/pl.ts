@@ -53,6 +53,7 @@ export const pl = {
   'error.INVALID_CREDENTIALS': 'Zły login lub hasło.',
   'error.LOGIN_LOCKED': 'Zbyt wiele błędnych haseł dla tego loginu. Spróbuj ponownie za godzinę.',
   'error.INVALID_RESPONSE': 'Serwer odpowiedział w nieoczekiwany sposób. Spróbuj ponownie za chwilę.',
+  'error.MISSING_SESSION': 'Brak sesji. Odśwież stronę albo zaloguj się ponownie.',
   'error.INVALID_SESSION': 'Sesja wygasła. Zaloguj się ponownie.',
   'error.fallback': 'Coś poszło nie tak. Spróbuj ponownie.',
   'crash.text':

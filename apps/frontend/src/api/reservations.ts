@@ -21,7 +21,8 @@ import type { z } from 'zod';
 import type { NewReservation, NewReservationPlan, Reservation } from './types';
 
 const MINE_KEY = ['reservations', 'mine'] as const;
-const MINE_PAGE_SIZE = 50;
+// The page size the backend uses by default (shared/domain.json keeps both in step).
+export const MINE_PAGE_SIZE = 50;
 
 // A reservation changes the lists, the calendar and which chargers a window or a plan can use.
 function invalidateAfterChange(queryClient: QueryClient) {

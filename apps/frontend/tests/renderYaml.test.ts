@@ -38,6 +38,13 @@ describe('the Content-Security-Policy of the static site (render.yaml)', () => {
     expect(api[0]).toMatch(/^https:\/\/[a-z0-9-]+\.onrender\.com$/);
   });
 
+  it('names the same API address as VITE_API_URL of the build', () => {
+    const built = /key: VITE_API_URL\s+value: (\S+)/.exec(staticSite)?.[1];
+
+    expect(built).toBeDefined();
+    expect(directives.get('connect-src')).toContain(built);
+  });
+
   it('keeps the page out of frames, plugins and other sites’ forms', () => {
     expect(directives.get('frame-ancestors')).toEqual(["'none'"]);
     expect(directives.get('object-src')).toEqual(["'none'"]);

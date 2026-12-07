@@ -5,6 +5,7 @@
   "maxPlanParts": 3,
   "maxReservationAheadDays": 31,
   "startStepMinutes": 30,
+  "reservationsPageSize": 50,
   "slotMinutes": 30,
   "fuels": ["wind", "solar", "hydro", "nuclear", "biomass", "gas", "coal", "imports", "other"],
   "cleanFuels": ["wind", "solar", "hydro", "nuclear", "biomass"]

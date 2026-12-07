@@ -8,7 +8,8 @@ export const MAX_CALENDAR_DAYS = 62;
 export const MAX_RESERVATION_AHEAD_DAYS = 31;
 
 // How many reservations (parts of plans included) one user can hold that have not ended yet.
-// Anonymous identities are free, so this only keeps one browser from taking every charger.
+// It stops one browser (or one mistake) from taking many chargers; it is not a defence against
+// abuse, because anonymous identities are free (the rate limit per address is what slows that down).
 export const MAX_ACTIVE_RESERVATIONS = 10;
 
 // A reservation plan has two or three parts (one part is an ordinary reservation).

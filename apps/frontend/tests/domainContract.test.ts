@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MINE_PAGE_SIZE } from '../src/api/reservations';
 import { CLEAN_FUELS, FUELS } from '../src/api/schemas';
 import { MAX_PARTS } from '../src/features/charging-window/planInput';
 import { MAX_RESERVATION_AHEAD_DAYS, START_STEP_MINUTES } from '../src/features/reservations/slot';
@@ -22,6 +23,7 @@ describe('shared/domain.json', () => {
       maxPlanParts: MAX_PARTS,
       maxReservationAheadDays: MAX_RESERVATION_AHEAD_DAYS,
       startStepMinutes: START_STEP_MINUTES,
+      reservationsPageSize: MINE_PAGE_SIZE,
       slotMinutes: SLOT_MS / MINUTE_MS,
     });
   });

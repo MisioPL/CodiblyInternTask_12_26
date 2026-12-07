@@ -4,6 +4,7 @@ import { CLEAN_SOURCES, FUELS, SLOT_MINUTES } from '../../src/modules/energy/ene
 import { MAX_PLAN_PARTS } from '../../src/modules/plans/plans.constants.js';
 import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../../src/modules/windows/windows.constants.js';
 import {
+  DEFAULT_PAGE_SIZE,
   MAX_RESERVATION_AHEAD_DAYS,
   START_STEP_MS,
 } from '../../src/modules/reservations/reservations.constants.js';
@@ -22,6 +23,7 @@ describe('shared/domain.json', () => {
       maxPlanParts: MAX_PLAN_PARTS,
       maxReservationAheadDays: MAX_RESERVATION_AHEAD_DAYS,
       startStepMinutes: START_STEP_MS / MINUTE_MS,
+      reservationsPageSize: DEFAULT_PAGE_SIZE,
       slotMinutes: SLOT_MINUTES,
     });
   });
