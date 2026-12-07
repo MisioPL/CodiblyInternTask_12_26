@@ -269,8 +269,7 @@ describe('ReservationsSection: form', () => {
     renderWithProviders(<ReservationsSection />);
 
     await userEvent.clear(screen.getByLabelText('Data'));
-    await userEvent.type(screen.getByLabelText('Data'), '010826');
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '1200');
+    await userEvent.type(screen.getByLabelText('Data'), '020826');
     await userEvent.click(await charger('EV-01'));
 
     expect(screen.getByRole('alert')).toHaveTextContent('najwyżej 31 dni');
@@ -295,12 +294,32 @@ describe('ReservationsSection: form', () => {
     stubBackend();
     renderWithProviders(<ReservationsSection />);
 
+    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '60');
     await userEvent.clear(screen.getByLabelText('Data'));
     await userEvent.type(screen.getByLabelText('Data'), '280327');
-    await userEvent.selectOptions(screen.getByLabelText('Godzina rozpoczęcia'), '60');
 
     expect(screen.getByRole('alert')).toHaveTextContent('zmiana czasu');
     expect(submit()).toBeDisabled();
+  });
+
+  it('does not offer the start times that are already past today, nor the ones too far ahead', async () => {
+    stubBackend();
+    renderWithProviders(<ReservationsSection />);
+    await charger('EV-01');
+    const option = (name: string) => screen.getByRole('option', { name }) as HTMLOptionElement;
+
+    // Today it is 12:00 in London (BST: 13:00), so earlier times are past.
+    await userEvent.clear(screen.getByLabelText('Data'));
+    await userEvent.type(screen.getByLabelText('Data'), '010726');
+    expect(option('09:00').disabled).toBe(true);
+    expect(option('13:00').disabled).toBe(true);
+    expect(option('13:30').disabled).toBe(false);
+
+    // The last day: only the times up to the same hour as now are within 31 days.
+    await userEvent.clear(screen.getByLabelText('Data'));
+    await userEvent.type(screen.getByLabelText('Data'), '010826');
+    expect(option('13:00').disabled).toBe(false);
+    expect(option('13:30').disabled).toBe(true);
   });
 });
 

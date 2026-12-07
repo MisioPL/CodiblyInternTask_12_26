@@ -112,7 +112,7 @@ Nie miałem możliwości dopytać klienta, więc część decyzji podjąłem sam
 **Decyzje o zachowaniu aplikacji (moje, bez kontaktu z klientem):**
 
 - **Start rezerwacji co 30 minut, długość w pełnych godzinach.** Zadanie mówi o pełnych godzinach, ale dane są w slotach 30-minutowych, więc pozwoliłem zaczynać o :00 i :30. Długość nadal wynosi 1–6 pełnych godzin. **Ryzyko:** ładowarka może zostać z 30-minutową luką, której nikt nie zarezerwuje. W normalnej sytuacji uzgodniłbym to z klientem; tu świadomie przyjąłem to ryzyko, bo dzięki temu najlepsze okno (które często zaczyna się o :30) da się zarezerwować dokładnie.
-- **Limit 31 dni do przodu** (`TOO_FAR`, 422). Chroni bazę przed bezsensownymi rezerwacjami na odległe daty.
+- **Limit 31 dni do przodu** (`TOO_FAR`, 422). Chroni bazę przed bezsensownymi rezerwacjami na odległe daty. Dotyczy też terminu „gotowe do” w planie z przerwami (poza zakresem serwer odpowiada `TOO_FAR`, a pole daty go nie przyjmuje). Formularz rezerwacji wyłącza godziny, które już minęły lub są za daleko, więc przeszłości nie da się wybrać; serwer i tak odrzuca ją jako `IN_PAST`. „Zarezerwuj to okno” wypełnia formularz i przenosi wykres Gantta oraz kalendarz na dzień tego okna.
 - **Limit 10 rezerwacji, które się jeszcze nie skończyły** na jedną tożsamość (`TOO_MANY_RESERVATIONS`, 422; części planu liczą się osobno, a plan, który by go przekroczył, nie zapisuje żadnej części). Chroni przed tym, żeby jedna przeglądarka (albo pomyłka) zajęła wiele ładowarek na 31 dni; nie jest ochroną przed nadużyciem. Zliczanie i zapis to jeden krok w transakcji z blokadą per użytkownik, więc równoległe żądania nie przekroczą limitu. **Ograniczenie:** tożsamość anonimowa jest darmowa, więc limit nie powstrzyma kogoś, kto świadomie zakłada wiele tożsamości; to ogranicza dopiero limit żądań na IP.
 - **Rezerwacja poza zakresem prognozy jest możliwa, ale wymaga potwierdzenia.** Prognoza obejmuje ok. 3 dni. Dalszy termin da się zarezerwować po zaznaczeniu pola „Rozumiem i chcę zarezerwować mimo to” i przeczytaniu ostrzeżenia, że nie wiemy, jak czysta będzie wtedy energia. To wymaganie interfejsu; API przyjmuje taką rezerwację (do limitu 31 dni).
 - **„Dwa kolejne dni”** rozumiem jako jutro i pojutrze wg daty UK. Dzisiejsze sloty służą tylko do porównania „start od teraz” i do kontekstu wykresu. **Plan z przerwami szuka inaczej niż okno, świadomie:** kończy tam, gdzie prognoza (tak samo jak okno, a wcześniej, jeśli kierowca poda „gotowe do”), ale zaczyna od najbliższej pełnej godziny, a nie od jutra, bo ma termin i dzisiejsze godziny mogą się w nim zmieścić. Test pilnuje, że oba kończą szukanie w tym samym momencie.
@@ -151,7 +151,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2348 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 780 testów w 48 plikach.
+Stan: backend 2354 testy w 51 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 785 testów w 48 plikach.
 
 ## Dodatki ponad wymagania
 

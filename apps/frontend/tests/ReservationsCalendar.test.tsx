@@ -64,6 +64,22 @@ afterEach(() => {
 });
 
 describe('ReservationsCalendar', () => {
+  it('goes to the week of the window that was booked', async () => {
+    const fetchMock = stubBackend();
+    const calendarFroms = (mock: typeof fetchMock) =>
+      mock.mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.includes('/calendar'))
+        .map((url) => new URL(url).searchParams.get('from'));
+    const { rerender } = renderWithProviders(<ReservationsCalendar />);
+    await waitFor(() => expect(calendarFroms(fetchMock).length).toBeGreaterThan(0));
+
+    rerender(<ReservationsCalendar jump={{ id: 1, date: '2026-12-16' }} />);
+
+    // The week of Wednesday 16.12 starts on Monday 14.12.
+    await waitFor(() => expect(calendarFroms(fetchMock).at(-1)).toBe('2026-12-14T00:00:00.000Z'));
+  });
+
   describe('past and present', () => {
     it('draws a reservation that is over in its own colours, mine and other', async () => {
       // BUSY: mine on 02.12 10:00-12:00 and somebody else's on 03.12 14:00-15:00. Both are over.

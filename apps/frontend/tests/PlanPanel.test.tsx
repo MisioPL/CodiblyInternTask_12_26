@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChargingPlanResult, PlanVariant } from '../src/api/types';
 import { PlanPanel } from '../src/features/charging-window/PlanPanel';
 import { jsonResponse, makePlan } from './fixtures';
@@ -68,7 +68,17 @@ function stub({
 const planUrls = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls.map(([url]) => url as string).filter((url) => url.includes('/api/charging-plan'));
 
-afterEach(() => vi.unstubAllGlobals());
+// "Now" is fixed, because a deadline has to be in the future and at most 31 days ahead.
+const NOW = new Date('2026-12-03T10:00:00.000Z');
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 // A reservation as the server returns it.
 const BOOKED = {
@@ -157,6 +167,31 @@ describe('PlanPanel', () => {
         true,
       ),
     );
+  });
+
+  it('refuses a deadline in the past or more than 31 days ahead, without asking the server', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+    const before = planUrls(fetchMock).length;
+
+    await userEvent.type(screen.getByLabelText('Gotowe do'), '021226');
+    expect(await screen.findByRole('alert')).toHaveTextContent('w przyszłości');
+
+    await userEvent.clear(screen.getByLabelText('Gotowe do'));
+    await userEvent.type(screen.getByLabelText('Gotowe do'), '040127');
+    expect(await screen.findByRole('alert')).toHaveTextContent('najwyżej 31 dni');
+    expect(planUrls(fetchMock)).toHaveLength(before);
+  });
+
+  it('only offers days from today to 31 days ahead in the date of the deadline', async () => {
+    stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+
+    await userEvent.type(screen.getByLabelText('Gotowe do'), '040127');
+
+    expect(screen.getByText(/Data poza zakresem: od 03.12.26 do 03.01.27/)).toBeVisible();
   });
 
   it('warns about a time that does not exist instead of asking the server', async () => {

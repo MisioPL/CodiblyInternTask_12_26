@@ -1,5 +1,5 @@
 import { DomainError } from '../../shared/errors/DomainError.js';
-import { HOUR_MS } from '../../shared/time.js';
+import { DAY_MS, HOUR_MS } from '../../shared/time.js';
 import type { ChargersRepository } from '../chargers/chargers.repository.js';
 import { SLOTS_PER_HOUR, type CleanSource } from '../energy/energy.constants.js';
 import { notEnoughForecastData } from '../energy/energy.errors.js';
@@ -7,6 +7,7 @@ import { scoreInTenths } from '../energy/energy.scoring.js';
 import type { EnergyService } from '../energy/energy.service.js';
 import type { ChargerDto } from '../chargers/chargers.types.js';
 import type { Slot } from '../energy/energy.types.js';
+import { MAX_RESERVATION_AHEAD_DAYS } from '../reservations/reservations.constants.js';
 import type { ReservationsRepository } from '../reservations/reservations.repository.js';
 import { buildFreeGrid } from '../windows/windows.grid.js';
 import { averageShare } from '../windows/windows.helpers.js';
@@ -34,6 +35,15 @@ export class PlansService {
     const now = this.now().getTime();
     if (readyBy && readyBy.getTime() <= now) {
       throw new DomainError('IN_PAST', 'The time the charging has to be ready by is in the past');
+    }
+    // A plan ends where a reservation may no longer start, so the deadline gets the same limit.
+    const latestReadyBy = new Date(now + MAX_RESERVATION_AHEAD_DAYS * DAY_MS);
+    if (readyBy && readyBy.getTime() > latestReadyBy.getTime()) {
+      throw new DomainError(
+        'TOO_FAR',
+        `The charging cannot be planned for a time more than ${MAX_RESERVATION_AHEAD_DAYS} days ahead`,
+        { latestStart: latestReadyBy.toISOString() },
+      );
     }
 
     const forecast = await this.energy.getForecast();

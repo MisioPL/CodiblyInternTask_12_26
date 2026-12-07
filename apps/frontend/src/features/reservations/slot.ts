@@ -49,11 +49,15 @@ export function readSuggestions(details: unknown): Suggestion[] {
   return parsed.success ? parsed.data.suggestions : [];
 }
 
-// What "book this window" puts into the reservation form.
-export interface Prefill {
-  // Changes with every click, so the form can tell a new request from a re-render.
+// A day to show in the occupancy views; a new `id` makes them go there again.
+export interface DayJump {
   id: number;
   date: string;
+}
+
+// What "book this window" puts into the reservation form.
+export interface Prefill extends DayJump {
+  // `id` changes with every click, so the form can tell a new request from a re-render.
   // Start as minutes since midnight on the wall clock of the zone.
   minutes: number;
   hours: number;

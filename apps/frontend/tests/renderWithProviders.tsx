@@ -19,9 +19,14 @@ export function renderWithProviders(
   { timeZoneProvider = false, i18nProvider = false, themeProvider = false }: Options = {},
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  let content = ui;
-  if (timeZoneProvider) content = <TimeZoneProvider>{content}</TimeZoneProvider>;
-  if (themeProvider) content = <ThemeProvider>{content}</ThemeProvider>;
-  if (i18nProvider) content = <I18nProvider>{content}</I18nProvider>;
-  return render(<QueryClientProvider client={queryClient}>{content}</QueryClientProvider>);
+  const wrap = (element: ReactElement) => {
+    let content = element;
+    if (timeZoneProvider) content = <TimeZoneProvider>{content}</TimeZoneProvider>;
+    if (themeProvider) content = <ThemeProvider>{content}</ThemeProvider>;
+    if (i18nProvider) content = <I18nProvider>{content}</I18nProvider>;
+    return <QueryClientProvider client={queryClient}>{content}</QueryClientProvider>;
+  };
+  const result = render(wrap(ui));
+  // A rerender keeps the same providers, and so the same query cache.
+  return { ...result, rerender: (next: ReactElement) => result.rerender(wrap(next)) };
 }

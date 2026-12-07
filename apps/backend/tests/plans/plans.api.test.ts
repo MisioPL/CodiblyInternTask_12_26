@@ -277,6 +277,17 @@ describe('GET /api/charging-plan', () => {
       expect(res.body.code).toBe('IN_PAST');
     });
 
+    it('rejects a time more than 31 days ahead, and accepts the last moment that is allowed', async () => {
+      const tooFar = await setup().plan('hours=2&readyBy=2027-01-03T10:00:01Z');
+      const limit = await setup().plan('hours=2&readyBy=2027-01-03T10:00:00Z');
+
+      expect(tooFar.status).toBe(422);
+      expect(tooFar.body.code).toBe('TOO_FAR');
+      expect(tooFar.body.details.latestStart).toBe('2027-01-03T10:00:00.000Z');
+      expect(limit.status).toBe(200);
+      expect(limit.body.searchRange.complete).toBe(false);
+    });
+
     it('returns not-enough-data when there is no room for the charge before that time', async () => {
       // The first usable hour starts at 11:00, so only two hours fit before 13:00.
       const res = await setup().plan('hours=3&readyBy=2026-12-03T13:00:00Z');

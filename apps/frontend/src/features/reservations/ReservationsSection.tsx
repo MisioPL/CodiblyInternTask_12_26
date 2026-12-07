@@ -31,9 +31,9 @@ export function ReservationsSection({ prefill = null }: { prefill?: Prefill | nu
       <AccountPanel />
       <ReservationForm key={prefill?.id ?? 0} prefill={prefill} />
       <ReservationList />
-      <ReservationsGantt />
+      <ReservationsGantt jump={prefill} />
       <Suspense fallback={<Skeleton label={t('calendar.loading')} height={320} />}>
-        <ReservationsCalendar />
+        <ReservationsCalendar jump={prefill} />
       </Suspense>
     </section>
   );

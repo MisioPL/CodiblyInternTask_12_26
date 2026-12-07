@@ -6,14 +6,24 @@ import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDateTime } from '../../lib/format';
+import { DAY_MS } from '../../lib/time';
+import { dateInZone } from '../../lib/timeZone';
 import { useChargerCode } from '../../lib/useChargerCode';
+import { MAX_RESERVATION_AHEAD_DAYS } from '../reservations/slot';
 import { useTimeZone } from '../../lib/timeZoneContext';
+import { useNow } from '../../lib/useNow';
 import { PlanBookingDialog } from './PlanBookingDialog';
 import { PlanBookingStatus } from './PlanBookingStatus';
 import { PlanControls } from './PlanControls';
 import { MAX_PARTS, readyByInstant } from './planInput';
 import { PlanVariantCard } from './PlanVariantCard';
 import { usePlanBooking } from './usePlanBooking';
+
+const READY_BY_PROBLEM_KEYS = {
+  INVALID_HOUR: 'reservation.invalidHour',
+  IN_PAST: 'error.IN_PAST',
+  TOO_FAR: 'error.TOO_FAR',
+} as const;
 
 interface PlanPanelProps {
   params: WindowParams;
@@ -28,7 +38,8 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
   const [readyByTime, setReadyByTime] = useState('00:00');
   const [maxParts, setMaxParts] = useState(MAX_PARTS);
 
-  const ready = readyByInstant(readyByDate, readyByTime, timeZone);
+  const now = useNow();
+  const ready = readyByInstant(readyByDate, readyByTime, timeZone, now);
   const plan = usePlan('iso' in ready ? { ...params, readyBy: ready.iso, maxParts } : null);
   const { book, asking, cancelAsking, reserve, bookAsked } = usePlanBooking(onBook);
   const codeOf = useChargerCode();
@@ -54,11 +65,13 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
         onReadyByTime={setReadyByTime}
         maxParts={maxParts}
         onMaxParts={setMaxParts}
+        minDate={dateInZone(now, timeZone)}
+        maxDate={dateInZone(new Date(now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS), timeZone)}
       />
 
-      {'invalid' in ready && (
+      {'problem' in ready && (
         <p role="alert" className="warning">
-          {t('reservation.invalidHour')}
+          {t(READY_BY_PROBLEM_KEYS[ready.problem])}
         </p>
       )}
       {'iso' in ready && plan.isPending && <Skeleton label={t('plan.checking')} height={96} />}

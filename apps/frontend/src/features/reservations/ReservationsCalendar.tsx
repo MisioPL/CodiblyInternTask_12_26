@@ -3,7 +3,7 @@ import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import plLocale from '@fullcalendar/core/locales/pl';
 import type { DatesSetArg, EventClickArg } from '@fullcalendar/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCalendar, useCancelReservation, useChargers, useMyReservations } from '../../api/reservations';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
@@ -12,6 +12,7 @@ import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
 import { CancelDialog } from './ReservationList';
 import { fromWallClock, pastBackground, toCalendarEvents, readEventProps } from './calendarEvents';
+import type { DayJump } from './slot';
 import { validRangeFor, viewLimits } from './viewRange';
 
 // Stable references: FullCalendar re-initialises, and reports its dates again, when a prop changes.
@@ -23,7 +24,7 @@ interface WallRange {
   end: Date;
 }
 
-export default function ReservationsCalendar() {
+export default function ReservationsCalendar({ jump = null }: { jump?: DayJump | null }) {
   const { timeZone } = useTimeZone();
   const { t, language } = useI18n();
   const [wallRange, setWallRange] = useState<WallRange | null>(null);
@@ -40,6 +41,14 @@ export default function ReservationsCalendar() {
     () => ({ today: t('calendar.today'), week: t('calendar.week'), month: t('calendar.month') }),
     [t],
   );
+  const calendarRef = useRef<FullCalendar>(null);
+  // Booking a found window takes the calendar to the week of that window. The dates are read as
+  // UTC wall clock, which is how this calendar runs (timeZone="UTC").
+  const jumpId = jump?.id;
+  const jumpDate = jump?.date;
+  useEffect(() => {
+    if (jumpId && jumpDate) calendarRef.current?.getApi().gotoDate(jumpDate);
+  }, [jumpId, jumpDate]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
 
@@ -96,6 +105,7 @@ export default function ReservationsCalendar() {
         </div>
       )}
       <FullCalendar
+        ref={calendarRef}
         plugins={[timeGridPlugin, dayGridPlugin]}
         initialView="timeGridWeek"
         validRange={validRange}

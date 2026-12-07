@@ -130,6 +130,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         onMinutes={setMinutes}
         hours={hours}
         onHours={setHours}
+        isTimeUnavailable={(value) => 'problem' in resolveSlot(date, value, hours, timeZone, now)}
       />
       <p className="hint">{t('reservation.zoneHint', { zone: timeZone })}</p>
 

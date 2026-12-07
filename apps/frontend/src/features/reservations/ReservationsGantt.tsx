@@ -11,14 +11,21 @@ import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
 import { DayAxis, DayTrack } from './DayTrack';
 import { dayRange, hourTicks, shiftDate } from './gantt';
+import type { DayJump } from './slot';
 import { clampDate, isPastDay, viewLimits } from './viewRange';
 
 // One day, one row per charger: when each of them is taken, and which of those are mine.
-export function ReservationsGantt() {
+export function ReservationsGantt({ jump = null }: { jump?: DayJump | null }) {
   const { t, locale } = useI18n();
   const { timeZone } = useTimeZone();
   // The day is picked by its date; "today" follows the zone in use until a date is chosen.
   const [picked, setPicked] = useState<string | null>(null);
+  // Booking a found window shows the day of that window (adjusted while rendering, not in an effect).
+  const [jumpedTo, setJumpedTo] = useState(0);
+  if (jump && jump.id !== jumpedTo) {
+    setJumpedTo(jump.id);
+    setPicked(jump.date);
+  }
   const now = useNow();
   const limits = viewLimits(now, timeZone);
   // Kept inside the limits, also when the zone changes and moves what "today" is.
