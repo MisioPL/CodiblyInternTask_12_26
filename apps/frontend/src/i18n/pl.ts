@@ -31,6 +31,7 @@ export const pl = {
   'fuel.other': 'Inne',
 
   'error.NETWORK_ERROR': 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.',
+  'error.TIMEOUT': 'Serwer odpowiada zbyt długo. Spróbuj ponownie za chwilę.',
   'error.UPSTREAM_ERROR': 'Dostawca danych o energii jest chwilowo niedostępny. Spróbuj za chwilę.',
   'error.NOT_ENOUGH_DATA':
     'Brak wystarczających danych prognozy dla takiego okna. Spróbuj krótszego ładowania lub wróć później.',

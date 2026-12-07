@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { API_URL } from '../config';
 import { getSession, setSession } from '../lib/session';
+import { MINUTE_MS } from '../lib/time';
 import { getAnonymousToken, setAnonymousToken } from '../lib/anonymousSession';
 import { anonymousSchema, apiErrorSchema } from './schemas';
 
@@ -14,6 +15,33 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+// How long to wait for the server to start answering. Longer than the minute a sleeping free
+// host needs to wake up, so a slow first call still works; shorter than waiting for ever.
+export const REQUEST_TIMEOUT_MS = 2 * MINUTE_MS;
+
+// The caller's signal (if any) plus a deadline. `timedOut()` tells which of them ended the call.
+function withDeadline(callerSignal: AbortSignal | undefined) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  const abort = () => {
+    controller.abort();
+  };
+  if (callerSignal?.aborted) abort();
+  callerSignal?.addEventListener('abort', abort);
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    stop: () => {
+      clearTimeout(timer);
+      callerSignal?.removeEventListener('abort', abort);
+    },
+  };
 }
 
 interface RequestOptions {
@@ -60,17 +88,21 @@ async function request<S extends z.ZodType>(
   }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
+  const deadline = withDeadline(signal);
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: deadline.signal,
     });
   } catch (error) {
+    if (deadline.timedOut()) throw new ApiError('TIMEOUT', 'The server took too long to answer', 0);
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new ApiError('NETWORK_ERROR', 'Cannot reach the server', 0);
+  } finally {
+    deadline.stop();
   }
 
   if (!response.ok) {

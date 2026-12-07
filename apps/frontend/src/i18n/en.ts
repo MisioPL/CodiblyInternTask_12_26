@@ -32,6 +32,7 @@ export const en: Messages = {
   'fuel.other': 'Other',
 
   'error.NETWORK_ERROR': 'Cannot reach the server. Check your connection and try again.',
+  'error.TIMEOUT': 'The server is taking too long to answer. Try again in a moment.',
   'error.UPSTREAM_ERROR': 'The energy data provider is temporarily unavailable. Try again shortly.',
   'error.NOT_ENOUGH_DATA':
     'There is not enough forecast data for such a window. Try a shorter charge or come back later.',

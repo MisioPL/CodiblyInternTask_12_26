@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiGet } from '../src/api/client';
+import { ApiError, REQUEST_TIMEOUT_MS, apiGet } from '../src/api/client';
 import { jsonResponse, ANY } from './fixtures';
 
 afterEach(() => {
@@ -48,6 +48,77 @@ describe('apiGet', () => {
     const error = await apiGet('/api/test', ANY).catch((e: unknown) => e);
 
     expect(error).toMatchObject({ code: 'INTERNAL_ERROR', status: 500 });
+  });
+
+  describe('the deadline', () => {
+    // A server that never answers: the call only ends when its signal is aborted.
+    const silentServer = () =>
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            const abort = () => {
+              reject(new DOMException('aborted', 'AbortError'));
+            };
+            // Like the real fetch: a signal that is already aborted ends the call at once.
+            if (init?.signal?.aborted) abort();
+            init?.signal?.addEventListener('abort', abort);
+          }),
+      );
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('gives up with TIMEOUT when the server does not answer in time', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('fetch', silentServer());
+
+      const result = apiGet('/api/test', ANY).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+      expect(await result).toMatchObject({ code: 'TIMEOUT', status: 0 });
+    });
+
+    it('waits for a slow server that answers before the deadline', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          () =>
+            new Promise<Response>((resolve) => {
+              setTimeout(() => {
+                resolve(jsonResponse({ ok: true }));
+              }, REQUEST_TIMEOUT_MS - 1000);
+            }),
+        ),
+      );
+
+      const result = apiGet('/api/test', ANY);
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1000);
+
+      await expect(result).resolves.toEqual({ ok: true });
+    });
+
+    it('keeps an abort by the caller apart from a timeout', async () => {
+      vi.stubGlobal('fetch', silentServer());
+      const controller = new AbortController();
+
+      const result = apiGet('/api/test', ANY, controller.signal).catch((e: unknown) => e);
+      controller.abort();
+
+      expect(await result).toMatchObject({ name: 'AbortError' });
+    });
+
+    it('does not start a call whose signal is already aborted', async () => {
+      const fetchMock = silentServer();
+      vi.stubGlobal('fetch', fetchMock);
+      const controller = new AbortController();
+      controller.abort();
+
+      const error = await apiGet('/api/test', ANY, controller.signal).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ name: 'AbortError' });
+    });
   });
 
   it('reports NETWORK_ERROR when the server cannot be reached', async () => {

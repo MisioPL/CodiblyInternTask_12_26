@@ -6,6 +6,7 @@ import { getErrorMessage } from '../src/lib/errorMessages';
 describe('getErrorMessage', () => {
   it.each([
     'NETWORK_ERROR',
+    'TIMEOUT',
     'UPSTREAM_ERROR',
     'RATE_LIMITED',
     'VALIDATION_ERROR',
