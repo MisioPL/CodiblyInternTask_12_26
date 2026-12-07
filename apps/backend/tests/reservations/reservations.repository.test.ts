@@ -57,7 +57,11 @@ describe('PrismaReservationsRepository', () => {
   });
 
   it('returns nothing for a user without reservations', async () => {
-    expect(await repository.findByUser(USER_A, { limit: 50, offset: 0 })).toEqual({ records: [], total: 0 });
+    expect(await repository.findByUser(USER_A, { limit: 50, offset: 0 })).toEqual({
+      records: [],
+      total: 0,
+      planParts: [],
+    });
   });
 
   it('returns one page and the number of all the user’s reservations', async () => {
@@ -73,19 +77,34 @@ describe('PrismaReservationsRepository', () => {
     expect((await repository.findByUser(USER_A, { limit: 5, offset: 3 })).records).toEqual([]);
   });
 
-  it('finds the parts of the user’s plans', async () => {
+  it('brings every part of the plans on the page, also the ones past its edge', async () => {
     const planId = randomUUID();
     const parts = await repository.createPlan(planId, [
       { chargerId: chargerIds['LON-01']!, userId: USER_A, startsAt: at(8), endsAt: at(9) },
       { chargerId: chargerIds['LON-01']!, userId: USER_A, startsAt: at(12), endsAt: at(13) },
     ]);
-    await book(USER_A, 'LON-02', at(8), at(9));
+    await book(USER_A, 'LON-02', at(10), at(11));
 
-    const found = await repository.findPlanParts(USER_A, [planId]);
+    // The page holds only the first part of the plan, yet both parts are there to be numbered.
+    const page = await repository.findByUser(USER_A, { limit: 1, offset: 0 });
 
-    expect(found.map((part) => part.id).sort()).toEqual(parts.map((part) => part.id).sort());
-    expect(await repository.findPlanParts(USER_B, [planId])).toEqual([]);
-    expect(await repository.findPlanParts(USER_A, [])).toEqual([]);
+    expect(page.records.map((row) => row.id)).toEqual([parts[0]!.id]);
+    expect(page.planParts.map((part) => part.id).sort()).toEqual(parts.map((part) => part.id).sort());
+  });
+
+  it('leaves out the plans that are not on the page and the parts of other users', async () => {
+    const planId = randomUUID();
+    await repository.createPlan(planId, [
+      { chargerId: chargerIds['LON-01']!, userId: USER_A, startsAt: at(8), endsAt: at(9) },
+      { chargerId: chargerIds['LON-01']!, userId: USER_A, startsAt: at(12), endsAt: at(13) },
+    ]);
+    await book(USER_A, 'LON-02', at(5), at(6));
+
+    const page = await repository.findByUser(USER_A, { limit: 1, offset: 0 });
+
+    expect(page.records).toHaveLength(1);
+    expect(page.planParts).toEqual([]);
+    expect((await repository.findByUser(USER_B, { limit: 5, offset: 0 })).planParts).toEqual([]);
   });
 
   describe('findOverlapping', () => {
@@ -120,32 +139,64 @@ describe('PrismaReservationsRepository', () => {
     });
   });
 
-  describe('deleteOwned', () => {
+  describe('cancelOwned', () => {
+    const before = new Date(at(1));
+
     it('deletes the user’s reservation and says so', async () => {
       const created = await book(USER_A, 'LON-01', at(10), at(12));
 
-      expect(await repository.deleteOwned(created.id, USER_A)).toBe(true);
+      expect(await repository.cancelOwned(created.id, USER_A, before)).toBe('cancelled');
       expect(await prisma.reservation.count()).toBe(0);
     });
 
     it('does not delete somebody else’s reservation', async () => {
       const created = await book(USER_A, 'LON-01', at(10), at(12));
 
-      expect(await repository.deleteOwned(created.id, USER_B)).toBe(false);
+      expect(await repository.cancelOwned(created.id, USER_B, before)).toBe('not-found');
       expect(await prisma.reservation.count()).toBe(1);
     });
 
-    it('returns false for an id that does not exist', async () => {
-      expect(await repository.deleteOwned('99999999-9999-4999-8999-999999999999', USER_A)).toBe(false);
+    it('says not-found for an id that does not exist', async () => {
+      expect(await repository.cancelOwned('99999999-9999-4999-8999-999999999999', USER_A, before)).toBe(
+        'not-found',
+      );
+    });
+
+    it('keeps a reservation that has begun, and one that is over', async () => {
+      const running = await book(USER_A, 'LON-01', at(10), at(12));
+      const over = await book(USER_A, 'LON-02', at(6), at(8));
+      const now = new Date(at(11));
+
+      expect(await repository.cancelOwned(running.id, USER_A, now)).toBe('started');
+      expect(await repository.cancelOwned(over.id, USER_A, now)).toBe('started');
+      expect(await prisma.reservation.count()).toBe(2);
+    });
+
+    it('treats a reservation that starts at this very moment as begun', async () => {
+      const created = await book(USER_A, 'LON-01', at(10), at(12));
+
+      expect(await repository.cancelOwned(created.id, USER_A, new Date(at(10)))).toBe('started');
     });
 
     it('deletes only the chosen reservation', async () => {
       const first = await book(USER_A, 'LON-01', at(10), at(12));
       await book(USER_A, 'LON-01', at(14), at(16));
 
-      await repository.deleteOwned(first.id, USER_A);
+      await repository.cancelOwned(first.id, USER_A, before);
 
       expect((await prisma.reservation.findMany()).map((row) => row.startsAt)).toEqual([at(14)]);
+    });
+
+    it('lets only one of two cancellations that arrive together succeed', async () => {
+      const created = await book(USER_A, 'LON-01', at(10), at(12));
+
+      const outcomes = await Promise.all([
+        repository.cancelOwned(created.id, USER_A, before),
+        repository.cancelOwned(created.id, USER_A, before),
+      ]);
+
+      expect(outcomes.filter((outcome) => outcome === 'cancelled')).toHaveLength(1);
+      expect(outcomes.filter((outcome) => outcome === 'not-found')).toHaveLength(1);
     });
   });
 

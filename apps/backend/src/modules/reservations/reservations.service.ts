@@ -152,10 +152,8 @@ export class ReservationsService {
   }
 
   async listMine(userId: string, { limit, offset }: ListQuery): Promise<ReservationPage> {
-    const { records, total } = await this.repository.findByUser(userId, { limit, offset });
     // A plan can start on one page and end on the next, so its parts are counted over the whole plan.
-    const planIds = [...new Set(records.flatMap((record) => (record.planId ? [record.planId] : [])))];
-    const parts = await this.repository.findPlanParts(userId, planIds);
+    const { records, total, planParts: parts } = await this.repository.findByUser(userId, { limit, offset });
     const reservations = records.map((record) => {
       const siblings = parts
         .filter((part) => part.planId === record.planId)
@@ -175,14 +173,11 @@ export class ReservationsService {
   // (or is over) is history and stays. Cancelling a part of a plan cancels the parts of the plan
   // that have not begun yet.
   async cancel(userId: string, id: string): Promise<void> {
-    const found = await this.repository.findOwned(id, userId);
-    if (!found) throw new NotFoundError('Reservation not found');
-
-    const now = this.now();
-    if (found.startsAt.getTime() <= now.getTime()) {
+    const outcome = await this.repository.cancelOwned(id, userId, this.now());
+    if (outcome === 'not-found') throw new NotFoundError('Reservation not found');
+    if (outcome === 'started') {
       throw new DomainError('ALREADY_STARTED', 'A reservation that has started cannot be cancelled');
     }
-    await this.repository.deleteOwned(id, userId, now);
   }
 
   // Advice only: if looking for alternatives fails, the conflict is still reported without them.

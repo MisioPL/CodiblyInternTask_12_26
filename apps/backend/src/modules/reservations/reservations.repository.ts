@@ -1,7 +1,17 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaClient } from '../../db/client.js';
 import { DomainError } from '../../shared/errors/DomainError.js';
-import type { ActiveQuota, NewReservation, PlanPart, ReservationRecord } from './reservations.types.js';
+import type {
+  ActiveQuota,
+  NewReservation,
+  PlanPart,
+  ReservationRecord,
+  UserReservations,
+} from './reservations.types.js';
+
+// What came of cancelling: done, nothing of the user's with that id, or a reservation that has
+// begun (or is over) and so stays.
+export type CancelOutcome = 'cancelled' | 'not-found' | 'started';
 
 export interface ReservationsRepository {
   // With a `quota`, saving fails with TOO_MANY_RESERVATIONS when the user would hold more than
@@ -9,23 +19,19 @@ export interface ReservationsRepository {
   create(reservation: NewReservation, quota?: ActiveQuota): Promise<ReservationRecord>;
   // All of them or none: if one part cannot be saved, nothing is. They share `planId`.
   createPlan(planId: string, parts: NewReservation[], quota?: ActiveQuota): Promise<ReservationRecord[]>;
-  // One page of the user's reservations, earliest first, with how many there are in all.
-  findByUser(
-    userId: string,
-    page: { limit: number; offset: number },
-  ): Promise<{ records: ReservationRecord[]; total: number }>;
-  // Every part of the given plans of the user, to number the parts.
-  findPlanParts(userId: string, planIds: string[]): Promise<PlanPart[]>;
+  // One page of the user's reservations, earliest first, with how many there are in all and every
+  // part of the plans that appear on the page (a plan can go on over the page's edge), to number
+  // the parts. All of it is read from one snapshot, so the page, the total and the numbers agree
+  // even while reservations are being made or cancelled.
+  findByUser(userId: string, page: { limit: number; offset: number }): Promise<UserReservations>;
   // Everyone's reservations that overlap the half-open range [from, to).
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]>;
   // Reservations of one charger that overlap the half-open range [from, to).
   findByCharger(chargerId: string, from: Date, to: Date): Promise<ReservationRecord[]>;
-  // The user's own reservation, or null when there is none with that id.
-  findOwned(id: string, userId: string): Promise<ReservationRecord | null>;
-  // Returns false when the user has no such reservation. A reservation that belongs to a plan
-  // takes the other parts of the plan with it; with `startingAfter` only the parts that start
-  // later than that are removed, so a part that has begun stays.
-  deleteOwned(id: string, userId: string, startingAfter?: Date): Promise<boolean>;
+  // Cancels the user's reservation in one step: looking at it and removing it cannot be separated
+  // by anything else. One that has begun by `now` stays ('started'). A reservation that belongs to
+  // a plan takes the parts of the plan that have not begun with it; the parts that have begun stay.
+  cancelOwned(id: string, userId: string, now: Date): Promise<CancelOutcome>;
 }
 
 // Two transactions that insert overlapping reservations at the same moment each find the other's
@@ -73,30 +79,37 @@ export class PrismaReservationsRepository implements ReservationsRepository {
     });
   }
 
-  async findByUser(
+  // Repeatable read: the three queries see the same snapshot (the default would let each of them
+  // see what was committed in between). It only reads, so it cannot fail on a conflict.
+  findByUser(
     userId: string,
     { limit, offset }: { limit: number; offset: number },
-  ): Promise<{ records: ReservationRecord[]; total: number }> {
-    const [records, total] = await this.prisma.$transaction([
-      this.prisma.reservation.findMany({
-        where: { userId },
-        include: withCharger,
-        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-        take: limit,
-        skip: offset,
-      }),
-      this.prisma.reservation.count({ where: { userId } }),
-    ]);
-    return { records, total };
-  }
-
-  async findPlanParts(userId: string, planIds: string[]): Promise<PlanPart[]> {
-    if (planIds.length === 0) return [];
-    const rows = await this.prisma.reservation.findMany({
-      where: { userId, planId: { in: planIds } },
-      select: { id: true, planId: true, startsAt: true },
-    });
-    return rows.flatMap((row) => (row.planId === null ? [] : [{ ...row, planId: row.planId }]));
+  ): Promise<UserReservations> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const records = await tx.reservation.findMany({
+          where: { userId },
+          include: withCharger,
+          orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+          take: limit,
+          skip: offset,
+        });
+        const total = await tx.reservation.count({ where: { userId } });
+        const planIds = [...new Set(records.flatMap((record) => (record.planId ? [record.planId] : [])))];
+        const rows =
+          planIds.length === 0
+            ? []
+            : await tx.reservation.findMany({
+                where: { userId, planId: { in: planIds } },
+                select: { id: true, planId: true, startsAt: true },
+              });
+        const planParts: PlanPart[] = rows.flatMap((row) =>
+          row.planId === null ? [] : [{ ...row, planId: row.planId }],
+        );
+        return { records, total, planParts };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]> {
@@ -133,22 +146,20 @@ export class PrismaReservationsRepository implements ReservationsRepository {
     });
   }
 
-  findOwned(id: string, userId: string): Promise<ReservationRecord | null> {
-    return this.prisma.reservation.findFirst({ where: { id, userId }, include: withCharger });
-  }
-
-  async deleteOwned(id: string, userId: string, startingAfter?: Date): Promise<boolean> {
+  cancelOwned(id: string, userId: string, now: Date): Promise<CancelOutcome> {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.reservation.findFirst({
         where: { id, userId },
-        select: { planId: true },
+        select: { planId: true, startsAt: true },
       });
-      if (!found) return false;
+      if (!found) return 'not-found';
+      if (found.startsAt.getTime() <= now.getTime()) return 'started';
+
+      // The deletion itself only touches what has not begun, so it stays right even if the row
+      // was changed by somebody else after it was read; `count` says whether anything went.
       const owned = found.planId ? { planId: found.planId, userId } : { id, userId };
-      await tx.reservation.deleteMany({
-        where: startingAfter ? { ...owned, startsAt: { gt: startingAfter } } : owned,
-      });
-      return true;
+      const { count } = await tx.reservation.deleteMany({ where: { ...owned, startsAt: { gt: now } } });
+      return count > 0 ? 'cancelled' : 'not-found';
     });
   }
 }

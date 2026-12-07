@@ -22,6 +22,13 @@ export interface ActiveQuota {
   now: Date;
 }
 
+// A page of the user's reservations, how many there are in all, and every part of the plans on it.
+export interface UserReservations {
+  records: ReservationRecord[];
+  total: number;
+  planParts: PlanPart[];
+}
+
 export interface NewReservation {
   chargerId: string;
   userId: string;

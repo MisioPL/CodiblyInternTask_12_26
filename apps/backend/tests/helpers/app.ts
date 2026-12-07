@@ -22,12 +22,10 @@ const unusedReservations: ReservationsRepository = {
   createPlan: async () => {
     throw new Error('reservations repository not provided');
   },
-  findByUser: async () => ({ records: [], total: 0 }),
-  findPlanParts: async () => [],
+  findByUser: async () => ({ records: [], total: 0, planParts: [] }),
   findOverlapping: async () => [],
   findByCharger: async () => [],
-  findOwned: async () => null,
-  deleteOwned: async () => false,
+  cancelOwned: async () => 'not-found',
 };
 
 export const TEST_SESSION_SECRET = 'test-secret-test-secret-test-secret-0123456789';

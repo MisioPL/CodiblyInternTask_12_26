@@ -250,11 +250,13 @@ describe('repository on a real database', () => {
     ]);
   });
 
-  describe('deleteOwned', () => {
+  describe('cancelOwned', () => {
+    const before = new Date(at(1));
+
     it('removes every part of the plan of the owner', async () => {
       const saved = await repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
 
-      expect(await repository.deleteOwned(saved[1]!.id, USER_A)).toBe(true);
+      expect(await repository.cancelOwned(saved[1]!.id, USER_A, before)).toBe('cancelled');
 
       expect(await rows()).toHaveLength(0);
     });
@@ -262,7 +264,7 @@ describe('repository on a real database', () => {
     it('removes nothing for somebody else', async () => {
       const saved = await repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
 
-      expect(await repository.deleteOwned(saved[0]!.id, USER_B)).toBe(false);
+      expect(await repository.cancelOwned(saved[0]!.id, USER_B, before)).toBe('not-found');
 
       expect(await rows()).toHaveLength(2);
     });
@@ -274,7 +276,7 @@ describe('repository on a real database', () => {
         data: { ...row('LON-01', 18, 20, USER_B), planId },
       });
 
-      await repository.deleteOwned(saved[0]!.id, USER_A);
+      await repository.cancelOwned(saved[0]!.id, USER_A, before);
 
       const left = await rows();
       expect(left).toHaveLength(1);
@@ -285,29 +287,29 @@ describe('repository on a real database', () => {
       const single = await repository.create(row('LON-01', 10, 12));
       await repository.create(row('LON-02', 14, 16));
 
-      expect(await repository.deleteOwned(single.id, USER_A)).toBe(true);
+      expect(await repository.cancelOwned(single.id, USER_A, before)).toBe('cancelled');
 
       expect(await rows()).toHaveLength(1);
     });
 
-    it('answers false for an id that does not exist', async () => {
-      expect(await repository.deleteOwned(randomUUID(), USER_A)).toBe(false);
+    it('says not-found for an id that does not exist', async () => {
+      expect(await repository.cancelOwned(randomUUID(), USER_A, before)).toBe('not-found');
     });
 
-    it('with a time given, removes only the parts that start after it', async () => {
+    it('removes only the parts that have not begun, and the part that was asked for if it has not', async () => {
       const saved = await repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
 
-      expect(await repository.deleteOwned(saved[1]!.id, USER_A, new Date(at(11)))).toBe(true);
+      expect(await repository.cancelOwned(saved[1]!.id, USER_A, new Date(at(11)))).toBe('cancelled');
 
       expect((await rows()).map((kept) => kept.id)).toEqual([saved[0]!.id]);
     });
 
-    it('finds only the reservation of the owner', async () => {
-      const saved = await repository.create(row('LON-01', 10, 12));
+    it('keeps the whole plan when the part that was asked for has begun', async () => {
+      const saved = await repository.createPlan(randomUUID(), [row('LON-01', 10, 12), row('LON-02', 14, 16)]);
 
-      expect((await repository.findOwned(saved.id, USER_A))?.id).toBe(saved.id);
-      expect(await repository.findOwned(saved.id, USER_B)).toBeNull();
-      expect(await repository.findOwned(randomUUID(), USER_A)).toBeNull();
+      expect(await repository.cancelOwned(saved[0]!.id, USER_A, new Date(at(11)))).toBe('started');
+
+      expect(await rows()).toHaveLength(2);
     });
   });
 });

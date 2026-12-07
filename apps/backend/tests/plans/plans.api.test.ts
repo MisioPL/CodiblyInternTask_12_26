@@ -363,7 +363,7 @@ describe('GET /api/charging-plan', () => {
     const before = (await plan()).body;
     const created = await reserve(CHARGER_1, FIRST_PEAK[0]!, FIRST_PEAK[1]!);
     const during = (await plan()).body;
-    await repository.deleteOwned(created.id, USER_A);
+    await repository.cancelOwned(created.id, USER_A, new Date(0));
     const after = (await plan()).body;
 
     expect(during).not.toEqual(before);

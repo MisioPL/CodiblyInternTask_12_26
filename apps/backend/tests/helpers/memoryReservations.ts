@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import type { ChargersRepository } from '../../src/modules/chargers/chargers.repository.js';
-import type { ReservationsRepository } from '../../src/modules/reservations/reservations.repository.js';
+import type {
+  CancelOutcome,
+  ReservationsRepository,
+} from '../../src/modules/reservations/reservations.repository.js';
 import { DomainError } from '../../src/shared/errors/DomainError.js';
 import type {
   ActiveQuota,
   ChargerSummary,
   NewReservation,
-  PlanPart,
   ReservationRecord,
+  UserReservations,
 } from '../../src/modules/reservations/reservations.types.js';
 
 export const USER_A = '11111111-1111-4111-8111-111111111111';
@@ -96,19 +99,18 @@ export class InMemoryReservations implements ReservationsRepository {
   async findByUser(
     userId: string,
     { limit, offset }: { limit: number; offset: number },
-  ): Promise<{ records: ReservationRecord[]; total: number }> {
+  ): Promise<UserReservations> {
     const mine = this.rows
       .filter((row) => row.userId === userId)
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.id.localeCompare(b.id));
-    return { records: mine.slice(offset, offset + limit), total: mine.length };
-  }
-
-  async findPlanParts(userId: string, planIds: string[]): Promise<PlanPart[]> {
-    return this.rows.flatMap((row) =>
-      row.userId === userId && row.planId && planIds.includes(row.planId)
+    const records = mine.slice(offset, offset + limit);
+    const planIds = new Set(records.flatMap((record) => (record.planId ? [record.planId] : [])));
+    const planParts = mine.flatMap((row) =>
+      row.planId && planIds.has(row.planId)
         ? [{ id: row.id, planId: row.planId, startsAt: row.startsAt }]
         : [],
     );
+    return { records, total: mine.length, planParts };
   }
 
   async findOverlapping(from: Date, to: Date): Promise<ReservationRecord[]> {
@@ -123,18 +125,15 @@ export class InMemoryReservations implements ReservationsRepository {
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
-  async findOwned(id: string, userId: string): Promise<ReservationRecord | null> {
-    return this.rows.find((row) => row.id === id && row.userId === userId) ?? null;
-  }
-
-  // Cancelling one part of a plan cancels the whole plan (the parts that start after `startingAfter`).
-  async deleteOwned(id: string, userId: string, startingAfter?: Date): Promise<boolean> {
+  // Cancelling one part of a plan cancels the parts of the plan that have not begun.
+  async cancelOwned(id: string, userId: string, now: Date): Promise<CancelOutcome> {
     const found = this.rows.find((row) => row.id === id && row.userId === userId);
-    if (!found) return false;
+    if (!found) return 'not-found';
+    if (found.startsAt <= now) return 'started';
     const doomed = (
       found.planId ? this.rows.filter((row) => row.planId === found.planId && row.userId === userId) : [found]
-    ).filter((row) => !startingAfter || row.startsAt > startingAfter);
+    ).filter((row) => row.startsAt > now);
     for (const row of doomed) this.rows.splice(this.rows.indexOf(row), 1);
-    return true;
+    return 'cancelled';
   }
 }
