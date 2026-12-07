@@ -152,7 +152,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2326 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 764 testy w 47 plikach.
+Stan: backend 2335 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 764 testy w 47 plikach.
 
 ## Dodatki ponad wymagania
 

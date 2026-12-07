@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chargingPlanQuerySchema } from '../../src/modules/plans/plans.schema.js';
+import { chargingWindowQuerySchema } from '../../src/modules/windows/windows.schema.js';
 
 const parse = (query: Record<string, string>) => chargingPlanQuerySchema.safeParse(query);
 
@@ -52,5 +53,28 @@ describe('chargingPlanQuerySchema', () => {
   it('rejects an unknown or empty list of sources', () => {
     expect(parse({ hours: '3', sources: 'coal' }).success).toBe(false);
     expect(parse({ hours: '3', sources: '' }).success).toBe(false);
+  });
+
+  // The two endpoints must read "how long" and "which sources" the same way: a plan is built on
+  // the window rules, not on a copy of them.
+  it.each([
+    { hours: '3' },
+    { hours: '6', sources: 'solar,wind' },
+    { hours: '2', sources: ' wind , hydro ' },
+    { hours: '0' },
+    { hours: '7' },
+    { hours: '2.5' },
+    { hours: '3', sources: 'coal' },
+    { hours: '3', sources: '' },
+    {},
+  ])('reads hours and sources like the window endpoint does for %j', (query) => {
+    const window = chargingWindowQuerySchema.safeParse(query);
+    const plan = chargingPlanQuerySchema.safeParse(query);
+
+    expect(plan.success).toBe(window.success);
+    if (window.success && plan.success) {
+      expect(plan.data.hours).toBe(window.data.hours);
+      expect(plan.data.sources).toEqual(window.data.sources);
+    }
   });
 });

@@ -1,20 +1,10 @@
 import { z } from 'zod';
-import { CLEAN_SOURCES } from '../energy/energy.constants.js';
-import { MAX_CHARGING_HOURS, MIN_CHARGING_HOURS } from '../windows/windows.constants.js';
+import { chargingWindowQuerySchema } from '../windows/windows.schema.js';
 import { MAX_PLAN_PARTS } from './plans.constants.js';
 
-const sourcesParam = z
-  .string()
-  .transform((value) => value.split(',').map((source) => source.trim()))
-  .pipe(z.array(z.enum(CLEAN_SOURCES)).min(1));
-
-export const chargingPlanQuerySchema = z.object({
-  hours: z.coerce.number().int().min(MIN_CHARGING_HOURS).max(MAX_CHARGING_HOURS),
-  sources: sourcesParam
-    .optional()
-    .transform((requested) =>
-      requested ? CLEAN_SOURCES.filter((source) => requested.includes(source)) : [...CLEAN_SOURCES],
-    ),
+// A plan is asked for like a window (how long, from which sources) plus when it has to be ready
+// and into how many parts it may be split. The first two rules live in one place: the window's.
+export const chargingPlanQuerySchema = chargingWindowQuerySchema.extend({
   // When the car has to be charged. Without it the plan may use the whole forecast.
   readyBy: z.iso
     .datetime({ offset: true })
