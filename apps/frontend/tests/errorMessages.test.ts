@@ -49,6 +49,7 @@ describe('getErrorMessage in a chosen language', () => {
     'RATE_LIMITED',
     'VALIDATION_ERROR',
     'NOT_FOUND',
+    'UNKNOWN_CHARGER',
     'INVALID_PLAN',
     'INTERNAL_ERROR',
   ];

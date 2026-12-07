@@ -240,15 +240,15 @@ describe('POST /api/reservation-plans', () => {
       expect(res.status).toBe(201);
     });
 
-    it('answers 404 for a charger that does not exist', async () => {
+    it('answers 422 UNKNOWN_CHARGER for a charger that does not exist', async () => {
       const { app, repository } = setup();
 
       const res = await bookPlan(app, USER_A, {
         parts: [part(CHARGER_1, FIRST), part(UNKNOWN_CHARGER, SECOND)],
       });
 
-      expect(res.status).toBe(404);
-      expect(res.body.code).toBe('NOT_FOUND');
+      expect(res.status).toBe(422);
+      expect(res.body.code).toBe('UNKNOWN_CHARGER');
       expect(repository.rows).toHaveLength(0);
     });
 

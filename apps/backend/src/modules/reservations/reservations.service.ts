@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { isSlotTaken } from '../../db/errors.js';
+import { isForeignKeyViolation, isSlotTaken } from '../../db/errors.js';
 import { ConflictError } from '../../shared/errors/ConflictError.js';
 import { DomainError } from '../../shared/errors/DomainError.js';
 import { NotFoundError } from '../../shared/errors/NotFoundError.js';
@@ -44,6 +44,7 @@ export class ReservationsService {
       );
       return toDto(created);
     } catch (error) {
+      if (isForeignKeyViolation(error)) throw unknownCharger();
       if (!isSlotTaken(error)) throw error;
       const suggestions = await this.suggest(chargerId, start, endsAt, hours);
       throw new ConflictError('SLOT_TAKEN', 'The charger is already reserved in the requested time', {
@@ -84,7 +85,7 @@ export class ReservationsService {
     const cities = new Set(
       requested.map(({ chargerId }) => {
         const charger = allChargers.find((candidate) => candidate.id === chargerId);
-        if (!charger) throw new NotFoundError('Charger not found');
+        if (!charger) throw unknownCharger();
         return charger.city;
       }),
     );
@@ -103,6 +104,7 @@ export class ReservationsService {
         ),
       };
     } catch (error) {
+      if (isForeignKeyViolation(error)) throw unknownCharger();
       if (!isSlotTaken(error)) throw error;
       throw new ConflictError('SLOT_TAKEN', 'A charger is already reserved in one of the requested times', {
         parts: await this.takenParts(requested),
@@ -237,6 +239,12 @@ export class ReservationsService {
     );
     return findNearestFreeStart(busy, start, hours, this.now(), SUGGESTION_HORIZON_HOURS, this.latestStart());
   }
+}
+
+// The charger is named in the body, not in the address that was called, so a missing one is a
+// request the server cannot carry out (422), not a missing resource (404).
+function unknownCharger(): DomainError {
+  return new DomainError('UNKNOWN_CHARGER', 'The charger does not exist');
 }
 
 function toDto(record: ReservationRecord, plan: ReservationDto['plan'] = null): ReservationDto {

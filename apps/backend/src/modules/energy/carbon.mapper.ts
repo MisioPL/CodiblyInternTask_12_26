@@ -1,14 +1,16 @@
 import { IntegrationError } from '../../shared/errors/IntegrationError.js';
 import { logger } from '../../shared/logger.js';
 import { generationResponseSchema, slotSchema } from './carbon.schema.js';
-import { FUELS, type Fuel } from './energy.constants.js';
+import { FUELS, SLOT_MS, type Fuel } from './energy.constants.js';
+import { TENTHS } from './energy.scoring.js';
 import type { Slot } from './energy.types.js';
 
 const KNOWN_FUELS: ReadonlySet<string> = new Set(FUELS);
 
-// A damaged slot (bad time, a known fuel missing or repeated, a share outside 0-100) is left out
-// and the rest of the forecast is used: days with missing slots are reported as incomplete. A
-// response in which not a single slot is usable is an error.
+// A damaged slot (bad time, a time off the half-hour grid, a known fuel missing or repeated, a share
+// outside 0-100) is left out, and so is a second slot for a time that already has one (the first
+// one wins). The rest of the forecast is used: days with missing slots are reported as incomplete.
+// A response in which not a single slot is usable is an error.
 export function mapGenerationResponse(payload: unknown): Slot[] {
   const envelope = generationResponseSchema.safeParse(payload);
   if (!envelope.success) {
@@ -17,12 +19,18 @@ export function mapGenerationResponse(payload: unknown): Slot[] {
     });
   }
 
-  const slots = envelope.data.data.flatMap((raw) => toSlot(raw) ?? []);
+  const seen = new Set<number>();
+  const slots = envelope.data.data.flatMap((raw) => {
+    const slot = toSlot(raw);
+    if (!slot || seen.has(slot.from.getTime())) return [];
+    seen.add(slot.from.getTime());
+    return [slot];
+  });
   const skipped = envelope.data.data.length - slots.length;
   if (skipped > 0 && slots.length === 0) {
     throw new IntegrationError('Carbon Intensity API returned no usable slot');
   }
-  if (skipped > 0) logger.warn(`Carbon Intensity API: ${skipped} damaged slots left out`);
+  if (skipped > 0) logger.warn(`Carbon Intensity API: ${skipped} unusable slots left out`);
   return slots;
 }
 
@@ -34,10 +42,13 @@ function toSlot(raw: unknown): Slot | null {
   for (const { fuel, perc } of parsed.data.generationmix) {
     if (!KNOWN_FUELS.has(fuel)) continue;
     if (found.has(fuel) || perc < 0 || perc > 100) return null;
-    found.set(fuel, perc);
+    // One decimal place, as the provider reports it: every consumer then works on the same numbers.
+    found.set(fuel, Math.round(perc * TENTHS) / TENTHS);
   }
   if (found.size !== FUELS.length) return null;
 
   const fuels = Object.fromEntries(found) as Record<Fuel, number>;
-  return { from: new Date(parsed.data.from), fuels };
+  const from = new Date(parsed.data.from);
+  if (from.getTime() % SLOT_MS !== 0) return null;
+  return { from, fuels };
 }

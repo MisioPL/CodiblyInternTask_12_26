@@ -105,11 +105,11 @@ describe('reservations on a real database', () => {
     expect(results.map((res) => res.status)).toEqual([201, 201, 201, 201]);
   });
 
-  it('answers 404 for a charger that does not exist', async () => {
+  it('answers 422 UNKNOWN_CHARGER for a charger that does not exist', async () => {
     const res = await book(USER_A, '00000000-0000-4000-8000-000000000000', '2026-12-10T10:00:00Z', 1);
 
-    expect(res.status).toBe(404);
-    expect(res.body.code).toBe('NOT_FOUND');
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('UNKNOWN_CHARGER');
   });
 
   it('refuses to cancel a foreign reservation and keeps it', async () => {

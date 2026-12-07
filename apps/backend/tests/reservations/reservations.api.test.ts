@@ -157,11 +157,11 @@ describe('POST /api/reservations', () => {
     });
   });
 
-  it('answers 404 for a charger that does not exist', async () => {
+  it('answers 422 UNKNOWN_CHARGER for a charger that does not exist', async () => {
     const res = await book(setup().app, USER_A, slot(UNKNOWN_CHARGER));
 
-    expect(res.status).toBe(404);
-    expect(res.body.code).toBe('NOT_FOUND');
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('UNKNOWN_CHARGER');
   });
 
   describe('validation (400)', () => {

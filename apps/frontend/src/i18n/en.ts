@@ -45,6 +45,8 @@ export const en: Messages = {
   'error.RATE_LIMITED': 'Too many requests. Wait a moment and try again.',
   'error.VALIDATION_ERROR': 'The submitted data is invalid.',
   'error.NOT_FOUND': 'The requested resource was not found.',
+  'error.UNKNOWN_CHARGER':
+    'The chosen charger does not exist. Refresh the page and pick a charger from the list.',
   'error.INTERNAL_ERROR': 'An unexpected server error occurred.',
   'error.INVALID_PLAN':
     'The parts of the plan overlap, last more than 6 hours in total or are in different cities.',

@@ -99,6 +99,65 @@ describe('mapGenerationResponse', () => {
     });
   });
 
+  describe('the half-hour grid', () => {
+    const slotAt = (from: string, wind: number) => apiSlot(from, from, { wind });
+
+    it('keeps the first slot when two have the same start', () => {
+      const slots = mapGenerationResponse({
+        data: [
+          slotAt('2026-12-03T00:00Z', 10),
+          slotAt('2026-12-03T00:00Z', 90),
+          slotAt('2026-12-03T00:30Z', 20),
+        ],
+      });
+
+      expect(slots.map((slot) => [slot.from.toISOString(), slot.fuels.wind])).toEqual([
+        ['2026-12-03T00:00:00.000Z', 10],
+        ['2026-12-03T00:30:00.000Z', 20],
+      ]);
+    });
+
+    it('treats the same instant written in two ways as one slot', () => {
+      const slots = mapGenerationResponse({
+        data: [slotAt('2026-12-03T00:00Z', 10), slotAt('2026-12-03T01:00:00+01:00', 90)],
+      });
+
+      expect(slots).toHaveLength(1);
+      expect(slots[0]!.fuels.wind).toBe(10);
+    });
+
+    it.each(['2026-12-03T00:15Z', '2026-12-03T00:45Z', '2026-12-03T00:00:30Z', '2026-12-03T00:00:00.500Z'])(
+      'leaves out a slot that starts off the grid (%s)',
+      (from) => {
+        const slots = mapGenerationResponse({ data: [slotAt(from, 5), slotAt('2026-12-03T00:30Z', 7)] });
+
+        expect(slots.map((slot) => slot.from.toISOString())).toEqual(['2026-12-03T00:30:00.000Z']);
+      },
+    );
+
+    it('is an error when every slot is off the grid or repeated', () => {
+      expect(() => mapGenerationResponse({ data: [slotAt('2026-12-03T00:10Z', 5)] })).toThrow(
+        IntegrationError,
+      );
+    });
+
+    it('accepts the first slot of a day in summer time', () => {
+      const slots = mapGenerationResponse({ data: [slotAt('2026-06-30T23:00Z', 5)] });
+
+      expect(slots).toHaveLength(1);
+    });
+  });
+
+  it('rounds every share to one decimal place, once, where the data comes in', () => {
+    const [slot] = mapGenerationResponse({
+      data: [apiSlot('2026-12-03T00:00Z', '2026-12-03T00:30Z', { wind: 12.34, gas: 40.06, coal: 0.04 })],
+    });
+
+    expect(slot!.fuels.wind).toBe(12.3);
+    expect(slot!.fuels.gas).toBe(40.1);
+    expect(slot!.fuels.coal).toBe(0);
+  });
+
   it('ignores a fuel it does not know, as long as the known ones are all there', () => {
     const payload = {
       data: [{ ...validSlot, generationmix: [...validSlot.generationmix, { fuel: 'fusion', perc: 3 }] }],

@@ -44,6 +44,7 @@ export const pl = {
   'error.RATE_LIMITED': 'Zbyt wiele zapytań. Odczekaj chwilę i spróbuj ponownie.',
   'error.VALIDATION_ERROR': 'Wysłane dane są niepoprawne.',
   'error.NOT_FOUND': 'Nie znaleziono żądanego zasobu.',
+  'error.UNKNOWN_CHARGER': 'Wybrana ładowarka nie istnieje. Odśwież stronę i wybierz ładowarkę z listy.',
   'error.INTERNAL_ERROR': 'Wystąpił nieoczekiwany błąd serwera.',
   'error.INVALID_PLAN': 'Części planu nakładają się, trwają razem ponad 6 godzin albo są w różnych miastach.',
   'error.LOGIN_TAKEN': 'Ten login jest już zajęty.',
