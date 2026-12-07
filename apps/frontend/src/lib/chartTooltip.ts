@@ -10,6 +10,8 @@ const box: CSSProperties = {
 };
 
 export const TOOLTIP_STYLES = {
+  // Above the legend: where the two meet, the description of the point is the one that is read.
+  wrapperStyle: { zIndex: 1000 },
   contentStyle: box,
   labelStyle: { color: 'var(--text)' },
   itemStyle: { color: 'var(--text)' },

@@ -1094,3 +1094,26 @@ button:disabled {
 .recharts-brush-texts text {
   fill: var(--text);
 }
+
+/* The dates the slider of the chart covers, in a box that shows while the slider is moved. */
+.chart--stats {
+  position: relative;
+}
+
+.chart__dates {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 5;
+}

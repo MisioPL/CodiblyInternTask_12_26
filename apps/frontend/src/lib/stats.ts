@@ -25,9 +25,13 @@ export function toSourcePoints(intervals: Interval[], fuel: Fuel): SourcePoint[]
 // One row of the chart for the chosen sources: the share of each of them in the mix, the sum of
 // those shares and the sum of their shares of the clean energy. A source with no data in a slot
 // adds nothing; a slot with data for none of them is empty.
+// The share of a clean source in the clean energy is under `<fuel>Clean` (wind: windClean).
+export type CleanKey = `${Fuel}Clean`;
 export type StatsRow = { t: number; total: number | null; clean: number | null } & Partial<
-  Record<Fuel, number | null>
+  Record<Fuel | CleanKey, number | null>
 >;
+
+export const cleanKey = (fuel: Fuel): CleanKey => `${fuel}Clean`;
 
 export function toStatsRows(intervals: Interval[], fuels: Fuel[]): StatsRow[] {
   const rows = intervals.map((interval): StatsRow => {
@@ -35,6 +39,7 @@ export function toStatsRows(intervals: Interval[], fuels: Fuel[]): StatsRow[] {
     for (const fuel of fuels) {
       const entry = interval.fuels.find((item) => item.fuel === fuel);
       row[fuel] = entry?.perc ?? null;
+      row[cleanKey(fuel)] = entry?.shareOfClean ?? null;
       if (entry?.perc != null) row.total = (row.total ?? 0) + entry.perc;
       if (entry?.shareOfClean != null) row.clean = (row.clean ?? 0) + entry.shareOfClean;
     }
@@ -43,9 +48,14 @@ export function toStatsRows(intervals: Interval[], fuels: Fuel[]): StatsRow[] {
   return insertGaps(rows, (t) => ({ t, total: null, clean: null }));
 }
 
-// The sum of the chosen sources, in the form the summary is calculated from.
-export function toCombinedPoints(rows: StatsRow[]): SourcePoint[] {
-  return rows.map((row) => ({ t: row.t, perc: row.total, shareOfClean: row.clean }));
+// The sum of the chosen sources, in the form the summary is calculated from. The summary is of
+// the share in the mix, or, with `measure` "clean", of the share in the clean energy.
+export function toCombinedPoints(rows: StatsRow[], measure: 'mix' | 'clean' = 'mix'): SourcePoint[] {
+  return rows.map((row) => ({
+    t: row.t,
+    perc: measure === 'mix' ? row.total : row.clean,
+    shareOfClean: row.clean,
+  }));
 }
 
 export interface DayStart {

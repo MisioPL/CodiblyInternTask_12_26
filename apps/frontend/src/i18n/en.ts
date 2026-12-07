@@ -229,7 +229,6 @@ export const en: Messages = {
   'stats.title': 'Energy source statistics',
   'stats.source': 'Energy source',
   'stats.chartLabelMany': 'Share of {fuel} in the following hours',
-  'stats.summaryOfMany': 'The summary is for the sum of the selected sources.',
   'sources.selectAll': 'Select all',
   'sources.clear': 'Clear (keeps one)',
   'window.sourcesHint':
@@ -239,5 +238,12 @@ export const en: Messages = {
   'stats.max': 'Maximum',
   'stats.min': 'Minimum',
   'stats.chartLabel': 'Share of {fuel} over the coming hours',
-  'stats.seriesMix': '{fuel} – share of the mix',
+  'stats.measureLabel': 'What to show on the chart',
+  'stats.measureMix': 'Share in the mix',
+  'stats.measureClean': 'Share in the clean energy',
+  'stats.measureHint': 'Only the clean sources have a share in the clean energy.',
+  'stats.seriesMix': '{fuel} – share in the mix',
+  'stats.seriesClean': '{fuel} – share in the clean energy',
+  'stats.totalMix': 'Total – share in the mix',
+  'stats.totalClean': 'Total – share in the clean energy',
 };

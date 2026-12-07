@@ -227,7 +227,6 @@ export const pl = {
   'stats.title': 'Statystyki źródła energii',
   'stats.source': 'Źródło energii',
   'stats.chartLabelMany': 'Udział źródeł {fuel} w kolejnych godzinach',
-  'stats.summaryOfMany': 'Podsumowanie dotyczy sumy zaznaczonych źródeł.',
   'sources.selectAll': 'Zaznacz wszystkie',
   'sources.clear': 'Wyczyść (zostaje jedno)',
   'window.sourcesHint': 'Szukam okna, w którym łączny udział zaznaczonych źródeł jest jak największy.',
@@ -236,7 +235,14 @@ export const pl = {
   'stats.max': 'Maksimum',
   'stats.min': 'Minimum',
   'stats.chartLabel': 'Udział źródła {fuel} w kolejnych godzinach',
+  'stats.measureLabel': 'Co pokazać na wykresie',
+  'stats.measureMix': 'Udział w miksie',
+  'stats.measureClean': 'Udział w czystej energii',
+  'stats.measureHint': 'Udział w czystej energii mają tylko źródła czyste.',
   'stats.seriesMix': '{fuel} – udział w miksie',
+  'stats.seriesClean': '{fuel} – udział w czystej energii',
+  'stats.totalMix': 'Razem – udział w miksie',
+  'stats.totalClean': 'Razem – udział w czystej energii',
 } as const;
 
 export type MessageKey = keyof typeof pl;

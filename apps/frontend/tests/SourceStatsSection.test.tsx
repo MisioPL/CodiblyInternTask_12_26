@@ -9,6 +9,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The tick boxes of the sources, apart from the two for what the chart shows.
+const sources = () => within(screen.getByRole('group', { name: 'Źródło energii' }));
+const measures = () => within(screen.getByRole('group', { name: 'Co pokazać na wykresie' }));
+
 describe('SourceStatsSection', () => {
   it('shows a loading message while the request is in flight', () => {
     vi.stubGlobal(
@@ -29,9 +33,9 @@ describe('SourceStatsSection', () => {
 
     renderWithProviders(<SourceStatsSection />);
 
-    expect(screen.getAllByRole('checkbox')).toHaveLength(9);
-    expect(screen.getByRole('checkbox', { name: 'Wiatr' })).toBeChecked();
-    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    expect(sources().getAllByRole('checkbox')).toHaveLength(9);
+    expect(sources().getByRole('checkbox', { name: 'Wiatr' })).toBeChecked();
+    expect(sources().getAllByRole('checkbox', { checked: true })).toHaveLength(1);
   });
 
   it('shows the summary and chart for the selected source', async () => {
@@ -75,7 +79,7 @@ describe('SourceStatsSection', () => {
     // Wind plus gas is everything but solar: 100, 100 and 90 per cent.
     const average = screen.getByText('Średnia').closest('div')!;
     expect(within(average).getByText('96.7%')).toBeInTheDocument();
-    expect(screen.getByText(/sumy zaznaczonych/)).toBeInTheDocument();
+    expect(screen.queryByText(/sumy zaznaczonych/)).not.toBeInTheDocument();
   });
 
   it('clears down to one source and selects all again', async () => {
@@ -85,11 +89,11 @@ describe('SourceStatsSection', () => {
     renderWithProviders(<SourceStatsSection />);
     await screen.findByRole('table');
     await user.click(screen.getByRole('button', { name: 'Zaznacz wszystkie' }));
-    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(9);
+    expect(sources().getAllByRole('checkbox', { checked: true })).toHaveLength(9);
 
     await user.click(screen.getByRole('button', { name: /Wyczyść/ }));
 
-    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    expect(sources().getAllByRole('checkbox', { checked: true })).toHaveLength(1);
   });
 
   it('requests the data only once when switching sources', async () => {
@@ -138,6 +142,89 @@ describe('SourceStatsSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Brak połączenia z serwerem');
   });
 
+  describe('what the chart shows', () => {
+    const columns = (table: HTMLElement) =>
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent);
+
+    it('shows the share in the mix, and offers the share in the clean energy next to it', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+      renderWithProviders(<SourceStatsSection />);
+      await screen.findByRole('table');
+
+      expect(measures().getByRole('checkbox', { name: 'Udział w miksie' })).toBeChecked();
+      expect(measures().getByRole('checkbox', { name: 'Udział w czystej energii' })).not.toBeChecked();
+      expect(columns(screen.getByRole('table'))).toEqual(['Początek przedziału', 'Wiatr – udział w miksie']);
+    });
+
+    it('can show the share in the clean energy instead of, or together with, the share in the mix', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+      const user = userEvent.setup();
+      renderWithProviders(<SourceStatsSection />);
+      await screen.findByRole('table');
+
+      await user.click(measures().getByRole('checkbox', { name: 'Udział w czystej energii' }));
+      expect(columns(screen.getByRole('table'))).toEqual([
+        'Początek przedziału',
+        'Wiatr – udział w miksie',
+        'Wiatr – udział w czystej energii',
+      ]);
+
+      await user.click(measures().getByRole('checkbox', { name: 'Udział w miksie' }));
+      expect(columns(screen.getByRole('table'))).toEqual([
+        'Początek przedziału',
+        'Wiatr – udział w czystej energii',
+      ]);
+    });
+
+    it('always keeps one of the two on', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+      const user = userEvent.setup();
+      renderWithProviders(<SourceStatsSection />);
+      await screen.findByRole('table');
+
+      await user.click(measures().getByRole('checkbox', { name: 'Udział w miksie' }));
+
+      expect(measures().getByRole('checkbox', { name: 'Udział w miksie' })).toBeChecked();
+    });
+
+    it('adds the total of each share that is shown, when several sources are chosen', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+      const user = userEvent.setup();
+      renderWithProviders(<SourceStatsSection />);
+      await screen.findByRole('table');
+      await user.click(measures().getByRole('checkbox', { name: 'Udział w czystej energii' }));
+
+      await user.click(sources().getByRole('checkbox', { name: 'Słońce' }));
+
+      expect(columns(screen.getByRole('table'))).toEqual([
+        'Początek przedziału',
+        'Wiatr – udział w miksie',
+        'Wiatr – udział w czystej energii',
+        'Słońce – udział w miksie',
+        'Słońce – udział w czystej energii',
+        'Razem – udział w miksie',
+        'Razem – udział w czystej energii',
+      ]);
+    });
+
+    it('has no share in the clean energy for a source that is not clean', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+      const user = userEvent.setup();
+      renderWithProviders(<SourceStatsSection />);
+      await screen.findByRole('table');
+      await user.click(measures().getByRole('checkbox', { name: 'Udział w czystej energii' }));
+
+      await user.click(sources().getByRole('checkbox', { name: 'Gaz' }));
+      await user.click(sources().getByRole('checkbox', { name: 'Wiatr' }));
+
+      // Only gas is left: the share in the clean energy is not offered, the share in the mix is shown.
+      expect(measures().getByRole('checkbox', { name: 'Udział w czystej energii' })).toBeDisabled();
+      expect(columns(screen.getByRole('table'))).toEqual(['Początek przedziału', 'Gaz – udział w miksie']);
+    });
+  });
+
   describe('the chart as a table for a screen reader', () => {
     it('has a row per slot with data and a column for the share of the source in the mix', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
@@ -160,7 +247,7 @@ describe('SourceStatsSection', () => {
       }
     });
 
-    it('has one column for each chosen source, and no total', async () => {
+    it('has a column for each chosen source and for the total', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
       renderWithProviders(<SourceStatsSection />);
       await screen.findByRole('table');
@@ -168,7 +255,9 @@ describe('SourceStatsSection', () => {
       await userEvent.click(screen.getByRole('checkbox', { name: 'Gaz' }));
 
       const table = await screen.findByRole('table', { name: /Gaz/ });
-      expect(within(table).queryByRole('columnheader', { name: /^Razem:/ })).not.toBeInTheDocument();
+      expect(
+        within(table).getByRole('columnheader', { name: 'Razem – udział w miksie' }),
+      ).toBeInTheDocument();
       expect(
         within(table).getByRole('columnheader', { name: 'Wiatr – udział w miksie' }),
       ).toBeInTheDocument();

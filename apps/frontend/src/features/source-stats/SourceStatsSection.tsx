@@ -5,6 +5,8 @@ import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { dayStarts, summarize, toCombinedPoints, toStatsRows } from '../../lib/stats';
+import { hasCleanSource, usableMeasures, type Measure } from '../../lib/statsSeries';
+import { MeasureToggle } from './MeasureToggle';
 import { SourceSelector } from './SourceSelector';
 import { SourceStatsChart } from './SourceStatsChart';
 import { SourceSummary } from './SourceSummary';
@@ -16,13 +18,19 @@ export function SourceStatsSection() {
   const [fuels, setFuels] = useState<Fuel[]>(DEFAULT_FUELS);
   const { data, error, isPending, isError, isFetching, refetch } = useEnergyIntervals();
 
+  const [chosen, setChosen] = useState<Measure[]>(['mix']);
+  // The share in the clean energy needs a clean source; with none chosen the share in the mix is shown.
+  const measures = usableMeasures(chosen, fuels);
+
   const rows = data ? toStatsRows(data.intervals, fuels) : [];
-  const summary = summarize(toCombinedPoints(rows));
+  // The summary is of the first share that is shown.
+  const summary = summarize(toCombinedPoints(rows, measures[0]));
 
   return (
     <section aria-labelledby="source-stats-title">
       <h2 id="source-stats-title">{t('stats.title')}</h2>
       <SourceSelector value={fuels} onChange={setFuels} />
+      <MeasureToggle value={measures} onChange={setChosen} cleanAvailable={hasCleanSource(fuels)} />
 
       {isPending && <Skeleton label={t('common.loadingData')} height={340} />}
       {isError && (
@@ -35,9 +43,8 @@ export function SourceStatsSection() {
       )}
       {data && summary && (
         <>
-          {fuels.length > 1 && <p className="hint">{t('stats.summaryOfMany')}</p>}
           <SourceSummary summary={summary} />
-          <SourceStatsChart fuels={fuels} rows={rows} days={dayStarts(data.intervals)} />
+          <SourceStatsChart fuels={fuels} measures={measures} rows={rows} days={dayStarts(data.intervals)} />
         </>
       )}
       {data && !summary && <p role="status">{t('stats.noData')}</p>}
