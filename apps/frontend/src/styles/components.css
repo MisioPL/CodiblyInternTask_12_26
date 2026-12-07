@@ -83,3 +83,8 @@
 .collapsible > [hidden] {
   display: none;
 }
+
+.collapsible__summary {
+  color: var(--muted);
+  font-weight: 400;
+}

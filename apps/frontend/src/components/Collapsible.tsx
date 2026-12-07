@@ -3,9 +3,11 @@ import { useId, useState, type ReactNode } from 'react';
 interface CollapsibleProps {
   title: string;
   // The level of the heading the button sits in, so the outline of the page stays what it was.
-  level: 2 | 3;
+  level: 2 | 3 | 4;
   // Id of the heading, for a region that is labelled by it.
   headingId?: string;
+  // Shown next to the title while it is folded, so the main number is not hidden with the rest.
+  summary?: string;
   children: ReactNode;
   defaultOpen?: boolean;
   // Controlled use: the parent opens it (a booked window opens the reservation form).
@@ -21,6 +23,7 @@ export function Collapsible({
   title,
   level,
   headingId,
+  summary,
   children,
   defaultOpen = true,
   open: controlled,
@@ -30,7 +33,7 @@ export function Collapsible({
   const [inner, setInner] = useState(defaultOpen);
   const open = controlled ?? inner;
   const bodyId = useId();
-  const Heading = level === 2 ? 'h2' : 'h3';
+  const Heading = `h${level}` as const;
 
   const toggle = () => {
     setInner(!open);
@@ -51,6 +54,7 @@ export function Collapsible({
             <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
           </svg>
           <span>{title}</span>
+          {summary && !open && <span className="collapsible__summary">{summary}</span>}
         </button>
       </Heading>
       <div id={bodyId} hidden={!open}>

@@ -425,7 +425,28 @@ describe('PlanPanel', () => {
       await screen.findByText('Ciągłe ładowanie');
 
       const card = screen.getByText('Ciągłe ładowanie').closest('article')!;
-      expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+      // The only button is the one that folds the card.
+      expect(within(card).getAllByRole('button')).toHaveLength(1);
+      expect(within(card).queryByRole('button', { name: /zarezerwuj/i })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('folding a plan', () => {
+    it('folds a plan away, keeping its share in view, and unfolds it again', async () => {
+      stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Ciągłe ładowanie');
+      const card = screen.getByText('Ciągłe ładowanie').closest('article')!;
+      const toggle = within(card).getByRole('button', { name: /Ciągłe ładowanie/ });
+
+      await userEvent.click(toggle);
+
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle).toHaveTextContent('60,0%');
+      expect(within(card).queryByText(/Części: 1/)).not.toBeVisible();
+
+      await userEvent.click(toggle);
+      expect(within(card).getByText(/Części: 1/)).toBeVisible();
     });
   });
 

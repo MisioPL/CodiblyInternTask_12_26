@@ -1,4 +1,5 @@
 import { useChargers } from '../../api/reservations';
+import { Collapsible } from '../../components/Collapsible';
 import type { CalendarEntry, PlanVariant } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatPercent, formatWindowRange } from '../../lib/format';
@@ -45,46 +46,51 @@ export function PlanVariantCard({
 
   return (
     <article className="plan-variant">
-      <h4>{t(`plan.kind.${variant.kind}`)}</h4>
-      <p className="plan-variant__value">
-        {formatPercent(variant.cleanShare, locale)}
-        {cleanerBy !== null && <small> {t('plan.cleanerBy', { diff: cleanerBy })}</small>}
-      </p>
-      <p className="hint">{t('plan.summary', { parts: variant.parts.length, city: variant.city })}</p>
-      <ol className="plan-variant__parts">
-        {variant.parts.map((part, index) => {
-          const range = ranges[index];
-          return (
-            <li key={part.start}>
-              {t('plan.part', {
-                range: formatWindowRange(part.start, part.end, timeZone),
-                hours: part.hours,
-                code: codeOf(part.chargerId),
-                share: formatPercent(part.cleanShare),
-              })}
-              {range && entries && chargers.data && (
-                <PlanPartChart chargers={inCity} part={part} range={range} now={now} entries={entries} />
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      <p className="gantt__legend">
-        <span className="gantt__swatch gantt__swatch--draft" /> {t('gantt.legendDraft')}{' '}
-        <span className="gantt__swatch gantt__swatch--clash" /> {t('gantt.legendClash')}{' '}
-        <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
-        <span className="gantt__swatch" /> {t('gantt.legendBusy')}
-      </p>
-      {overlaps && (
-        <p className="warning" role="alert">
-          {t('plan.clash')}
+      <Collapsible
+        level={4}
+        title={t(`plan.kind.${variant.kind}`)}
+        summary={formatPercent(variant.cleanShare, locale)}
+      >
+        <p className="plan-variant__value">
+          {formatPercent(variant.cleanShare, locale)}
+          {cleanerBy !== null && <small> {t('plan.cleanerBy', { diff: cleanerBy })}</small>}
         </p>
-      )}
-      {buttonLabel !== null && (
-        <button type="button" className="secondary" disabled={disabled || overlaps} onClick={onReserve}>
-          {buttonLabel}
-        </button>
-      )}
+        <p className="hint">{t('plan.summary', { parts: variant.parts.length, city: variant.city })}</p>
+        <ol className="plan-variant__parts">
+          {variant.parts.map((part, index) => {
+            const range = ranges[index];
+            return (
+              <li key={part.start}>
+                {t('plan.part', {
+                  range: formatWindowRange(part.start, part.end, timeZone),
+                  hours: part.hours,
+                  code: codeOf(part.chargerId),
+                  share: formatPercent(part.cleanShare, locale),
+                })}
+                {range && entries && chargers.data && (
+                  <PlanPartChart chargers={inCity} part={part} range={range} now={now} entries={entries} />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <p className="gantt__legend">
+          <span className="gantt__swatch gantt__swatch--draft" /> {t('gantt.legendDraft')}{' '}
+          <span className="gantt__swatch gantt__swatch--clash" /> {t('gantt.legendClash')}{' '}
+          <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
+          <span className="gantt__swatch" /> {t('gantt.legendBusy')}
+        </p>
+        {overlaps && (
+          <p className="warning" role="alert">
+            {t('plan.clash')}
+          </p>
+        )}
+        {buttonLabel !== null && (
+          <button type="button" className="secondary" disabled={disabled || overlaps} onClick={onReserve}>
+            {buttonLabel}
+          </button>
+        )}
+      </Collapsible>
     </article>
   );
 }

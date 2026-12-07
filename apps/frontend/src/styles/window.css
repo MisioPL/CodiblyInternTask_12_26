@@ -163,3 +163,13 @@
 .charger-name--chosen {
   color: inherit;
 }
+
+/* The charts of a plan fit the card instead of scrolling sideways (the stacked selectors beat the
+   minimum width that the charts of the reservation form have). */
+.plan-variant .plan-variant__chart.chargers {
+  overflow-x: visible;
+}
+
+.plan-variant .plan-variant__chart .gantt__row {
+  grid-template-columns: minmax(0, 1fr);
+}
