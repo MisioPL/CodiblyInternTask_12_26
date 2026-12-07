@@ -43,30 +43,32 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
         </ResponsiveContainer>
       </div>
       {/* The chart is a picture for a screen reader; the same numbers as a table. */}
-      <table className="visually-hidden">
-        <caption>{t('energy.chartLabel')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('chart.day')}</th>
-            {FUEL_ORDER.map((fuel) => (
-              <th key={fuel} scope="col">
-                {t(`fuel.${fuel}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day) => (
-            <tr key={day.date}>
-              <th scope="row">{formatDayLabel(day.date, locale)}</th>
-              {FUEL_ORDER.map((fuel) => {
-                const share = day.mix.find((entry) => entry.fuel === fuel);
-                return <td key={fuel}>{share ? formatPercent(share.perc) : '–'}</td>;
-              })}
+      <div className="visually-hidden">
+        <table>
+          <caption>{t('energy.chartLabel')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('chart.day')}</th>
+              {FUEL_ORDER.map((fuel) => (
+                <th key={fuel} scope="col">
+                  {t(`fuel.${fuel}`)}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.date}>
+                <th scope="row">{formatDayLabel(day.date, locale)}</th>
+                {FUEL_ORDER.map((fuel) => {
+                  const share = day.mix.find((entry) => entry.fuel === fuel);
+                  return <td key={fuel}>{share ? formatPercent(share.perc) : '–'}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

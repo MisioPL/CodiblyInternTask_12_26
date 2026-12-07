@@ -139,29 +139,31 @@ export function SourceStatsChart({ fuels, measures, rows, days }: SourceStatsCha
         )}
       </div>
       {/* The chart is a picture for a screen reader; the same numbers as a table. */}
-      <table className="visually-hidden">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('chart.slotStart')}</th>
-            {series.map((line) => (
-              <th key={line.key} scope="col">
-                {nameOf(line)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {dataRows.map((row) => (
-            <tr key={row.t}>
-              <th scope="row">{formatDateTime(row.t, timeZone)}</th>
-              {series.map(({ key }) => (
-                <td key={key}>{row[key] == null ? '–' : formatPercent(row[key])}</td>
+      <div className="visually-hidden">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('chart.slotStart')}</th>
+              {series.map((line) => (
+                <th key={line.key} scope="col">
+                  {nameOf(line)}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {dataRows.map((row) => (
+              <tr key={row.t}>
+                <th scope="row">{formatDateTime(row.t, timeZone)}</th>
+                {series.map(({ key }) => (
+                  <td key={key}>{row[key] == null ? '–' : formatPercent(row[key])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

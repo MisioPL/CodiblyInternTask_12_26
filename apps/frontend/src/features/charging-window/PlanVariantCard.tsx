@@ -1,12 +1,11 @@
-import { useCalendar } from '../../api/reservations';
+import { useCalendar, useChargers } from '../../api/reservations';
 import type { PlanVariant } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatPercent, formatWindowRange } from '../../lib/format';
-import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
-import { DayAxis, DayTrack } from '../reservations/DayTrack';
-import { clashes, dayRange, hourTicks } from '../reservations/gantt';
+import { clashes, centeredRange } from '../reservations/gantt';
+import { PlanPartChart } from './PlanPartChart';
 
 interface PlanVariantCardProps {
   variant: PlanVariant;
@@ -33,16 +32,20 @@ export function PlanVariantCard({
   const { timeZone } = useTimeZone();
   const now = useNow();
 
-  // One request for everything the parts touch: from the first day to the end of the last one.
-  const days = variant.parts.map((part) => dayRange(dateInZone(part.start, timeZone), timeZone));
-  const starts = days.flatMap((day) => (day ? [day.from.getTime()] : []));
-  const ends = [
-    ...days.flatMap((day) => (day ? [day.to.getTime()] : [])),
-    ...variant.parts.map((part) => Date.parse(part.end)),
-  ];
+  // Each part is shown centred, with the time before and after it. One request covers all of them.
+  const ranges = variant.parts.map((part) =>
+    centeredRange((Date.parse(part.start) + Date.parse(part.end)) / 2),
+  );
   const span =
-    starts.length > 0 ? { from: new Date(Math.min(...starts)), to: new Date(Math.max(...ends)) } : null;
+    ranges.length > 0
+      ? {
+          from: new Date(Math.min(...ranges.map((range) => range.from.getTime()))),
+          to: new Date(Math.max(...ranges.map((range) => range.to.getTime()))),
+        }
+      : null;
   const calendar = useCalendar(span);
+  const chargers = useChargers();
+  const inCity = chargers.data?.filter((charger) => charger.city === variant.city) ?? [];
 
   const entriesOf = (chargerId: string) =>
     calendar.data?.filter((entry) => entry.chargerId === chargerId) ?? [];
@@ -58,8 +61,7 @@ export function PlanVariantCard({
       <p className="hint">{t('plan.summary', { parts: variant.parts.length, city: variant.city })}</p>
       <ol className="plan-variant__parts">
         {variant.parts.map((part, index) => {
-          const day = days[index];
-          const ticks = day ? hourTicks(day, timeZone) : [];
+          const range = ranges[index];
           return (
             <li key={part.start}>
               {t('plan.part', {
@@ -68,25 +70,25 @@ export function PlanVariantCard({
                 code: codeOf(part.chargerId),
                 share: formatPercent(part.cleanShare),
               })}
-              {day && calendar.data && (
-                <div className="plan-variant__chart chargers">
-                  <DayAxis ticks={ticks} range={day} now={now} />
-                  <div className="gantt__row">
-                    <DayTrack
-                      code={codeOf(part.chargerId)}
-                      range={day}
-                      ticks={ticks}
-                      now={now}
-                      entries={entriesOf(part.chargerId)}
-                      draft={part}
-                    />
-                  </div>
-                </div>
+              {range && calendar.data && chargers.data && (
+                <PlanPartChart
+                  chargers={inCity}
+                  part={part}
+                  range={range}
+                  now={now}
+                  entries={calendar.data}
+                />
               )}
             </li>
           );
         })}
       </ol>
+      <p className="gantt__legend">
+        <span className="gantt__swatch gantt__swatch--draft" /> {t('gantt.legendDraft')}{' '}
+        <span className="gantt__swatch gantt__swatch--clash" /> {t('gantt.legendClash')}{' '}
+        <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
+        <span className="gantt__swatch" /> {t('gantt.legendBusy')}
+      </p>
       {overlaps && (
         <p className="warning" role="alert">
           {t('plan.clash')}

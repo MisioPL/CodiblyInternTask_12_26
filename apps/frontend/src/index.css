@@ -1117,3 +1117,13 @@ button:disabled {
   pointer-events: none;
   z-index: 5;
 }
+
+/* The chargers of a plan's city, each with its own chart; the one the part is on is marked. */
+.charger-name {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.charger-name--chosen {
+  color: inherit;
+}
