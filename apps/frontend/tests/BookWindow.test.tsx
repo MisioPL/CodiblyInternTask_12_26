@@ -57,6 +57,18 @@ describe('WindowResult', () => {
 });
 
 describe('book this window', () => {
+  it('moves the focus into the reservation form, where the page scrolls to', async () => {
+    stubBackend();
+    renderWithProviders(<App />);
+    const button = await findWindow();
+    // The form is rendered once the chargers are known.
+    await screen.findByLabelText('Miasto');
+
+    await userEvent.click(button);
+
+    expect(screen.getByLabelText('Miasto')).toHaveFocus();
+  });
+
   it('fills the reservation form with the best window', async () => {
     stubBackend(
       makeWindowResult({ start: '2026-12-05T04:00:00.000Z', end: '2026-12-05T08:00:00.000Z', hours: 4 }),

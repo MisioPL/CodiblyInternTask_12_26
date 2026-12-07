@@ -10,12 +10,19 @@ import type { Prefill } from './slot';
 // FullCalendar is a large dependency, so it loads only when this section is rendered.
 const ReservationsCalendar = lazy(() => import('./ReservationsCalendar'));
 
+const FIRST_FIELD = '#reservation-city';
+
 export function ReservationsSection({ prefill = null }: { prefill?: Prefill | null }) {
   const { t } = useI18n();
   const sectionRef = useRef<HTMLElement>(null);
 
+  // Booking a found window fills the form below it. The page scrolls there, and the focus goes to
+  // the first field of the form too: otherwise a keyboard or screen reader user stays on the
+  // button they pressed, far above, and does not know that anything happened.
   useEffect(() => {
-    if (prefill) sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    if (!prefill) return;
+    sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    sectionRef.current?.querySelector<HTMLElement>(FIRST_FIELD)?.focus({ preventScroll: true });
   }, [prefill]);
 
   return (

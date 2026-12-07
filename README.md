@@ -121,7 +121,7 @@ Nie miałem możliwości dopytać klienta, więc część decyzji podjąłem sam
 - **Rezerwacja z podglądem i bez nakładania.** W formularzu pod każdą ładowarką jest jej wykres wybranego dnia, a wybrany termin rysuje się na nim jako podgląd, na czerwono tam, gdzie nachodzi na inną rezerwację. Zajętą ładowarkę da się wybrać, żeby to zobaczyć, ale przycisk „Zarezerwuj” jest wtedy zablokowany. To samo dotyczy części planu: plan z nakładającą się częścią nie da się zarezerwować.
 - **Potwierdzenie każdej zmiany rezerwacji.** Rezerwacja (pojedyncza i plan) oraz anulowanie (z listy i z kalendarza, także całego planu) pytają o zgodę w oknie modalnym dostępnym z klawiatury i dla czytników ekranu: fokus na bezpiecznej odpowiedzi, `Escape` znaczy „nie”, a `Tab` krąży po wszystkim, co może przyjąć fokus w oknie (przyciski, pola, linki).
 - **Nagłówki bezpieczeństwa.** API wysyła je przez `helmet` (CSP `default-src 'none'` i `frame-ancestors 'none'`, `nosniff`, HSTS, `Referrer-Policy: no-referrer`), a polityka zasobów pozwala frontendowi z innego adresu czytać odpowiedzi. Strona statyczna dostaje własne nagłówki z `render.yaml` (`X-Frame-Options`, `nosniff`, `Referrer-Policy`); CSP strony celowo pominąłem, bo łatwo nim zepsuć wykresy i kalendarz.
-- **Wykresy mają tekstowy odpowiednik.** Wykres miksu i wykres wokół okna są dla czytnika ekranu obrazkami, więc obok każdego jest ukryta wizualnie tabela z tymi samymi liczbami (dzień × paliwo; przedział × udział czystej energii z zaznaczeniem, które wchodzą w wybrane okno). Przycisk kalendarza ma ikonę SVG ukrytą przed czytnikiem i nazwę „Wybierz z kalendarza”.
+- **Wykresy mają tekstowy odpowiednik.** Wszystkie trzy wykresy (miks, wykres wokół okna i statystyki źródeł) są dla czytnika ekranu obrazkami, więc obok każdego jest ukryta wizualnie tabela z tymi samymi liczbami (dzień × paliwo; przedział × udział czystej energii z zaznaczeniem, które wchodzą w wybrane okno; przedział × udział wybranych źródeł). Po „Zarezerwuj to okno” strona przewija się do formularza, a fokus trafia do jego pierwszego pola, żeby użytkownik klawiatury i czytnika ekranu wiedział, że formularz się wypełnił. Przycisk kalendarza ma ikonę SVG ukrytą przed czytnikiem i nazwę „Wybierz z kalendarza”.
 - **Zakres widoku: od 30.11.26 do dziś + 31 dni** (wykres Gantta i kalendarz). Dni minione są dozwolone, ale z komunikatem, że to zapis przeszłości; minione godziny w kalendarzu mają szare tło, a minione rezerwacje (moje i cudze) mają osobne, przygaszone kolory. Trwająca rezerwacja ma animowany pasek ładowania (sam CSS, wyłączany przy `prefers-reduced-motion`). Daty wszędzie w formacie `dd.mm.rr`, w polu wpisywanym z klawiatury z przyciskiem kalendarza.
 
 **Decyzje techniczne:**
@@ -152,7 +152,7 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2334 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 764 testy w 47 plikach.
+Stan: backend 2334 testów w 50 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 767 testów w 47 plikach.
 
 ## Dodatki ponad wymagania
 

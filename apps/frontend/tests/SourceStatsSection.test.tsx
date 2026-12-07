@@ -39,9 +39,11 @@ describe('SourceStatsSection', () => {
 
     renderWithProviders(<SourceStatsSection />);
 
-    expect(await screen.findByText('20.0%')).toBeInTheDocument();
-    expect(screen.getByText('30.0%')).toBeInTheDocument();
-    expect(screen.getByText('10.0%')).toBeInTheDocument();
+    await screen.findByRole('table');
+    const summary = within(document.querySelector<HTMLElement>('.summary')!);
+    expect(summary.getByText('20.0%')).toBeInTheDocument();
+    expect(summary.getByText('30.0%')).toBeInTheDocument();
+    expect(summary.getByText('10.0%')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: 'Udział źródła Wiatr w kolejnych godzinach' }),
     ).toBeInTheDocument();
@@ -52,7 +54,7 @@ describe('SourceStatsSection', () => {
     const user = userEvent.setup();
 
     renderWithProviders(<SourceStatsSection />);
-    await screen.findByText('20.0%');
+    await screen.findByRole('table');
     await user.click(screen.getByRole('checkbox', { name: 'Gaz' }));
     await user.click(screen.getByRole('checkbox', { name: 'Wiatr' }));
 
@@ -67,7 +69,7 @@ describe('SourceStatsSection', () => {
     const user = userEvent.setup();
 
     renderWithProviders(<SourceStatsSection />);
-    await screen.findByText('20.0%');
+    await screen.findByRole('table');
     await user.click(screen.getByRole('checkbox', { name: 'Gaz' }));
 
     // Wind plus gas is everything but solar: 100, 100 and 90 per cent.
@@ -81,7 +83,7 @@ describe('SourceStatsSection', () => {
     const user = userEvent.setup();
 
     renderWithProviders(<SourceStatsSection />);
-    await screen.findByText('20.0%');
+    await screen.findByRole('table');
     await user.click(screen.getByRole('button', { name: 'Zaznacz wszystkie' }));
     expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(9);
 
@@ -96,7 +98,7 @@ describe('SourceStatsSection', () => {
     const user = userEvent.setup();
 
     renderWithProviders(<SourceStatsSection />);
-    await screen.findByText('20.0%');
+    await screen.findByRole('table');
     await user.click(screen.getByRole('checkbox', { name: 'Słońce' }));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -124,7 +126,7 @@ describe('SourceStatsSection', () => {
       'Dostawca danych o energii jest chwilowo niedostępny',
     );
     await user.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
-    expect(await screen.findByText('20.0%')).toBeInTheDocument();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -134,5 +136,40 @@ describe('SourceStatsSection', () => {
     renderWithProviders(<SourceStatsSection />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Brak połączenia z serwerem');
+  });
+
+  describe('the chart as a table for a screen reader', () => {
+    it('has a row per slot with data and a column for the share of the source in the mix and in the clean energy', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+
+      renderWithProviders(<SourceStatsSection />);
+
+      const table = await screen.findByRole('table', { name: 'Udział źródła Wiatr w kolejnych godzinach' });
+      const rows = within(table).getAllByRole('row');
+      expect(rows.length).toBeGreaterThan(1);
+      expect(within(table).getByRole('columnheader', { name: 'Początek przedziału' })).toBeInTheDocument();
+      expect(
+        within(table).getByRole('columnheader', { name: 'Wiatr – udział w miksie' }),
+      ).toBeInTheDocument();
+      // Every row has a time as its header and a percentage in its cell.
+      for (const row of rows.slice(1)) {
+        expect(within(row).getByRole('rowheader')).toBeInTheDocument();
+        for (const cell of within(row).getAllByRole('cell')) {
+          expect(cell).toHaveTextContent(/^(\d+\.\d%|–)$/);
+        }
+      }
+    });
+
+    it('adds the total as a column when several sources are chosen', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
+      renderWithProviders(<SourceStatsSection />);
+      await screen.findByRole('table');
+
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Gaz' }));
+
+      const table = await screen.findByRole('table', { name: /Gaz/ });
+      expect(within(table).getByRole('columnheader', { name: /^Razem:/ })).toBeInTheDocument();
+      expect(within(table).getByRole('columnheader', { name: 'Gaz – udział w miksie' })).toBeInTheDocument();
+    });
   });
 });
