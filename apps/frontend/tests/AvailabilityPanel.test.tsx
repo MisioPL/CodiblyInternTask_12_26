@@ -240,7 +240,7 @@ describe('AvailabilityPanel: requests, loading and errors', () => {
 
     renderWithProviders(<ChargingWindowSection />);
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('available'), expect.anything());
     expect(screen.queryByRole('heading', { name: 'Dostępność ładowarek' })).not.toBeInTheDocument();
   });
 });

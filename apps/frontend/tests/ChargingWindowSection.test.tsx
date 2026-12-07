@@ -12,13 +12,23 @@ afterEach(() => {
 const submitButton = () => screen.getByRole('button', { name: 'Znajdź najlepsze okno' });
 
 describe('ChargingWindowSection', () => {
+  it('shows the plan controls at once, without any plans', () => {
+    vi.stubGlobal('fetch', withAvailability(vi.fn(async () => jsonResponse({ chargers: [] }))));
+
+    renderWithProviders(<ChargingWindowSection />);
+
+    expect(screen.getByRole('button', { name: /Plan z przerwami/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Miasto planu')).toBeInTheDocument();
+    expect(screen.queryByText('Sprawdzam plany')).not.toBeInTheDocument();
+  });
+
   it('does not call the API until the form is submitted', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', withAvailability(fetchMock));
 
     renderWithProviders(<ChargingWindowSection />);
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('charging-window'), expect.anything());
     expect(screen.queryByText(/Najlepsze okno ładowania \(/)).not.toBeInTheDocument();
   });
 
@@ -154,7 +164,7 @@ describe('ChargingWindowSection', () => {
   it('shows a clear message when there is not enough forecast data', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ code: 'NOT_ENOUGH_DATA', message: 'x' }, 422)),
+      vi.fn(async () => jsonResponse({ code: 'NOT_ENOUGH_DATA', message: 'x' }, 422)),
     );
     renderWithProviders(<ChargingWindowSection />);
 
@@ -166,7 +176,7 @@ describe('ChargingWindowSection', () => {
   it('shows a message when the energy provider is down', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ code: 'UPSTREAM_ERROR', message: 'x' }, 502)),
+      vi.fn(async () => jsonResponse({ code: 'UPSTREAM_ERROR', message: 'x' }, 502)),
     );
     renderWithProviders(<ChargingWindowSection />);
 

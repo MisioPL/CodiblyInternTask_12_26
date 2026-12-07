@@ -1,7 +1,6 @@
 import { useAvailableWindow } from '../../api/chargingWindow';
 import type { BookingRequest, ChargingWindowResult, WindowParams } from '../../api/types';
 import { AvailabilityPanel } from './AvailabilityPanel';
-import { PlanPanel } from './PlanPanel';
 import { WindowContextChart } from './WindowContextChart';
 import { WindowResult } from './WindowResult';
 
@@ -12,7 +11,7 @@ interface FoundWindowProps {
 }
 
 // Everything shown once the window is found: the result, the chart around it, which chargers are
-// free for it and the plans with breaks.
+// free for it.
 export function FoundWindow({ result, params, onBook }: FoundWindowProps) {
   const availability = useAvailableWindow(params);
   const available = availability.data;
@@ -35,7 +34,6 @@ export function FoundWindow({ result, params, onBook }: FoundWindowProps) {
         onRetry={() => void availability.refetch()}
         onBook={onBook}
       />
-      <PlanPanel params={params} onBook={onBook} />
     </>
   );
 }

@@ -30,7 +30,8 @@ const READY_BY_PROBLEM_KEYS = {
 } as const;
 
 interface PlanPanelProps {
-  params: WindowParams;
+  // The charge to plan; null until a window has been searched for: only the controls show then.
+  params: WindowParams | null;
   // A plan of one block is an ordinary reservation, so it goes through the booking form.
   onBook?: (booking: BookingRequest) => void;
 }
@@ -43,19 +44,21 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
   const [maxParts, setMaxParts] = useState(MAX_PARTS);
   const [city, setCity] = useState('');
   const [mode, setMode] = useState<PlanMode>('deadline');
-  const [stayHours, setStayHours] = useState(params.hours);
+  const [stayHours, setStayHours] = useState(params?.hours ?? 1);
 
   const now = useNow();
   const chargers = useChargers();
   const cities = [...groupByCity(chargers.data ?? []).keys()];
   // The stay cannot be shorter than the charge itself.
-  const stay = Math.max(stayHours, params.hours);
+  const stay = Math.max(stayHours, params?.hours ?? 1);
   const range = ((): { from: string | null; readyBy: string | null } | { problem: ReadyByProblem } => {
     if (mode === 'stay') return stayRange(readyByDate, readyByTime, stay, timeZone, now);
     const ready = readyByInstant(readyByDate, readyByTime, timeZone, now);
     return 'problem' in ready ? ready : { from: null, readyBy: ready.iso };
   })();
-  const plan = usePlan('problem' in range ? null : { ...params, ...range, city: city || null, maxParts });
+  const plan = usePlan(
+    'problem' in range || !params ? null : { ...params, ...range, city: city || null, maxParts },
+  );
   // One request for the reservations around every part of every plan.
   const calendar = useCalendar(spanOfPlans(plan.data?.variants ?? []));
   const { book, asking, cancelAsking, reserve, bookAsked } = usePlanBooking(onBook);
@@ -87,7 +90,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
           onTime={setReadyByTime}
           stayHours={stay}
           onStayHours={setStayHours}
-          minStayHours={params.hours}
+          minStayHours={params?.hours ?? 1}
           maxParts={maxParts}
           onMaxParts={setMaxParts}
           minDate={dateInZone(now, timeZone)}
@@ -99,7 +102,9 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
             {t(READY_BY_PROBLEM_KEYS[range.problem])}
           </p>
         )}
-        {!('problem' in range) && plan.isPending && <Skeleton label={t('plan.checking')} height={96} />}
+        {params && !('problem' in range) && plan.isPending && (
+          <Skeleton label={t('plan.checking')} height={96} />
+        )}
         {plan.isError && <ErrorBlock error={plan.error} onRetry={() => void plan.refetch()} />}
 
         {plan.data && !plan.data.searchRange.complete && (

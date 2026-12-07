@@ -6,6 +6,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { ChargingWindowForm } from './ChargingWindowForm';
 import { FoundWindow } from './FoundWindow';
+import { PlanPanel } from './PlanPanel';
 
 interface ChargingWindowSectionProps {
   onBook?: (booking: BookingRequest) => void;
@@ -24,6 +25,8 @@ export function ChargingWindowSection({ onBook }: ChargingWindowSectionProps) {
       {isFetching && !data && <Skeleton label={t('window.searching')} height={180} />}
       {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
       {data && !isError && params && <FoundWindow result={data} params={params} onBook={onBook} />}
+      {/* Always there: the plans appear once the window is found (its hours and sources). */}
+      <PlanPanel params={data && !isError ? params : null} onBook={onBook} />
     </section>
   );
 }
