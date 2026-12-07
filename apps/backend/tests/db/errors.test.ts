@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCheckViolation, isForeignKeyViolation, isSlotTaken, postgresCodeOf } from '../../src/db/errors.js';
+import { isForeignKeyViolation, isSlotTaken, postgresCodeOf } from '../../src/db/errors.js';
 
 // Shape of a Prisma error that wraps a Postgres driver error.
 const prismaError = (originalCode: string) => ({
@@ -31,15 +31,7 @@ describe('error classification', () => {
     const error = prismaError('23P01');
 
     expect(isSlotTaken(error)).toBe(true);
-    expect(isCheckViolation(error)).toBe(false);
     expect(isForeignKeyViolation(error)).toBe(false);
-  });
-
-  it('recognizes a check violation only', () => {
-    const error = prismaError('23514');
-
-    expect(isCheckViolation(error)).toBe(true);
-    expect(isSlotTaken(error)).toBe(false);
   });
 
   it('recognizes a foreign key violation only', () => {
@@ -53,7 +45,6 @@ describe('error classification', () => {
     const uniqueViolation = prismaError('23505');
 
     expect(isSlotTaken(uniqueViolation)).toBe(false);
-    expect(isCheckViolation(uniqueViolation)).toBe(false);
     expect(isForeignKeyViolation(uniqueViolation)).toBe(false);
   });
 });

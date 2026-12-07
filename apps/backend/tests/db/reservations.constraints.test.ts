@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '../../src/db/client.js';
-import { isCheckViolation, isForeignKeyViolation, isSlotTaken } from '../../src/db/errors.js';
-import { createTestPrisma, prepareChargers, resetReservations, withPgClient } from '../helpers/db.js';
+import { isForeignKeyViolation, isSlotTaken } from '../../src/db/errors.js';
+import {
+  createTestPrisma,
+  isCheckViolation,
+  prepareChargers,
+  resetReservations,
+  withPgClient,
+} from '../helpers/db.js';
 
 let prisma: PrismaClient;
 let chargerIds: Record<string, string>;
