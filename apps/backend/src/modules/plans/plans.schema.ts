@@ -10,6 +10,13 @@ export const chargingPlanQuerySchema = chargingWindowQuerySchema.extend({
     .datetime({ offset: true })
     .transform((value) => new Date(value))
     .optional(),
+  // The earliest moment the charging may start. Without it: the next full hour.
+  from: z.iso
+    .datetime({ offset: true })
+    .transform((value) => new Date(value))
+    .optional(),
+  // Only the chargers of this city. Without it the plan may use any city.
+  city: z.string().trim().min(1).max(100).optional(),
   maxParts: z.coerce.number().int().min(1).max(MAX_PLAN_PARTS).default(MAX_PLAN_PARTS),
 });
 

@@ -75,6 +75,10 @@ export interface BookingRequest {
 export interface PlanParams extends WindowParams {
   // ISO instant, or null for "as late as the forecast allows".
   readyBy: string | null;
+  // ISO instant of the earliest start, or null for "from the next full hour".
+  from?: string | null;
+  // Only the chargers of this city, or null for any.
+  city?: string | null;
   maxParts: number;
 }
 

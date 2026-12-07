@@ -153,6 +153,76 @@ describe('PlanPanel', () => {
     );
   });
 
+  it('searches in the chosen city only, and in any city by default', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+    expect(planUrls(fetchMock).every((url) => !url.includes('city='))).toBe(true);
+
+    await userEvent.selectOptions(
+      await screen.findByRole('option', { name: 'Londyn' }).then(() => screen.getByLabelText('Miasto planu')),
+      'Londyn',
+    );
+
+    await waitFor(() =>
+      expect(
+        planUrls(fetchMock).some((url) => url.includes('city=%C5%81') || url.includes('city=Lond')),
+      ).toBe(true),
+    );
+  });
+
+  describe('start and stay length', () => {
+    const chooseStay = async () => {
+      await userEvent.selectOptions(screen.getByLabelText('Termin'), 'stay');
+    };
+
+    it('asks for a plan that starts at the chosen time and ends after the stay', async () => {
+      const fetchMock = stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Ciągłe ładowanie');
+      await chooseStay();
+
+      // London in December is UTC.
+      await userEvent.type(screen.getByLabelText('Dzień startu'), '061226');
+      fireEvent.change(screen.getByLabelText('Godzina startu'), { target: { value: '07:30' } });
+      await userEvent.selectOptions(screen.getByLabelText('Czas postoju'), '5');
+
+      await waitFor(() =>
+        expect(
+          planUrls(fetchMock).some(
+            (url) =>
+              url.includes('from=2026-12-06T07%3A30%3A00.000Z') &&
+              url.includes('readyBy=2026-12-06T12%3A30%3A00.000Z'),
+          ),
+        ).toBe(true),
+      );
+    });
+
+    it('does not offer a stay shorter than the charge', async () => {
+      stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Ciągłe ładowanie');
+      await chooseStay();
+
+      const options = within(screen.getByLabelText('Czas postoju')).getAllByRole('option');
+
+      expect(options[0]).toHaveTextContent('3 h');
+    });
+
+    it('refuses a start in the past without asking the server', async () => {
+      const fetchMock = stub();
+      renderWithProviders(<PlanPanel params={PARAMS} />);
+      await screen.findByText('Ciągłe ładowanie');
+      await chooseStay();
+      const before = planUrls(fetchMock).length;
+
+      await userEvent.type(screen.getByLabelText('Dzień startu'), '021226');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('w przyszłości');
+      expect(planUrls(fetchMock)).toHaveLength(before);
+    });
+  });
+
   it('converts the "ready by" time from the chosen zone to UTC', async () => {
     const fetchMock = stub();
     renderWithProviders(<PlanPanel params={PARAMS} />);

@@ -18,6 +18,8 @@ interface PlanRequest {
   hours: number;
   sources: readonly CleanSource[];
   readyBy?: Date | undefined;
+  from?: Date | undefined;
+  city?: string | undefined;
   maxParts: number;
 }
 
@@ -31,7 +33,14 @@ export class PlansService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async findPlans({ hours, sources, readyBy, maxParts }: PlanRequest): Promise<ChargingPlanResult> {
+  async findPlans({
+    hours,
+    sources,
+    readyBy,
+    from,
+    city,
+    maxParts,
+  }: PlanRequest): Promise<ChargingPlanResult> {
     const now = this.now().getTime();
     if (readyBy && readyBy.getTime() <= now) {
       throw new DomainError('IN_PAST', 'The time the charging has to be ready by is in the past');
@@ -46,6 +55,19 @@ export class PlansService {
       );
     }
 
+    if (from && from.getTime() > latestReadyBy.getTime()) {
+      throw new DomainError(
+        'TOO_FAR',
+        `The charging cannot be planned to start more than ${MAX_RESERVATION_AHEAD_DAYS} days ahead`,
+        { latestStart: latestReadyBy.toISOString() },
+      );
+    }
+
+    const allChargers = await this.chargers.findAll();
+    const chargers = city ? allChargers.filter((charger) => charger.city === city) : allChargers;
+    if (city && chargers.length === 0)
+      throw new DomainError('UNKNOWN_CITY', 'There are no chargers in that city');
+
     const forecast = await this.energy.getForecast();
     const byHour = scoreByHour(forecast.slots, sources);
     const lastDataHour = Math.max(...byHour.keys());
@@ -54,7 +76,8 @@ export class PlansService {
     // The search ends where the forecast ends, like the search for a window (searchSlotsOf), unless
     // the driver's deadline comes first. Only the start differs: a window is looked for tomorrow and
     // the day after (the task), a plan from now, because a plan has a deadline and today can fit it.
-    const firstHour = Math.floor(now / HOUR_MS) + 1;
+    const nextHour = Math.floor(now / HOUR_MS) + 1;
+    const firstHour = from ? Math.max(nextHour, Math.ceil(from.getTime() / HOUR_MS)) : nextHour;
     const forecastEnd = lastDataHour + 1;
     const requestedEnd = readyBy ? Math.floor(readyBy.getTime() / HOUR_MS) : forecastEnd;
     const endHour = Math.min(requestedEnd, forecastEnd);
@@ -67,10 +90,10 @@ export class PlansService {
     });
 
     const gridStart = firstHour * HOUR_MS;
-    const [chargers, reservations] = await Promise.all([
-      this.chargers.findAll(),
-      this.reservations.findOverlapping(new Date(gridStart), new Date(endHour * HOUR_MS)),
-    ]);
+    const reservations = await this.reservations.findOverlapping(
+      new Date(gridStart),
+      new Date(endHour * HOUR_MS),
+    );
     const free = buildFreeGrid(
       chargers.map((charger) => charger.id),
       reservations,

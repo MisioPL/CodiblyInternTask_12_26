@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { usePlan } from '../../api/chargingPlan';
+import { useChargers } from '../../api/reservations';
+import { groupByCity } from '../../lib/chargers';
 
 import type { BookingRequest, PlanVariant, WindowParams } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
@@ -14,8 +16,8 @@ import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
 import { PlanBookingDialog } from './PlanBookingDialog';
 import { PlanBookingStatus } from './PlanBookingStatus';
-import { PlanControls } from './PlanControls';
-import { MAX_PARTS, readyByInstant } from './planInput';
+import { PlanControls, type PlanMode } from './PlanControls';
+import { MAX_PARTS, readyByInstant, stayRange, type ReadyByProblem } from './planInput';
 import { PlanVariantCard } from './PlanVariantCard';
 import { usePlanBooking } from './usePlanBooking';
 
@@ -37,10 +39,21 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
   const [readyByDate, setReadyByDate] = useState('');
   const [readyByTime, setReadyByTime] = useState('00:00');
   const [maxParts, setMaxParts] = useState(MAX_PARTS);
+  const [city, setCity] = useState('');
+  const [mode, setMode] = useState<PlanMode>('deadline');
+  const [stayHours, setStayHours] = useState(params.hours);
 
   const now = useNow();
-  const ready = readyByInstant(readyByDate, readyByTime, timeZone, now);
-  const plan = usePlan('iso' in ready ? { ...params, readyBy: ready.iso, maxParts } : null);
+  const chargers = useChargers();
+  const cities = [...groupByCity(chargers.data ?? []).keys()];
+  // The stay cannot be shorter than the charge itself.
+  const stay = Math.max(stayHours, params.hours);
+  const range = ((): { from: string | null; readyBy: string | null } | { problem: ReadyByProblem } => {
+    if (mode === 'stay') return stayRange(readyByDate, readyByTime, stay, timeZone, now);
+    const ready = readyByInstant(readyByDate, readyByTime, timeZone, now);
+    return 'problem' in ready ? ready : { from: null, readyBy: ready.iso };
+  })();
+  const plan = usePlan('problem' in range ? null : { ...params, ...range, city: city || null, maxParts });
   const { book, asking, cancelAsking, reserve, bookAsked } = usePlanBooking(onBook);
   const codeOf = useChargerCode();
 
@@ -59,22 +72,30 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
       <p className="hint">{t('plan.intro')}</p>
 
       <PlanControls
-        readyByDate={readyByDate}
-        onReadyByDate={setReadyByDate}
-        readyByTime={readyByTime}
-        onReadyByTime={setReadyByTime}
+        cities={cities}
+        city={city}
+        onCity={setCity}
+        mode={mode}
+        onMode={setMode}
+        date={readyByDate}
+        onDate={setReadyByDate}
+        time={readyByTime}
+        onTime={setReadyByTime}
+        stayHours={stay}
+        onStayHours={setStayHours}
+        minStayHours={params.hours}
         maxParts={maxParts}
         onMaxParts={setMaxParts}
         minDate={dateInZone(now, timeZone)}
         maxDate={dateInZone(new Date(now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS), timeZone)}
       />
 
-      {'problem' in ready && (
+      {'problem' in range && (
         <p role="alert" className="warning">
-          {t(READY_BY_PROBLEM_KEYS[ready.problem])}
+          {t(READY_BY_PROBLEM_KEYS[range.problem])}
         </p>
       )}
-      {'iso' in ready && plan.isPending && <Skeleton label={t('plan.checking')} height={96} />}
+      {!('problem' in range) && plan.isPending && <Skeleton label={t('plan.checking')} height={96} />}
       {plan.isError && (
         <div className="error" role="alert">
           <p>{getErrorMessage(plan.error, t)}</p>

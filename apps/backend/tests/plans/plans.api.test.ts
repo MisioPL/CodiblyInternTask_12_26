@@ -214,6 +214,44 @@ describe('GET /api/charging-plan', () => {
     });
   });
 
+  describe('city and start', () => {
+    it('plans only in the chosen city', async () => {
+      const res = await setup({ chargers: TWO_CITIES }).plan('hours=2&city=Manchester');
+
+      expect(res.status).toBe(200);
+      for (const variant of res.body.variants) {
+        expect(variant.city).toBe('Manchester');
+        for (const part of variant.parts) expect(part.chargerId).toBe(CHARGER_2);
+      }
+    });
+
+    it('rejects a city without chargers', async () => {
+      const res = await setup().plan('hours=2&city=Paris');
+
+      expect(res.status).toBe(422);
+      expect(res.body.code).toBe('UNKNOWN_CITY');
+    });
+
+    it('starts no earlier than the requested start', async () => {
+      const res = await setup().plan('hours=2&from=2026-12-05T05:00:00Z');
+
+      expect(res.status).toBe(200);
+      for (const part of res.body.variants[0].parts) {
+        expect(new Date(part.start).getTime()).toBeGreaterThanOrEqual(
+          new Date('2026-12-05T05:00:00Z').getTime(),
+        );
+      }
+      expect(res.body.variants[0].parts[0].start).toBe(SECOND_PEAK[0]);
+    });
+
+    it('rejects a start more than 31 days ahead', async () => {
+      const res = await setup().plan('hours=2&from=2027-02-01T00:00:00Z');
+
+      expect(res.status).toBe(422);
+      expect(res.body.code).toBe('TOO_FAR');
+    });
+  });
+
   describe('time', () => {
     it('starts no earlier than the next full hour after now', async () => {
       // Slots 20-23 (10:00-12:00Z) are the peak; at 10:30 only the hour from 11:00 is left.

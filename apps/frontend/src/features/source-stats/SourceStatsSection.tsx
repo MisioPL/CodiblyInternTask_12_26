@@ -18,9 +18,9 @@ export function SourceStatsSection() {
   const [fuels, setFuels] = useState<Fuel[]>(DEFAULT_FUELS);
   const { data, error, isPending, isError, isFetching, refetch } = useEnergyIntervals();
 
-  const [chosen, setChosen] = useState<Measure[]>(['mix']);
+  const [chosen, setChosen] = useState<Measure>('mix');
   // The share in the clean energy needs a clean source; with none chosen the share in the mix is shown.
-  const measures = usableMeasures(chosen, fuels);
+  const measures = usableMeasures([chosen], fuels);
 
   const rows = data ? toStatsRows(data.intervals, fuels) : [];
   // The summary is of the first share that is shown.
@@ -30,7 +30,11 @@ export function SourceStatsSection() {
     <section aria-labelledby="source-stats-title">
       <h2 id="source-stats-title">{t('stats.title')}</h2>
       <SourceSelector value={fuels} onChange={setFuels} />
-      <MeasureToggle value={measures} onChange={setChosen} cleanAvailable={hasCleanSource(fuels)} />
+      <MeasureToggle
+        value={measures[0] ?? 'mix'}
+        onChange={setChosen}
+        cleanAvailable={hasCleanSource(fuels)}
+      />
 
       {isPending && <Skeleton label={t('common.loadingData')} height={340} />}
       {isError && (

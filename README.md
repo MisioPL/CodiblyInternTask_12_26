@@ -91,7 +91,7 @@ Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszuk
 | `GET /api/energy/intervals` | sloty 30-minutowe z udziałem każdego źródła |
 | `GET /api/charging-window?hours=3&sources=wind,solar` | najlepsze okno + kontekst ±6 h + porównanie + `ties` (pozostałe okna o takim samym udziale, do 5) |
 | `GET /api/charging-window/available?hours=3&sources=…` | okno z dostępnością: idealne, najlepsze wolne, krótszy wolny fragment |
-| `GET /api/charging-plan?hours=4&readyBy=…&maxParts=3&sources=…` | plan z przerwami: do 3 wariantów (ciągły, z przerwami na jednej ładowarce, z przerwami i zmianą ładowarki w obrębie miasta), każdy tylko jeśli czystszy od prostszych |
+| `GET /api/charging-plan?hours=4&readyBy=…&from=…&city=…&maxParts=3&sources=…` | plan z przerwami (opcjonalnie od danej chwili `from`, do `readyBy`, tylko w jednym mieście `city`; nieznane miasto to 422 `UNKNOWN_CITY`): do 3 wariantów (ciągły, z przerwami na jednej ładowarce, z przerwami i zmianą ładowarki w obrębie miasta), każdy tylko jeśli czystszy od prostszych |
 | `GET /api/chargers` | ładowarki |
 | `POST /api/accounts` | `{ login, password }`: zakłada konto i przejmuje rezerwacje tej przeglądarki (jej anonimowy token w `Authorization`), zwraca sesję |
 | `POST /api/accounts/anonymous` | wydaje przeglądarce bez konta podpisany token anonimowy z identyfikatorem wylosowanym przez serwer (ważny 365 dni) |
@@ -103,7 +103,7 @@ Moduły backendu mają warstwy router → serwis → repozytorium. Logika wyszuk
 | `POST /api/reservation-plans` | `{ parts: [{ chargerId, start, hours }, …] }` (2–3 części): wszystkie części w jednej transakcji albo żadna |
 | `DELETE /api/reservations/:id` | anulowanie własnej rezerwacji, która jeszcze się nie zaczęła (`422 ALREADY_STARTED` dla trwającej i minionej); część planu usuwa jego części, które jeszcze się nie zaczęły; sprawdzenie i usunięcie to jeden krok w transakcji |
 
-Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`. Frontend sprawdza też kształt każdej odpowiedzi schematem Zod (typy aplikacji wynikają z tych schematów), a odpowiedź o nieoczekiwanym kształcie to błąd `INVALID_RESPONSE`, a nie dane na ekranie. Zapytanie bez odpowiedzi serwera przez 2 minuty kończy się błędem `TIMEOUT` (limit jest dłuższy niż minuta, którą potrzebuje uśpiony darmowy hosting, więc pierwsze wolne zapytanie jeszcze działa). Kody: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 401 `INVALID_CREDENTIALS` / `INVALID_SESSION`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części) / `LOGIN_TAKEN` / `BROWSER_ALREADY_LINKED`, 422 `UNKNOWN_CHARGER` (ładowarka z ciała zapytania nie istnieje) / `IN_PAST` / `TOO_FAR` / `TOO_MANY_RESERVATIONS` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
+Wszystkie czasy w API i bazie są w UTC (ISO 8601); frontend tylko formatuje. Błędy mają jeden format `{ code, message, details? }`, a frontend tłumaczy je po `code`. Frontend sprawdza też kształt każdej odpowiedzi schematem Zod (typy aplikacji wynikają z tych schematów), a odpowiedź o nieoczekiwanym kształcie to błąd `INVALID_RESPONSE`, a nie dane na ekranie. Zapytanie bez odpowiedzi serwera przez 2 minuty kończy się błędem `TIMEOUT` (limit jest dłuższy niż minuta, którą potrzebuje uśpiony darmowy hosting, więc pierwsze wolne zapytanie jeszcze działa). Kody: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND`, 401 `INVALID_CREDENTIALS` / `INVALID_SESSION`, 409 `SLOT_TAKEN` (z podpowiedziami; przy planie `details.parts` wskazuje zajęte części) / `LOGIN_TAKEN` / `BROWSER_ALREADY_LINKED`, 422 `UNKNOWN_CHARGER` (ładowarka z ciała zapytania nie istnieje) / `UNKNOWN_CITY` (plan w mieście bez ładowarek) / `IN_PAST` / `TOO_FAR` / `TOO_MANY_RESERVATIONS` / `NOT_ENOUGH_DATA` / `INVALID_PLAN`, 429 `RATE_LIMITED`, 502 `UPSTREAM_ERROR`.
 
 ## Decyzje projektowe
 
@@ -151,11 +151,11 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2354 testy w 51 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 804 testy w 49 plikach.
+Stan: backend 2358 testów w 51 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 817 testów w 49 plikach.
 
 ## Dodatki ponad wymagania
 
-- Wykres statystyk źródła (przełącznik „udział w miksie” / „udział w czystej energii”, można zaznaczyć oba; linia dla każdego wybranego źródła i krzywa „Razem”, luki jako przerwy, min/max/średnia dla wyboru, suwak pod wykresem do przesuwania się po wszystkich dniach z okienkiem dat widocznym tylko podczas ruszania suwakiem, opisy punktów zasłaniają legendę).
+- Wykres statystyk źródła (przełącznik „udział w miksie” / „udział w czystej energii”, jedno na raz; linia dla każdego wybranego źródła i krzywa „Razem”, luki jako przerwy, min/max/średnia dla wyboru, suwak pod wykresem do przesuwania się po wszystkich dniach z okienkiem dat widocznym tylko podczas ruszania suwakiem, opisy punktów zasłaniają legendę).
 - Okno ładowania z dostępnością ładowarek: idealne, najlepsze wolne i najdłuższy wolny fragment idealnego okna, z rezerwacją jednym kliknięciem.
 - Kalendarz moich rezerwacji (FullCalendar): tylko moje, do trzech jednocześnie obok siebie, reszta pod „+N” w rozwijanym oknie; szczegóły i anulowanie z kalendarza. Zajętość innych jest na wykresie Gantta.
 - Plan z przerwami: porównanie wariantów z różnicą w punktach procentowych i rezerwacja całego planu jednym przyciskiem; część planu na liście rezerwacji („część 1 z 2”), „Anuluj plan” usuwa wszystkie części.

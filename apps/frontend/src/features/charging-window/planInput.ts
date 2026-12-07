@@ -27,6 +27,31 @@ export function readyByInstant(
   return { iso: instant.toISOString() };
 }
 
+export const MAX_STAY_HOURS = 72;
+
+export interface PlanRange {
+  from: string | null;
+  readyBy: string | null;
+}
+
+// A stay: the car is plugged in at the start and has to be ready after the given number of hours.
+// Like a reservation, the start has to be in the future and at most MAX_RESERVATION_AHEAD_DAYS ahead.
+export function stayRange(
+  date: string,
+  time: string,
+  hours: number,
+  timeZone: string,
+  now: Date,
+): PlanRange | { problem: ReadyByProblem } {
+  if (date === '') return { from: null, readyBy: null };
+  const [hour, minute] = (time || '00:00').split(':').map(Number);
+  const start = zonedToUtc(date, hour ?? 0, timeZone, minute ?? 0);
+  if (!start) return { problem: 'INVALID_HOUR' };
+  if (start.getTime() < now.getTime()) return { problem: 'IN_PAST' };
+  if (start.getTime() > now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS) return { problem: 'TOO_FAR' };
+  return { from: start.toISOString(), readyBy: new Date(start.getTime() + hours * 3_600_000).toISOString() };
+}
+
 // The parts that were taken, as the server reports them (positions in the request, from 0).
 export function takenParts(error: unknown): number[] {
   if (!(error instanceof ApiError) || error.code !== 'SLOT_TAKEN') return [];
