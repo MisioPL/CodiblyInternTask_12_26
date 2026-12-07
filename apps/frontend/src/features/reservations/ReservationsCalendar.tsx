@@ -18,6 +18,11 @@ import { validRangeFor, viewLimits } from './viewRange';
 // Stable references: FullCalendar re-initialises, and reports its dates again, when a prop changes.
 const LOCALES = [plLocale];
 
+// At most this many reservations of the same time are drawn side by side; the rest is behind a
+// "+N" link that opens the whole list.
+const MAX_SIDE_BY_SIDE = 3;
+const moreLinkContent = (arg: { num: number }) => `+${arg.num}`;
+
 // The visible range as FullCalendar reports it: dates whose UTC fields hold the wall clock.
 interface WallRange {
   start: Date;
@@ -61,7 +66,14 @@ export default function ReservationsCalendar({ jump = null }: { jump?: DayJump |
   const events = useMemo(
     () => [
       pastBackground(now, timeZone),
-      ...toCalendarEvents(calendar.data ?? [], chargers.data ?? [], timeZone, t, now),
+      // The calendar is only mine: what is taken by others is on the chart of the chargers.
+      ...toCalendarEvents(
+        (calendar.data ?? []).filter((entry) => entry.mine),
+        chargers.data ?? [],
+        timeZone,
+        t,
+        now,
+      ),
     ],
     [calendar.data, chargers.data, timeZone, t, now],
   );
@@ -123,6 +135,11 @@ export default function ReservationsCalendar({ jump = null }: { jump?: DayJump |
         headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
         buttonText={buttonText}
         events={events}
+        slotEventOverlap={false}
+        eventMaxStack={MAX_SIDE_BY_SIDE}
+        dayMaxEvents={MAX_SIDE_BY_SIDE}
+        moreLinkClick="popover"
+        moreLinkContent={moreLinkContent}
         datesSet={handleDatesSet}
         eventClick={handleEventClick}
       />

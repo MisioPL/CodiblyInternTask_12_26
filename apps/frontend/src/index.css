@@ -1073,3 +1073,24 @@ button:disabled {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* The slider under the chart of a source: coloured like the rest of the page, in both themes. */
+.recharts-brush > rect:first-child {
+  fill: var(--bg);
+  stroke: var(--border);
+}
+
+.recharts-brush-slide {
+  fill: var(--accent);
+  fill-opacity: 0.25;
+  stroke: var(--accent);
+}
+
+.recharts-brush-traveller rect {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.recharts-brush-texts text {
+  fill: var(--text);
+}

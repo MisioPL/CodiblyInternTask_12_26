@@ -74,7 +74,9 @@ describe('ReservationsCalendar', () => {
     const { rerender } = renderWithProviders(<ReservationsCalendar />);
     await waitFor(() => expect(calendarFroms(fetchMock).length).toBeGreaterThan(0));
 
-    rerender(<ReservationsCalendar jump={{ id: 1, date: '2026-12-16' }} />);
+    rerender(
+      <ReservationsCalendar jump={{ id: 1, date: '2026-12-16', center: '2026-12-16T10:00:00.000Z' }} />,
+    );
 
     // The week of Wednesday 16.12 starts on Monday 14.12.
     await waitFor(() => expect(calendarFroms(fetchMock).at(-1)).toBe('2026-12-14T00:00:00.000Z'));
@@ -82,14 +84,15 @@ describe('ReservationsCalendar', () => {
 
   describe('past and present', () => {
     it('draws a reservation that is over in its own colours, mine and other', async () => {
-      // BUSY: mine on 02.12 10:00-12:00 and somebody else's on 03.12 14:00-15:00. Both are over.
+      // BUSY: mine on 02.12 10:00-12:00 and somebody else's on 03.12 14:00-15:00. Both are over,
+      // but only mine is drawn.
       vi.setSystemTime(new Date('2026-12-04T12:00:00.000Z'));
       stubBackend();
       const { container } = renderWithProviders(<ReservationsCalendar />);
 
-      await waitFor(() => expect(container.querySelectorAll('.booking--over')).toHaveLength(2));
+      await waitFor(() => expect(container.querySelectorAll('.booking--over')).toHaveLength(1));
       expect(container.querySelector('.booking--over.booking--mine')).not.toBeNull();
-      expect(container.querySelector('.booking--over.booking--other')).not.toBeNull();
+      expect(container.querySelector('.booking--other')).toBeNull();
       expect(container.querySelector('.booking--live')).toBeNull();
     });
 
@@ -100,7 +103,7 @@ describe('ReservationsCalendar', () => {
 
       await waitFor(() => expect(container.querySelectorAll('.booking--live')).toHaveLength(1));
       expect(container.querySelector('.booking--live')).toHaveClass('booking--mine');
-      expect(container.querySelector('.booking--upcoming.booking--other')).not.toBeNull();
+      expect(container.querySelector('.booking--other')).toBeNull();
     });
   });
 
@@ -170,20 +173,14 @@ describe('ReservationsCalendar', () => {
     expect(url.searchParams.get('to')).toBe('2026-12-07T00:00:00.000Z');
   });
 
-  it('shows own and other bookings with the charger code', async () => {
+  it('shows only my bookings, with the charger code', async () => {
     stubBackend();
     renderWithProviders(<ReservationsCalendar />);
 
-    expect(await screen.findByText('EV-01 (moja)')).toBeInTheDocument();
-    expect(await screen.findByText('EV-02 (zajęta)')).toBeInTheDocument();
-  });
-
-  it('gives own and other bookings different styles', async () => {
-    stubBackend();
-    renderWithProviders(<ReservationsCalendar />);
-
-    expect((await screen.findByText('EV-01 (moja)')).closest('.fc-event')).toHaveClass('booking--mine');
-    expect((await screen.findByText('EV-02 (zajęta)')).closest('.fc-event')).toHaveClass('booking--other');
+    const mine = await screen.findByText('EV-01 (moja)');
+    expect(mine.closest('.fc-event')).toHaveClass('booking--mine');
+    // The booking of somebody else (EV-02, 03.12) is in the same answer, and is left out.
+    expect(screen.queryByText(/EV-02/)).not.toBeInTheDocument();
   });
 
   it('shows details and a cancel button when an own booking is clicked', async () => {
@@ -196,15 +193,6 @@ describe('ReservationsCalendar', () => {
     expect(details).toHaveTextContent('EV-01');
     expect(details).toHaveTextContent('Londyn');
     expect(within(details).getByRole('button', { name: 'Anuluj rezerwację' })).toBeEnabled();
-  });
-
-  it("shows nothing for somebody else's booking", async () => {
-    stubBackend();
-    renderWithProviders(<ReservationsCalendar />);
-
-    await userEvent.click(await screen.findByText('EV-02 (zajęta)'));
-
-    expect(screen.queryByRole('button', { name: 'Anuluj rezerwację' })).not.toBeInTheDocument();
   });
 
   it('cancels the selected reservation', async () => {

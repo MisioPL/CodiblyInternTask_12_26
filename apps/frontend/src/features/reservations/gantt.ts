@@ -1,6 +1,6 @@
 import { formatTime } from '../../lib/format';
 import { DAY_MS, HOUR_MS } from '../../lib/time';
-import { zonedToUtc } from '../../lib/timeZone';
+import { minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 
 export interface DayRange {
   from: Date;
@@ -27,6 +27,17 @@ export function dayRange(date: string, timeZone: string): DayRange | null {
   const from = startOfDay(date, timeZone);
   const to = startOfDay(shiftDate(date, 1), timeZone);
   return from && to ? { from, to } : null;
+}
+
+// How much time a chart centred on a reservation covers, half of it before the middle and half after.
+export const CENTERED_SPAN_HOURS = 24;
+
+// The time around a middle instant: the middle is the centre of the chart, with the same time
+// before it as after it.
+export function centeredRange(center: Date | number, spanHours = CENTERED_SPAN_HOURS): DayRange {
+  const middle = typeof center === 'number' ? center : center.getTime();
+  const half = (spanHours * HOUR_MS) / 2;
+  return { from: new Date(middle - half), to: new Date(middle + half) };
 }
 
 export interface Placement {
@@ -58,6 +69,24 @@ export function hourTicks(range: DayRange, timeZone: string, step = 3): Tick[] {
   const ticks: Tick[] = [];
   for (let offset = 0; offset * HOUR_MS < total; offset += step) {
     const instant = range.from.getTime() + offset * HOUR_MS;
+    ticks.push({
+      left: ((instant - range.from.getTime()) / total) * 100,
+      label: formatTime(instant, timeZone),
+    });
+  }
+  return ticks;
+}
+
+const HALF_HOUR_MS = HOUR_MS / 2;
+
+// A label at every full `step` hours of the wall clock (00:00, 03:00, ...) that falls inside the
+// range. For a range that does not start at midnight the first label is not at its left edge.
+export function alignedTicks(range: DayRange, timeZone: string, step = 3): Tick[] {
+  const total = range.to.getTime() - range.from.getTime();
+  const ticks: Tick[] = [];
+  const first = Math.ceil(range.from.getTime() / HALF_HOUR_MS) * HALF_HOUR_MS;
+  for (let instant = first; instant < range.to.getTime(); instant += HALF_HOUR_MS) {
+    if (minuteOfDayInZone(instant, timeZone) % (step * 60) !== 0) continue;
     ticks.push({
       left: ((instant - range.from.getTime()) / total) * 100,
       label: formatTime(instant, timeZone),

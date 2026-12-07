@@ -139,7 +139,7 @@ describe('SourceStatsSection', () => {
   });
 
   describe('the chart as a table for a screen reader', () => {
-    it('has a row per slot with data and a column for the share of the source in the mix and in the clean energy', async () => {
+    it('has a row per slot with data and a column for the share of the source in the mix', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
 
       renderWithProviders(<SourceStatsSection />);
@@ -160,7 +160,7 @@ describe('SourceStatsSection', () => {
       }
     });
 
-    it('adds the total as a column when several sources are chosen', async () => {
+    it('has one column for each chosen source, and no total', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(makeIntervals())));
       renderWithProviders(<SourceStatsSection />);
       await screen.findByRole('table');
@@ -168,7 +168,10 @@ describe('SourceStatsSection', () => {
       await userEvent.click(screen.getByRole('checkbox', { name: 'Gaz' }));
 
       const table = await screen.findByRole('table', { name: /Gaz/ });
-      expect(within(table).getByRole('columnheader', { name: /^Razem:/ })).toBeInTheDocument();
+      expect(within(table).queryByRole('columnheader', { name: /^Razem:/ })).not.toBeInTheDocument();
+      expect(
+        within(table).getByRole('columnheader', { name: 'Wiatr – udział w miksie' }),
+      ).toBeInTheDocument();
       expect(within(table).getByRole('columnheader', { name: 'Gaz – udział w miksie' })).toBeInTheDocument();
     });
   });

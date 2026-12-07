@@ -63,20 +63,24 @@ describe('ReservationsGantt', () => {
     expect(url!.searchParams.get('to')).toBe('2026-12-06T00:00:00.000Z');
   });
 
-  it('goes to the day of the window that was booked, again with every new click', async () => {
+  it('centres on the window that was booked, again with every new click', async () => {
     const fetchMock = stub();
-    const { rerender } = renderWithProviders(<ReservationsGantt jump={{ id: 1, date: '2026-12-10' }} />);
+    const { rerender } = renderWithProviders(
+      <ReservationsGantt jump={{ id: 1, date: '2026-12-10', center: '2026-12-10T10:00:00.000Z' }} />,
+    );
     await screen.findByText('LON-01');
 
-    expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('from')).toBe('2026-12-10T00:00:00.000Z');
+    // 24 hours around the middle of the window: 12 before 10:00 and 12 after it.
+    expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('from')).toBe('2026-12-09T22:00:00.000Z');
+    expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('to')).toBe('2026-12-10T22:00:00.000Z');
 
     await userEvent.click(screen.getByRole('button', { name: 'Następny dzień' }));
     await waitFor(() =>
-      expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('from')).toBe('2026-12-11T00:00:00.000Z'),
+      expect(calendarUrls(fetchMock).at(-1)!.searchParams.get('from')).toBe('2026-12-10T22:00:00.000Z'),
     );
 
     // The day of 10.12 is in the cache already, so what shows that it was shown again is the date.
-    rerender(<ReservationsGantt jump={{ id: 2, date: '2026-12-10' }} />);
+    rerender(<ReservationsGantt jump={{ id: 2, date: '2026-12-10', center: '2026-12-10T10:00:00.000Z' }} />);
     await waitFor(() => expect(screen.getByLabelText('Dzień')).toHaveValue('10.12.26'));
   });
 

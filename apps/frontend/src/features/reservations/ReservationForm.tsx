@@ -14,7 +14,7 @@ import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
 import { ChargerPicker } from './ChargerPicker';
 import { ForecastWarning } from './ForecastWarning';
-import { dayRange, hourTicks } from './gantt';
+import { alignedTicks, centeredRange, dayRange, hourTicks } from './gantt';
 import { SlotFields } from './SlotFields';
 import { SuggestionList } from './SuggestionList';
 import {
@@ -61,8 +61,11 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const forecastEnd = useForecastEnd().data;
   const calendar = useCalendar(slot ? { from: slot.start, to: slot.end } : null);
 
-  // The chosen day on each charger's own chart, with the new reservation drawn on it.
-  const day = dayRange(date, timeZone);
+  // Each charger's own chart, with the new reservation drawn in the middle of it and the time
+  // before and after. Without a valid slot it shows the chosen day.
+  const day = slot
+    ? centeredRange((slot.start.getTime() + slot.end.getTime()) / 2)
+    : dayRange(date, timeZone);
   const dayCalendar = useCalendar(day);
   const draft = slot ? { start: slot.start.toISOString(), end: slot.end.toISOString() } : null;
 
@@ -147,7 +150,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
         busy={busy}
         selectedIsBusy={selectedIsBusy}
         day={day}
-        ticks={day ? hourTicks(day, timeZone) : []}
+        ticks={day ? (slot ? alignedTicks(day, timeZone) : hourTicks(day, timeZone)) : []}
         now={now}
         dayEntries={dayCalendar.data}
         draft={draft}

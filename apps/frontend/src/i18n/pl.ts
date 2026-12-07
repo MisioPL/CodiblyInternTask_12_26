@@ -188,10 +188,10 @@ export const pl = {
   'reservations.cancelPlanHint': 'Anulowanie usunie części planu, które jeszcze się nie zaczęły.',
   'reservations.cancelLabel': 'Anuluj rezerwację {code} {range}',
 
-  'calendar.title': 'Kalendarz zajętości',
+  'calendar.title': 'Kalendarz moich rezerwacji',
   'calendar.loading': 'Ładowanie kalendarza…',
   'calendar.hint':
-    'Zajęte terminy wszystkich ładowarek. Twoje rezerwacje są zielone; kliknij je, aby zobaczyć szczegóły. Godziny w czasie {zone}.',
+    'Tylko Twoje rezerwacje; kliknij którąś, aby zobaczyć szczegóły. Gdy w jednym terminie jest ich więcej niż trzy, reszta jest pod „+N”. Godziny w czasie {zone}.',
   'calendar.today': 'Dziś',
   'calendar.week': 'Tydzień',
   'calendar.month': 'Miesiąc',
@@ -227,7 +227,6 @@ export const pl = {
   'stats.title': 'Statystyki źródła energii',
   'stats.source': 'Źródło energii',
   'stats.chartLabelMany': 'Udział źródeł {fuel} w kolejnych godzinach',
-  'stats.seriesTotal': 'Razem: {fuel}',
   'stats.summaryOfMany': 'Podsumowanie dotyczy sumy zaznaczonych źródeł.',
   'sources.selectAll': 'Zaznacz wszystkie',
   'sources.clear': 'Wyczyść (zostaje jedno)',
@@ -238,7 +237,6 @@ export const pl = {
   'stats.min': 'Minimum',
   'stats.chartLabel': 'Udział źródła {fuel} w kolejnych godzinach',
   'stats.seriesMix': '{fuel} – udział w miksie',
-  'stats.seriesClean': '{fuel} – udział w czystej energii',
 } as const;
 
 export type MessageKey = keyof typeof pl;

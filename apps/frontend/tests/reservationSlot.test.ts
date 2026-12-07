@@ -108,6 +108,7 @@ describe('prefillFromWindow', () => {
   it('keeps a full-hour start as it is', () => {
     expect(prefillFromWindow({ start: '2026-12-05T04:00:00.000Z' }, 3, LONDON, 1)).toEqual({
       id: 1,
+      center: '2026-12-05T05:30:00.000Z',
       date: '2026-12-05',
       minutes: 240,
       hours: 3,
@@ -117,6 +118,7 @@ describe('prefillFromWindow', () => {
   it('keeps a half-hour start as it is', () => {
     expect(prefillFromWindow({ start: '2026-12-05T03:30:00.000Z' }, 2, LONDON, 7)).toEqual({
       id: 7,
+      center: '2026-12-05T04:30:00.000Z',
       date: '2026-12-05',
       minutes: 210,
       hours: 2,

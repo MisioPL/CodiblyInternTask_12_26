@@ -151,15 +151,15 @@ Testy są warstwowe i najwięcej uwagi dostały tam, gdzie błąd kosztuje najwi
 - **Wspólne wartości obu aplikacji** (limity długości ładowania, liczby części planu, wyprzedzenia rezerwacji, krok startu, lista paliw) leżą w `shared/domain.json`. Każda aplikacja trzyma je w swoim kodzie (osobne buildy na Renderze), a test w każdej z nich przypomina o rozjeździe: zmiana wartości w jednym miejscu wymusza zmianę w pozostałych dwóch.
 - **CI (GitHub Actions)** uruchamia lint, sprawdzenie formatu (Prettier), typy, testy i build obu aplikacji.
 
-Stan: backend 2354 testy w 51 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 785 testów w 48 plikach.
+Stan: backend 2354 testy w 51 plikach (w tym 1500 przypadków generowanych z ustalonym ziarnem), frontend 787 testów w 48 plikach.
 
 ## Dodatki ponad wymagania
 
-- Wykres statystyk źródła (% miksu i % czystej energii, luki jako przerwy, min/max/średnia).
+- Wykres statystyk źródła (linia udziału w miksie dla każdego wybranego źródła, luki jako przerwy, min/max/średnia dla wyboru, suwak pod wykresem do przesuwania się po wszystkich dniach).
 - Okno ładowania z dostępnością ładowarek: idealne, najlepsze wolne i najdłuższy wolny fragment idealnego okna, z rezerwacją jednym kliknięciem.
-- Kalendarz zajętości (FullCalendar), moje rezerwacje wyróżnione, szczegóły i anulowanie z kalendarza.
+- Kalendarz moich rezerwacji (FullCalendar): tylko moje, do trzech jednocześnie obok siebie, reszta pod „+N” w rozwijanym oknie; szczegóły i anulowanie z kalendarza. Zajętość innych jest na wykresie Gantta.
 - Plan z przerwami: porównanie wariantów z różnicą w punktach procentowych i rezerwacja całego planu jednym przyciskiem; część planu na liście rezerwacji („część 1 z 2”), „Anuluj plan” usuwa wszystkie części.
-- Wykres Gantta (jeden dzień, wiersz na ładowarkę, grupy po mieście, moje rezerwacje wyróżnione, godziny w wybranej strefie, także w dni zmiany czasu). Zrobiony w CSS, bez biblioteki.
+- Wykres Gantta (jeden dzień albo 24 godziny wokół rezerwowanego okna, które jest na środku osi, wiersz na ładowarkę, grupy po mieście, moje rezerwacje wyróżnione, godziny w wybranej strefie, także w dni zmiany czasu). Zrobiony w CSS, bez biblioteki.
 - Podpowiedzi przy kolizji (najbliższy wolny termin i inne wolne ładowarki, najpierw z tego samego miasta), klikalne.
 - Konta z loginem i hasłem (opcjonalne), przejmujące dotychczasowe rezerwacje przeglądarki.
 - Wybór wielu źródeł energii w statystykach (suma, z wykresem każdego) i w oknie ładowania.

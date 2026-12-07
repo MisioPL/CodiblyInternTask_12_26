@@ -190,10 +190,10 @@ export const en: Messages = {
   'reservations.cancelPlanHint': 'Cancelling removes the parts of the plan that have not started yet.',
   'reservations.cancelLabel': 'Cancel reservation {code} {range}',
 
-  'calendar.title': 'Occupancy calendar',
+  'calendar.title': 'Calendar of my reservations',
   'calendar.loading': 'Loading calendar…',
   'calendar.hint':
-    'Taken times of all chargers. Your reservations are green; click one to see details. Times in {zone}.',
+    'Only your reservations; click one to see details. When more than three share a time, the rest is behind “+N”. Times in {zone}.',
   'calendar.today': 'Today',
   'calendar.week': 'Week',
   'calendar.month': 'Month',
@@ -229,7 +229,6 @@ export const en: Messages = {
   'stats.title': 'Energy source statistics',
   'stats.source': 'Energy source',
   'stats.chartLabelMany': 'Share of {fuel} in the following hours',
-  'stats.seriesTotal': 'Total: {fuel}',
   'stats.summaryOfMany': 'The summary is for the sum of the selected sources.',
   'sources.selectAll': 'Select all',
   'sources.clear': 'Clear (keeps one)',
@@ -241,5 +240,4 @@ export const en: Messages = {
   'stats.min': 'Minimum',
   'stats.chartLabel': 'Share of {fuel} over the coming hours',
   'stats.seriesMix': '{fuel} – share of the mix',
-  'stats.seriesClean': '{fuel} – share of clean energy',
 };

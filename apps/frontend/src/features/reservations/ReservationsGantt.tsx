@@ -8,9 +8,10 @@ import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDayLabel } from '../../lib/format';
 import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
+import { DAY_MS } from '../../lib/time';
 import { useNow } from '../../lib/useNow';
 import { DayAxis, DayTrack } from './DayTrack';
-import { dayRange, hourTicks, shiftDate } from './gantt';
+import { alignedTicks, centeredRange, dayRange, hourTicks, shiftDate } from './gantt';
 import type { DayJump } from './slot';
 import { clampDate, isPastDay, viewLimits } from './viewRange';
 
@@ -20,22 +21,31 @@ export function ReservationsGantt({ jump = null }: { jump?: DayJump | null }) {
   const { timeZone } = useTimeZone();
   // The day is picked by its date; "today" follows the zone in use until a date is chosen.
   const [picked, setPicked] = useState<string | null>(null);
-  // Booking a found window shows the day of that window (adjusted while rendering, not in an effect).
+  // Booking a found window centres the chart on that window, with the time before and after it
+  // (adjusted while rendering, not in an effect). Picking a day goes back to whole days.
+  const [focus, setFocus] = useState<Date | null>(null);
   const [jumpedTo, setJumpedTo] = useState(0);
   if (jump && jump.id !== jumpedTo) {
     setJumpedTo(jump.id);
-    setPicked(jump.date);
+    setPicked(null);
+    setFocus(new Date(jump.center));
   }
   const now = useNow();
   const limits = viewLimits(now, timeZone);
   // Kept inside the limits, also when the zone changes and moves what "today" is.
-  const date = clampDate(picked ?? dateInZone(now, timeZone), limits);
-  const range = dayRange(date, timeZone);
+  const date = clampDate(focus ? dateInZone(focus, timeZone) : (picked ?? dateInZone(now, timeZone)), limits);
+  const range = focus ? centeredRange(focus) : dayRange(date, timeZone);
+  const pickDay = (next: string | null) => {
+    setFocus(null);
+    setPicked(next);
+  };
+  const move = (days: number) =>
+    focus ? setFocus(new Date(focus.getTime() + days * DAY_MS)) : pickDay(shiftDate(date, days));
 
   const chargers = useChargers();
   const calendar = useCalendar(range);
 
-  const ticks = range ? hourTicks(range, timeZone) : [];
+  const ticks = range ? (focus ? alignedTicks(range, timeZone) : hourTicks(range, timeZone)) : [];
   // A failing charger list is already reported by the reservation form above.
   const failure = calendar.error;
 
@@ -45,12 +55,7 @@ export function ReservationsGantt({ jump = null }: { jump?: DayJump | null }) {
       <p className="hint">{t('gantt.hint', { zone: timeZone })}</p>
 
       <div className="gantt__controls">
-        <button
-          type="button"
-          className="secondary"
-          disabled={date <= limits.min}
-          onClick={() => setPicked(shiftDate(date, -1))}
-        >
+        <button type="button" className="secondary" disabled={date <= limits.min} onClick={() => move(-1)}>
           {t('gantt.prevDay')}
         </button>
         <div className="field">
@@ -60,18 +65,13 @@ export function ReservationsGantt({ jump = null }: { jump?: DayJump | null }) {
             value={date}
             min={limits.min}
             max={limits.max}
-            onChange={(next) => next >= limits.min && next <= limits.max && setPicked(next)}
+            onChange={(next) => next >= limits.min && next <= limits.max && pickDay(next)}
           />
         </div>
-        <button
-          type="button"
-          className="secondary"
-          disabled={date >= limits.max}
-          onClick={() => setPicked(shiftDate(date, 1))}
-        >
+        <button type="button" className="secondary" disabled={date >= limits.max} onClick={() => move(1)}>
           {t('gantt.nextDay')}
         </button>
-        <button type="button" className="secondary" onClick={() => setPicked(null)}>
+        <button type="button" className="secondary" onClick={() => pickDay(null)}>
           {t('calendar.today')}
         </button>
       </div>

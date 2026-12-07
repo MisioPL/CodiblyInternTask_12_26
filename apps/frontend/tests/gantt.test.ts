@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   clashes,
+  alignedTicks,
+  centeredRange,
   dayRange,
   hourTicks,
   nowMarker,
@@ -148,5 +150,53 @@ describe('clashes', () => {
     expect(clashes(draft, [{ start: '2026-12-06T00:00:00.000Z', end: '2026-12-07T00:00:00.000Z' }])).toEqual([
       draft,
     ]);
+  });
+});
+
+describe('centeredRange', () => {
+  it('has the same time before the middle as after it, 24 hours in all', () => {
+    const range = centeredRange(new Date('2026-12-05T10:30:00.000Z'));
+
+    expect(range.from.toISOString()).toBe('2026-12-04T22:30:00.000Z');
+    expect(range.to.toISOString()).toBe('2026-12-05T22:30:00.000Z');
+  });
+
+  it('takes the number of hours it covers', () => {
+    const range = centeredRange(Date.parse('2026-12-05T10:00:00.000Z'), 6);
+
+    expect(range.from.toISOString()).toBe('2026-12-05T07:00:00.000Z');
+    expect(range.to.toISOString()).toBe('2026-12-05T13:00:00.000Z');
+  });
+});
+
+describe('alignedTicks', () => {
+  it('puts a label on every full third hour of the wall clock, not at the edge of the range', () => {
+    const range = centeredRange(new Date('2026-12-05T10:30:00.000Z'));
+
+    const ticks = alignedTicks(range, 'UTC');
+
+    expect(ticks.map((tick) => tick.label)).toEqual([
+      '00:00',
+      '03:00',
+      '06:00',
+      '09:00',
+      '12:00',
+      '15:00',
+      '18:00',
+      '21:00',
+    ]);
+    // The range starts at 22:30, so 00:00 is 1.5 hours (of 24) in; 10:30 is the middle.
+    expect(ticks[0]!.left).toBeCloseTo((1.5 / 24) * 100);
+    expect(ticks.find((tick) => tick.label === '09:00')!.left).toBeLessThan(50);
+    expect(ticks.find((tick) => tick.label === '12:00')!.left).toBeGreaterThan(50);
+  });
+
+  it('follows the wall clock of the zone', () => {
+    const range = centeredRange(new Date('2026-07-01T10:30:00.000Z'));
+
+    const labels = alignedTicks(range, 'Europe/London').map((tick) => tick.label);
+
+    expect(labels).toContain('12:00');
+    expect(labels).not.toContain('11:00');
   });
 });

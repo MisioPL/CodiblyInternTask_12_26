@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { suggestionSchema } from '../../api/schemas';
 import type { Suggestion } from '../../api/types';
-import { DAY_MS } from '../../lib/time';
+import { DAY_MS, HOUR_MS } from '../../lib/time';
 import { addHours, dateInZone, minuteOfDayInZone, zonedToUtc } from '../../lib/timeZone';
 
 export type SlotProblem = 'INVALID_HOUR' | 'IN_PAST' | 'TOO_FAR';
@@ -53,6 +53,8 @@ export function readSuggestions(details: unknown): Suggestion[] {
 export interface DayJump {
   id: number;
   date: string;
+  // The middle of the window (an ISO instant): the charts are centred on it.
+  center: string;
 }
 
 // What "book this window" puts into the reservation form.
@@ -75,6 +77,7 @@ export function prefillFromWindow(
 ): Prefill {
   return {
     id,
+    center: new Date(Date.parse(window.start) + (hours * HOUR_MS) / 2).toISOString(),
     date: dateInZone(window.start, timeZone),
     minutes: minuteOfDayInZone(window.start, timeZone),
     hours,
