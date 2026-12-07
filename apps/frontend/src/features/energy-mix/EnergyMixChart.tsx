@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { HiddenTable } from '../../components/HiddenTable';
 import type { DayMix, Fuel } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDayLabel, formatPercent } from '../../lib/format';
@@ -43,32 +44,29 @@ export function EnergyMixChart({ days }: { days: DayMix[] }) {
         </ResponsiveContainer>
       </div>
       {/* The chart is a picture for a screen reader; the same numbers as a table. */}
-      <div className="visually-hidden">
-        <table>
-          <caption>{t('energy.chartLabel')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('chart.day')}</th>
-              {FUEL_ORDER.map((fuel) => (
-                <th key={fuel} scope="col">
-                  {t(`fuel.${fuel}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((day) => (
-              <tr key={day.date}>
-                <th scope="row">{formatDayLabel(day.date, locale)}</th>
-                {FUEL_ORDER.map((fuel) => {
-                  const share = day.mix.find((entry) => entry.fuel === fuel);
-                  return <td key={fuel}>{share ? formatPercent(share.perc, locale) : '–'}</td>;
-                })}
-              </tr>
+      <HiddenTable caption={t('energy.chartLabel')}>
+        <thead>
+          <tr>
+            <th scope="col">{t('chart.day')}</th>
+            {FUEL_ORDER.map((fuel) => (
+              <th key={fuel} scope="col">
+                {t(`fuel.${fuel}`)}
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((day) => (
+            <tr key={day.date}>
+              <th scope="row">{formatDayLabel(day.date, locale)}</th>
+              {FUEL_ORDER.map((fuel) => {
+                const share = day.mix.find((entry) => entry.fuel === fuel);
+                return <td key={fuel}>{share ? formatPercent(share.perc, locale) : '–'}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </HiddenTable>
     </>
   );
 }

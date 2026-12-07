@@ -673,6 +673,25 @@ button:disabled {
   --danger: #ff6b6b;
 }
 
+/* The same colours for a device that prefers dark while no theme is set yet (before the script that
+   sets it has run, or without it), so that the first picture is not a light one. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #14171a;
+    --surface: #1e2327;
+    --text: #e9ecef;
+    --muted: #9aa5b1;
+    --border: #353d44;
+    --accent: #3fb757;
+    --warning: #f0a23b;
+    --past-bg: rgba(255, 255, 255, 0.06);
+    --past-other: #4b535b;
+    --past-mine: #2f6b3d;
+    --danger: #ff6b6b;
+  }
+}
+
 @media (max-width: 640px) {
   .page {
     padding: 16px 12px 32px;

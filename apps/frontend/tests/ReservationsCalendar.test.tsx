@@ -209,7 +209,10 @@ describe('ReservationsCalendar', () => {
     expect(fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')![0]).toBe(
       'http://localhost:3001/api/reservations/r1',
     );
-    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    // The button that was used is gone, so the message says what happened and takes the focus.
+    const done = await screen.findByText('Rezerwacja anulowana.');
+    expect(done).toHaveFocus();
+    expect(screen.queryByText('Anuluj rezerwację')).not.toBeInTheDocument();
   });
 
   it('requests the next week after navigating forward', async () => {

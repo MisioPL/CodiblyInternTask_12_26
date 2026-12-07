@@ -1,7 +1,7 @@
 import type { AvailableWindowDto, AvailableWindowResult, BookingRequest } from '../../api/types';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
-import { getErrorMessage } from '../../lib/errorMessages';
 import { formatPercent, formatWindowRange, formatDecimal } from '../../lib/format';
 import { useChargerCode } from '../../lib/useChargerCode';
 import { useTimeZone } from '../../lib/timeZoneContext';
@@ -44,14 +44,7 @@ export function AvailabilityPanel({
     <div className="availability">
       <h3>{t('availability.title')}</h3>
       {isPending && <Skeleton label={t('availability.checking')} height={64} />}
-      {error != null && !availability && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(error, t)}</p>
-          <button type="button" onClick={onRetry}>
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+      {error != null && !availability && <ErrorBlock error={error} onRetry={onRetry} />}
       {availability && (
         <AvailabilityBody availability={availability} bookButtons={bookButtons} codeOf={codeOf} />
       )}

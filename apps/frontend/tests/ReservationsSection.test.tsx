@@ -109,7 +109,8 @@ describe('ReservationsSection: form', () => {
     await userEvent.click(submit());
     await userEvent.click(await screen.findByRole('button', { name: 'Tak, zarezerwuj' }));
 
-    await screen.findByText(/Zarezerwowano EV-01/);
+    // The confirmation takes the focus, so the keyboard user is not left on a button that is gone from view.
+    expect(await screen.findByText(/Zarezerwowano EV-01/)).toHaveFocus();
     const [url, init] = callsTo(fetchMock, 'POST')[0]!;
     expect(url).toBe('http://localhost:3001/api/reservations');
     expect(JSON.parse(init!.body as string)).toEqual({ chargerId: 'c2', start: DEFAULT_START, hours: 2 });
@@ -608,6 +609,8 @@ describe('ReservationsSection: my reservations', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Tak, anuluj' }));
 
     await screen.findByText('Nie masz jeszcze żadnych rezerwacji.');
+    // The button that was used is gone: the message says it is done and takes the focus.
+    expect(await screen.findByText('Rezerwacja anulowana.')).toHaveFocus();
     expect(callsTo(fetchMock, 'DELETE')[0]![0]).toBe('http://localhost:3001/api/reservations/r1');
   });
 
@@ -744,6 +747,7 @@ describe('reservations of a plan', () => {
 
     await waitFor(() => expect(screen.queryByText(/^Plan, część/)).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: /Anuluj rezerwację/ })).toBeVisible();
+    expect(await screen.findByText(/Plan anulowany/)).toHaveFocus();
     expect(callsTo(fetchMock, 'DELETE')).toHaveLength(1);
   });
 

@@ -188,6 +188,8 @@ export const en: Messages = {
 
   'reservations.mine': 'My reservations',
   'reservations.loading': 'Loading reservations…',
+  'reservations.cancelled': 'Reservation cancelled.',
+  'reservations.planCancelled': 'Plan cancelled: the parts that had not begun were removed.',
   'reservations.cancelFailed': 'Could not cancel the reservation.',
   'reservations.none': 'You have no reservations yet.',
   'reservations.showMore': 'Show more',

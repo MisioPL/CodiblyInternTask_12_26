@@ -1,10 +1,11 @@
-import { useCalendar, useChargers } from '../../api/reservations';
-import type { PlanVariant } from '../../api/types';
+import { useChargers } from '../../api/reservations';
+import type { CalendarEntry, PlanVariant } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatPercent, formatWindowRange } from '../../lib/format';
 import { useTimeZone } from '../../lib/timeZoneContext';
 import { useNow } from '../../lib/useNow';
-import { clashes, centeredRange } from '../reservations/gantt';
+import { clashes } from '../reservations/gantt';
+import { partRanges } from './planRanges';
 import { PlanPartChart } from './PlanPartChart';
 
 interface PlanVariantCardProps {
@@ -15,6 +16,8 @@ interface PlanVariantCardProps {
   // A plan of one part is booked through the form, one of several in one go.
   buttonLabel: string | null;
   disabled: boolean;
+  // Everyone's reservations around the parts, loaded once for all the plans; undefined while loading.
+  entries: readonly CalendarEntry[] | undefined;
   onReserve: () => void;
 }
 
@@ -26,29 +29,18 @@ export function PlanVariantCard({
   codeOf,
   buttonLabel,
   disabled,
+  entries,
   onReserve,
 }: PlanVariantCardProps) {
   const { t, locale } = useI18n();
   const { timeZone } = useTimeZone();
   const now = useNow();
 
-  // Each part is shown centred, with the time before and after it. One request covers all of them.
-  const ranges = variant.parts.map((part) =>
-    centeredRange((Date.parse(part.start) + Date.parse(part.end)) / 2),
-  );
-  const span =
-    ranges.length > 0
-      ? {
-          from: new Date(Math.min(...ranges.map((range) => range.from.getTime()))),
-          to: new Date(Math.max(...ranges.map((range) => range.to.getTime()))),
-        }
-      : null;
-  const calendar = useCalendar(span);
+  const ranges = partRanges(variant);
   const chargers = useChargers();
   const inCity = chargers.data?.filter((charger) => charger.city === variant.city) ?? [];
 
-  const entriesOf = (chargerId: string) =>
-    calendar.data?.filter((entry) => entry.chargerId === chargerId) ?? [];
+  const entriesOf = (chargerId: string) => entries?.filter((entry) => entry.chargerId === chargerId) ?? [];
   const overlaps = variant.parts.some((part) => clashes(part, entriesOf(part.chargerId)).length > 0);
 
   return (
@@ -70,14 +62,8 @@ export function PlanVariantCard({
                 code: codeOf(part.chargerId),
                 share: formatPercent(part.cleanShare),
               })}
-              {range && calendar.data && chargers.data && (
-                <PlanPartChart
-                  chargers={inCity}
-                  part={part}
-                  range={range}
-                  now={now}
-                  entries={calendar.data}
-                />
+              {range && entries && chargers.data && (
+                <PlanPartChart chargers={inCity} part={part} range={range} now={now} entries={entries} />
               )}
             </li>
           );

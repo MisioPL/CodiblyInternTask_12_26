@@ -1,12 +1,12 @@
 import { useState } from 'react';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import { usePlan } from '../../api/chargingPlan';
-import { useChargers } from '../../api/reservations';
+import { useCalendar, useChargers } from '../../api/reservations';
 import { groupByCity } from '../../lib/chargers';
 
 import type { BookingRequest, PlanVariant, WindowParams } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
-import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDateTime, formatDecimal } from '../../lib/format';
 import { DAY_MS } from '../../lib/time';
 import { dateInZone } from '../../lib/timeZone';
@@ -19,6 +19,7 @@ import { PlanBookingStatus } from './PlanBookingStatus';
 import { PlanControls, type PlanMode } from './PlanControls';
 import { MAX_PARTS, readyByInstant, stayRange, type ReadyByProblem } from './planInput';
 import { PlanVariantCard } from './PlanVariantCard';
+import { spanOfPlans } from './planRanges';
 import { usePlanBooking } from './usePlanBooking';
 
 const READY_BY_PROBLEM_KEYS = {
@@ -54,6 +55,8 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
     return 'problem' in ready ? ready : { from: null, readyBy: ready.iso };
   })();
   const plan = usePlan('problem' in range ? null : { ...params, ...range, city: city || null, maxParts });
+  // One request for the reservations around every part of every plan.
+  const calendar = useCalendar(spanOfPlans(plan.data?.variants ?? []));
   const { book, asking, cancelAsking, reserve, bookAsked } = usePlanBooking(onBook);
   const codeOf = useChargerCode();
 
@@ -96,14 +99,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
         </p>
       )}
       {!('problem' in range) && plan.isPending && <Skeleton label={t('plan.checking')} height={96} />}
-      {plan.isError && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(plan.error, t)}</p>
-          <button type="button" onClick={() => void plan.refetch()}>
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+      {plan.isError && <ErrorBlock error={plan.error} onRetry={() => void plan.refetch()} />}
 
       {plan.data && !plan.data.searchRange.complete && (
         <p className="warning" role="note">
@@ -124,6 +120,7 @@ export function PlanPanel({ params, onBook }: PlanPanelProps) {
             codeOf={codeOf}
             buttonLabel={buttonLabelFor(variant)}
             disabled={book.isPending}
+            entries={calendar.data}
             onReserve={() => reserve(variant)}
           />
         ))}

@@ -104,6 +104,17 @@ describe('PlanPanel', () => {
     expect(planUrls(fetchMock)).toEqual(['http://localhost:3001/api/charging-plan?hours=3&maxParts=3']);
   });
 
+  it('asks for the reservations around all the plans once, not once per plan', async () => {
+    const fetchMock = stub();
+    renderWithProviders(<PlanPanel params={PARAMS} />);
+    await screen.findByText('Ciągłe ładowanie');
+    await screen.findByText('Z przerwami, jedna ładowarka');
+
+    const calendars = fetchMock.mock.calls.filter(([url]) => (url as string).includes('/calendar'));
+
+    expect(calendars).toHaveLength(1);
+  });
+
   it('shows how much cleaner each variant is than the continuous one', async () => {
     stub();
     renderWithProviders(<PlanPanel params={PARAMS} />);

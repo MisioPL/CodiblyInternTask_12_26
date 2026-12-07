@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import { ApiError } from '../../api/client';
 import { useCalendar, useChargers, useCreateReservation } from '../../api/reservations';
 import type { Suggestion } from '../../api/types';
 import { useForecastEnd } from '../../api/energy';
+import { SuccessMessage } from '../../components/SuccessMessage';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
-import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
 import { DAY_MS } from '../../lib/time';
 import { dateInZone } from '../../lib/timeZone';
@@ -59,10 +60,10 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const resolved = resolveSlot(date, minutes, hours, timeZone, now);
   const slot = 'slot' in resolved ? resolved.slot : null;
   const forecastEnd = useForecastEnd().data;
-  const calendar = useCalendar(slot ? { from: slot.start, to: slot.end } : null);
 
   // Each charger's own chart, with the new reservation drawn in the middle of it and the time
-  // before and after. Without a valid slot it shows the chosen day.
+  // before and after. Without a valid slot it shows the chosen day. One query serves the charts and
+  // the check for taken chargers: the slot is always inside the time around its middle.
   const day = slot
     ? centeredRange((slot.start.getTime() + slot.end.getTime()) / 2)
     : dayRange(date, timeZone);
@@ -70,7 +71,16 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   const draft = slot ? { start: slot.start.toISOString(), end: slot.end.toISOString() } : null;
 
   // Chargers that are taken for any part of the chosen slot are greyed out.
-  const busy = new Set(calendar.data?.map((entry) => entry.chargerId));
+  const busy = new Set(
+    slot
+      ? dayCalendar.data
+          ?.filter(
+            (entry) =>
+              Date.parse(entry.start) < slot.end.getTime() && Date.parse(entry.end) > slot.start.getTime(),
+          )
+          .map((entry) => entry.chargerId)
+      : [],
+  );
   const selectedIsBusy = busy.has(chargerId);
 
   // Beyond the forecast the user has to confirm; changing the slot withdraws the confirmation.
@@ -112,14 +122,7 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   return (
     <form className="window-form" onSubmit={handleSubmit}>
       {chargers.isPending && <Skeleton label={t('reservation.loadingChargers')} height={56} />}
-      {chargers.isError && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(chargers.error, t)}</p>
-          <button type="button" onClick={() => void chargers.refetch()}>
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+      {chargers.isError && <ErrorBlock error={chargers.error} onRetry={() => void chargers.refetch()} />}
 
       <SlotFields
         cities={cities}
@@ -187,18 +190,17 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
       </button>
 
       {create.isSuccess && (
-        <p role="status" className="success">
+        <SuccessMessage>
           {t('reservation.success', {
             code: create.data.charger.code,
             range: formatWindowRange(create.data.start, create.data.end, timeZone),
           })}
-        </p>
+        </SuccessMessage>
       )}
       {error && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(error, t)}</p>
+        <ErrorBlock error={error}>
           <SuggestionList suggestions={suggestions} onPick={pick} />
-        </div>
+        </ErrorBlock>
       )}
     </form>
   );

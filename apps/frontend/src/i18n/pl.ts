@@ -186,6 +186,8 @@ export const pl = {
 
   'reservations.mine': 'Moje rezerwacje',
   'reservations.loading': 'Ładowanie rezerwacji…',
+  'reservations.cancelled': 'Rezerwacja anulowana.',
+  'reservations.planCancelled': 'Plan anulowany: usunięto części, które jeszcze się nie zaczęły.',
   'reservations.cancelFailed': 'Nie udało się anulować rezerwacji.',
   'reservations.none': 'Nie masz jeszcze żadnych rezerwacji.',
   'reservations.showMore': 'Pokaż więcej',

@@ -1,10 +1,12 @@
 import dayGridPlugin from '@fullcalendar/daygrid';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import plLocale from '@fullcalendar/core/locales/pl';
 import type { DatesSetArg, EventClickArg } from '@fullcalendar/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCalendar, useCancelReservation, useChargers, useMyReservations } from '../../api/reservations';
+import { SuccessMessage } from '../../components/SuccessMessage';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
@@ -56,6 +58,7 @@ export default function ReservationsCalendar({ jump = null }: { jump?: DayJump |
   }, [jumpId, jumpDate]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const [cancelled, setCancelled] = useState<'one' | 'plan'>('one');
 
   const calendar = useCalendar(range);
   const chargers = useChargers();
@@ -108,14 +111,7 @@ export default function ReservationsCalendar({ jump = null }: { jump?: DayJump |
           {t('calendar.past')}
         </p>
       )}
-      {calendar.isError && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(calendar.error, t)}</p>
-          <button type="button" onClick={() => void calendar.refetch()}>
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+      {calendar.isError && <ErrorBlock error={calendar.error} onRetry={() => void calendar.refetch()} />}
       <FullCalendar
         ref={calendarRef}
         plugins={[timeGridPlugin, dayGridPlugin]}
@@ -143,11 +139,22 @@ export default function ReservationsCalendar({ jump = null }: { jump?: DayJump |
         datesSet={handleDatesSet}
         eventClick={handleEventClick}
       />
+      {cancel.isSuccess && (
+        <SuccessMessage>
+          {t(cancelled === 'plan' ? 'reservations.planCancelled' : 'reservations.cancelled')}
+        </SuccessMessage>
+      )}
+      {cancel.isError && (
+        <p role="alert" className="warning">
+          {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
+        </p>
+      )}
       {selected && asking && (
         <CancelDialog
           reservation={selected}
           total={selected.plan?.total ?? null}
           onConfirm={() => {
+            setCancelled(selected.plan ? 'plan' : 'one');
             cancel.mutate(selected.id);
             setAsking(false);
             setSelectedId(null);

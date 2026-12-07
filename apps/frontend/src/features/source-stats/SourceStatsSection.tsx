@@ -1,9 +1,9 @@
 import { useState } from 'react';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import { useEnergyIntervals } from '../../api/energy';
 import type { Fuel } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
-import { getErrorMessage } from '../../lib/errorMessages';
 import { dayStarts, summarize, toCombinedPoints, toStatsRows } from '../../lib/stats';
 import { hasCleanSource, usableMeasures, type Measure } from '../../lib/statsSeries';
 import { MeasureToggle } from './MeasureToggle';
@@ -37,14 +37,7 @@ export function SourceStatsSection() {
       />
 
       {isPending && <Skeleton label={t('common.loadingData')} height={340} />}
-      {isError && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(error, t)}</p>
-          <button type="button" onClick={() => void refetch()} disabled={isFetching}>
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+      {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
       {data && summary && (
         <>
           <SourceSummary summary={summary} />

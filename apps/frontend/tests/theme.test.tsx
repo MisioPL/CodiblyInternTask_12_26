@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -162,5 +164,33 @@ describe('ThemeSwitcher', () => {
     await userEvent.selectOptions(select(), 'dark');
 
     expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+});
+
+describe('theme-init.js (runs before the page is drawn)', () => {
+  const script = readFileSync(resolve(process.cwd(), 'public/theme-init.js'), 'utf8');
+  const run = () => new Function(script)();
+
+  it('uses the same storage key as the app', () => {
+    expect(script).toContain(THEME_STORAGE_KEY);
+  });
+
+  it('sets the stored theme', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    run();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    localStorage.removeItem(THEME_STORAGE_KEY);
+  });
+
+  it('follows the device when the mode is system', () => {
+    mockColorScheme('dark');
+    run();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+
+  it('falls back to light when nothing says otherwise', () => {
+    mockColorScheme('light');
+    run();
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 });

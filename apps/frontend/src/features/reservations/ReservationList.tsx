@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import { useCancelReservation, useMyReservations } from '../../api/reservations';
 import type { Reservation } from '../../api/types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Skeleton } from '../../components/Skeleton';
+import { SuccessMessage } from '../../components/SuccessMessage';
+// from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { getErrorMessage } from '../../lib/errorMessages';
 import { formatWindowRange } from '../../lib/format';
@@ -109,29 +112,30 @@ export function ReservationList() {
   const cancel = useCancelReservation();
   const now = useNow();
   const [asking, setAsking] = useState<Reservation | null>(null);
+  // What was cancelled last, to say so: a reservation, or the parts of a plan that had not begun.
+  const [cancelled, setCancelled] = useState<'one' | 'plan'>('one');
 
   return (
     <div className="reservation-list">
       <h3>{t('reservations.mine')}</h3>
       {isPending && <Skeleton label={t('reservations.loading')} height={56} />}
-      {isError && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(error, t)}</p>
-          <button type="button" onClick={() => void refetch()} disabled={isFetching}>
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+      {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
       {cancel.isError && (
         <p role="alert" className="warning">
           {t('reservations.cancelFailed')} {getErrorMessage(cancel.error, t)}
         </p>
+      )}
+      {cancel.isSuccess && (
+        <SuccessMessage>
+          {t(cancelled === 'plan' ? 'reservations.planCancelled' : 'reservations.cancelled')}
+        </SuccessMessage>
       )}
       {asking && (
         <CancelDialog
           reservation={asking}
           total={asking.plan?.total ?? null}
           onConfirm={() => {
+            setCancelled(asking.plan ? 'plan' : 'one');
             cancel.mutate(asking.id);
             setAsking(null);
           }}

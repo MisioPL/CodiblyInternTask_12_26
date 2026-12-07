@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useCalendar, useChargers } from '../../api/reservations';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import { DateField } from '../../components/DateField';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
 import { groupByCity } from '../../lib/chargers';
-import { getErrorMessage } from '../../lib/errorMessages';
 import { formatDayLabel } from '../../lib/format';
 import { dateInZone } from '../../lib/timeZone';
 import { useTimeZone } from '../../lib/timeZoneContext';
@@ -83,18 +83,13 @@ export function ReservationsGantt({ jump = null }: { jump?: DayJump | null }) {
       )}
 
       {failure != null && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(failure, t)}</p>
-          <button
-            type="button"
-            onClick={() => {
-              void chargers.refetch();
-              void calendar.refetch();
-            }}
-          >
-            {t('common.retry')}
-          </button>
-        </div>
+        <ErrorBlock
+          error={failure}
+          onRetry={() => {
+            void chargers.refetch();
+            void calendar.refetch();
+          }}
+        />
       )}
       {failure == null && !chargers.isError && (chargers.isPending || calendar.isPending) && (
         <Skeleton label={t('gantt.loading')} height={160} />

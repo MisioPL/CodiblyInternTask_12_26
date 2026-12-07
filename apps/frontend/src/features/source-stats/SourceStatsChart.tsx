@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { HiddenTable } from '../../components/HiddenTable';
 import {
   Brush,
   CartesianGrid,
@@ -139,31 +140,28 @@ export function SourceStatsChart({ fuels, measures, rows, days }: SourceStatsCha
         )}
       </div>
       {/* The chart is a picture for a screen reader; the same numbers as a table. */}
-      <div className="visually-hidden">
-        <table>
-          <caption>{label}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('chart.slotStart')}</th>
-              {series.map((line) => (
-                <th key={line.key} scope="col">
-                  {nameOf(line)}
-                </th>
+      <HiddenTable caption={label}>
+        <thead>
+          <tr>
+            <th scope="col">{t('chart.slotStart')}</th>
+            {series.map((line) => (
+              <th key={line.key} scope="col">
+                {nameOf(line)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {dataRows.map((row) => (
+            <tr key={row.t}>
+              <th scope="row">{formatDateTime(row.t, timeZone)}</th>
+              {series.map(({ key }) => (
+                <td key={key}>{row[key] == null ? '–' : formatPercent(row[key], locale)}</td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {dataRows.map((row) => (
-              <tr key={row.t}>
-                <th scope="row">{formatDateTime(row.t, timeZone)}</th>
-                {series.map(({ key }) => (
-                  <td key={key}>{row[key] == null ? '–' : formatPercent(row[key], locale)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </HiddenTable>
     </>
   );
 }

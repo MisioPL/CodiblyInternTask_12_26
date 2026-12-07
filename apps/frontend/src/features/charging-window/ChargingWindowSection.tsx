@@ -1,9 +1,9 @@
 import { useState } from 'react';
+import { ErrorBlock } from '../../components/ErrorBlock';
 import { useChargingWindow } from '../../api/chargingWindow';
 import type { BookingRequest, WindowParams } from '../../api/types';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../i18n/I18nContext';
-import { getErrorMessage } from '../../lib/errorMessages';
 import { ChargingWindowForm } from './ChargingWindowForm';
 import { FoundWindow } from './FoundWindow';
 
@@ -22,14 +22,7 @@ export function ChargingWindowSection({ onBook }: ChargingWindowSectionProps) {
       <ChargingWindowForm onSubmit={setParams} isLoading={isFetching} />
 
       {isFetching && !data && <Skeleton label={t('window.searching')} height={180} />}
-      {isError && (
-        <div className="error" role="alert">
-          <p>{getErrorMessage(error, t)}</p>
-          <button type="button" onClick={() => void refetch()} disabled={isFetching}>
-            {t('common.retry')}
-          </button>
-        </div>
-      )}
+      {isError && <ErrorBlock error={error} onRetry={() => void refetch()} retrying={isFetching} />}
       {data && !isError && params && <FoundWindow result={data} params={params} onBook={onBook} />}
     </section>
   );

@@ -8,6 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { HiddenTable } from '../../components/HiddenTable';
 import type { ContextSlot } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { percentDomain, toContextPoints } from '../../lib/chart';
@@ -75,30 +76,27 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
         </ResponsiveContainer>
       </div>
       {/* The chart is a picture for a screen reader; the same numbers as a table. */}
-      <div className="visually-hidden">
-        <table>
-          <caption>{t('window.chartLabel')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('chart.slotStart')}</th>
-              <th scope="col">{t('window.chartCleanEnergy')}</th>
-              <th scope="col">{t('chart.inWindow')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {context.map((slot) => {
-              const at = new Date(slot.from).getTime();
-              return (
-                <tr key={slot.from}>
-                  <th scope="row">{formatDateTime(slot.from, timeZone)}</th>
-                  <td>{formatPercent(slot.cleanShare, locale)}</td>
-                  <td>{at >= startMs && at < endMs ? t('chart.yes') : ''}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <HiddenTable caption={t('window.chartLabel')}>
+        <thead>
+          <tr>
+            <th scope="col">{t('chart.slotStart')}</th>
+            <th scope="col">{t('window.chartCleanEnergy')}</th>
+            <th scope="col">{t('chart.inWindow')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {context.map((slot) => {
+            const at = new Date(slot.from).getTime();
+            return (
+              <tr key={slot.from}>
+                <th scope="row">{formatDateTime(slot.from, timeZone)}</th>
+                <td>{formatPercent(slot.cleanShare, locale)}</td>
+                <td>{at >= startMs && at < endMs ? t('chart.yes') : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </HiddenTable>
     </>
   );
 }
