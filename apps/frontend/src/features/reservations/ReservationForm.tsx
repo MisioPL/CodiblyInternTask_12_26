@@ -28,6 +28,9 @@ import {
 } from './slot';
 import { useChargerCity } from './useChargerCity';
 
+// No charger is taken (what is shown right after a reservation was made).
+const NONE: ReadonlySet<string> = new Set();
+
 const DEFAULT_START_MINUTES = 10 * 60;
 const DEFAULT_HOURS = 2;
 
@@ -104,7 +107,17 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
   };
   const reserve = () => {
     setAsking(false);
-    if (slot) create.mutate({ chargerId, start: slot.start.toISOString(), hours });
+    if (!slot) return;
+    create.mutate(
+      { chargerId, start: slot.start.toISOString(), hours },
+      {
+        // The reservation is made: no charger stays chosen or marked, and the city stays where it is.
+        onSuccess: () => {
+          changeCity(city);
+          setChargerId('');
+        },
+      },
+    );
   };
 
   const pick = (suggestion: Suggestion) => {
@@ -116,6 +129,13 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
     create.reset();
   };
 
+  // Any change of the fields starts a new reservation: the confirmation of the last one goes away.
+  const edited =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      create.reset();
+      set(value);
+    };
   const error = create.error;
   const suggestions = error instanceof ApiError ? readSuggestions(error.details) : [];
 
@@ -127,15 +147,15 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
       <SlotFields
         cities={cities}
         city={city}
-        onCity={changeCity}
+        onCity={edited(changeCity)}
         date={date}
         minDate={dateInZone(now, timeZone)}
         maxDate={dateInZone(new Date(now.getTime() + MAX_RESERVATION_AHEAD_DAYS * DAY_MS), timeZone)}
-        onDate={setDate}
+        onDate={edited(setDate)}
         minutes={minutes}
-        onMinutes={setMinutes}
+        onMinutes={edited(setMinutes)}
         hours={hours}
-        onHours={setHours}
+        onHours={edited(setHours)}
         isTimeUnavailable={(value) => 'problem' in resolveSlot(date, value, hours, timeZone, now)}
       />
       <p className="hint">{t('reservation.zoneHint', { zone: timeZone })}</p>
@@ -149,9 +169,8 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
       <ChargerPicker
         chargers={inCity}
         chargerId={chargerId}
-        onPick={setChargerId}
-        busy={busy}
-        selectedIsBusy={selectedIsBusy}
+        onPick={edited(setChargerId)}
+        busy={create.isSuccess ? NONE : busy}
         day={day}
         ticks={day ? (slot ? alignedTicks(day, timeZone) : hourTicks(day, timeZone)) : []}
         now={now}
@@ -188,6 +207,11 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
       <button type="submit" disabled={!canSubmit}>
         {create.isPending ? t('reservation.submitting') : t('reservation.submit')}
       </button>
+      {selectedIsBusy && (
+        <p role="alert" className="warning">
+          {t('reservation.selectedBusy')}
+        </p>
+      )}
 
       {create.isSuccess && (
         <SuccessMessage>

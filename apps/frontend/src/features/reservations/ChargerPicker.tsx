@@ -10,7 +10,6 @@ interface ChargerPickerProps {
   onPick: (id: string) => void;
   // Chargers that are taken for any part of the chosen slot.
   busy: ReadonlySet<string>;
-  selectedIsBusy: boolean;
   // The chosen day on each charger's own chart; without it only the list is shown.
   day: DayRange | null;
   ticks: Tick[];
@@ -74,11 +73,6 @@ export function ChargerPicker(props: ChargerPickerProps) {
         <span className="gantt__swatch gantt__swatch--mine" /> {t('gantt.legendMine')}{' '}
         <span className="gantt__swatch" /> {t('gantt.legendBusy')}
       </p>
-      {props.selectedIsBusy && (
-        <p role="alert" className="warning">
-          {t('reservation.selectedBusy')}
-        </p>
-      )}
     </fieldset>
   );
 }

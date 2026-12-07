@@ -68,7 +68,13 @@ export function PlanVariantCard({
                   share: formatPercent(part.cleanShare, locale),
                 })}
                 {range && entries && chargers.data && (
-                  <PlanPartChart chargers={inCity} part={part} range={range} now={now} entries={entries} />
+                  <PlanPartChart
+                    chargers={inCity.filter((charger) => charger.id === part.chargerId)}
+                    part={part}
+                    range={range}
+                    now={now}
+                    entries={entries}
+                  />
                 )}
               </li>
             );
