@@ -157,6 +157,21 @@ describe('toStatsRows and toCombinedPoints', () => {
     expect(toStatsRows(makeIntervals().intervals, ['coal'])[0]!.total).toBeNull();
   });
 
+  it('never lets the sum of the rounded shares pass 100', () => {
+    // 33.4 + 33.4 + 33.3 = 100.1 once each share is rounded on its own.
+    const interval = makeInterval('2026-07-01T10:00:00.000Z', '2026-07-01', { wind: 33.4, solar: 33.4 });
+    interval.fuels = [
+      { fuel: 'wind', perc: 33.4, shareOfClean: 50 },
+      { fuel: 'solar', perc: 33.4, shareOfClean: 50.1 },
+      { fuel: 'gas', perc: 33.3 },
+    ];
+
+    const [row] = toStatsRows([interval], ['wind', 'solar', 'gas']);
+
+    expect(row!.total).toBe(100);
+    expect(row!.clean).toBe(100);
+  });
+
   it('inserts an empty row where slots are missing', () => {
     const rows = toStatsRows(
       [

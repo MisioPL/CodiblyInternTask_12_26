@@ -33,6 +33,8 @@ export type StatsRow = { t: number; total: number | null; clean: number | null }
 
 export const cleanKey = (fuel: Fuel): CleanKey => `${fuel}Clean`;
 
+const capPercent = (value: number): number => Math.min(100, Math.round(value * 10) / 10);
+
 export function toStatsRows(intervals: Interval[], fuels: Fuel[]): StatsRow[] {
   const rows = intervals.map((interval): StatsRow => {
     const row: StatsRow = { t: new Date(interval.from).getTime(), total: null, clean: null };
@@ -43,6 +45,9 @@ export function toStatsRows(intervals: Interval[], fuels: Fuel[]): StatsRow[] {
       if (entry?.perc != null) row.total = (row.total ?? 0) + entry.perc;
       if (entry?.shareOfClean != null) row.clean = (row.clean ?? 0) + entry.shareOfClean;
     }
+    // The shares are rounded one by one, so their sum can come out a little over 100 (or with float dust).
+    if (row.total != null) row.total = capPercent(row.total);
+    if (row.clean != null) row.clean = capPercent(row.clean);
     return row;
   });
   return insertGaps(rows, (t) => ({ t, total: null, clean: null }));

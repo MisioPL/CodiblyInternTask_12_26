@@ -47,7 +47,11 @@ export function WindowContextChart({ context, start, end, outline }: WindowConte
               domain={[Math.min(first, startMs), Math.max(last, endMs)]}
               tickFormatter={(value: number) => formatTime(value, timeZone)}
             />
-            <YAxis domain={percentDomain(context.map((slot) => slot.cleanShare))} unit="%" width={60} />
+            <YAxis
+              domain={percentDomain(context.map((slot) => slot.cleanShare))}
+              tickFormatter={(value: number) => `${Math.round(value)}%`}
+              width={60}
+            />
             <Tooltip
               {...TOOLTIP_STYLES}
               labelFormatter={(value) => formatDateTime(Number(value), timeZone)}
