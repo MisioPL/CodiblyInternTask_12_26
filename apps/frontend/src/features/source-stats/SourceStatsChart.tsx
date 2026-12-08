@@ -82,7 +82,7 @@ export function SourceStatsChart({ fuels, measures, rows, days }: SourceStatsCha
               ticks={ticks.length >= 2 ? ticks : undefined}
               tickFormatter={(value: number) => formatTime(value, timeZone)}
             />
-            <YAxis domain={domain} unit="%" width={48} />
+            <YAxis domain={domain} unit="%" width={60} />
             <Tooltip
               {...TOOLTIP_STYLES}
               labelFormatter={(value) => formatDateTime(Number(value), timeZone)}

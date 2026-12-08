@@ -792,7 +792,7 @@ describe('confirmations', () => {
     await userEvent.click(submit());
 
     const dialog = screen.getByRole('alertdialog', { name: 'Potwierdź rezerwację' });
-    expect(dialog).toHaveTextContent('EV-01 (Londyn, Londyn)');
+    expect(dialog).toHaveTextContent('EV-01 (Londyn)');
     expect(dialog).toHaveTextContent('2 h');
     expect(callsTo(fetchMock, 'POST')).toHaveLength(0);
   });

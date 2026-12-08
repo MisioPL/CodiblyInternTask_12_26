@@ -196,7 +196,10 @@ export function ReservationForm({ prefill = null }: { prefill?: Prefill | null }
           <p>
             {t('confirm.reserveText', {
               code: chosenCharger.code,
-              place: `${chosenCharger.city}, ${chosenCharger.location}`,
+              // The location often starts with the city already.
+              place: chosenCharger.location.startsWith(chosenCharger.city)
+                ? chosenCharger.location
+                : `${chosenCharger.city}, ${chosenCharger.location}`,
               range: formatWindowRange(slot.start.toISOString(), slot.end.toISOString(), timeZone),
               hours,
             })}
