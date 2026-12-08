@@ -97,6 +97,14 @@ export function CancelDialog({
   );
 }
 
+// What is still to come or going on first (the nearest on top), then what is over.
+function nearestFirst(list: readonly Reservation[], now: Date): Reservation[] {
+  const isOver = (reservation: Reservation) => new Date(reservation.end).getTime() <= now.getTime();
+  const byStart = (a: Reservation, b: Reservation) =>
+    new Date(a.start).getTime() - new Date(b.start).getTime();
+  return [...list.filter((item) => !isOver(item)).sort(byStart), ...list.filter(isOver)];
+}
+
 export function ReservationList() {
   const { t } = useI18n();
   const {
@@ -145,8 +153,9 @@ export function ReservationList() {
         )}
         {data && data.length === 0 && <p className="hint">{t('reservations.none')}</p>}
         {data && data.length > 0 && (
-          <ul>
-            {data.map((reservation) => (
+          // Three fit in view, the nearest first; the rest, and what is over, is a scroll away.
+          <ul tabIndex={0} aria-label={t('reservations.mine')}>
+            {nearestFirst(data, now).map((reservation) => (
               <ReservationItem
                 key={reservation.id}
                 reservation={reservation}

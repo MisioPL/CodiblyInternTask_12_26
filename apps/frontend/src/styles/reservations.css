@@ -92,6 +92,15 @@
   margin: 0;
   display: grid;
   gap: 8px;
+  /* Three reservations in view; a scrollbar beside them reaches the rest. */
+  grid-auto-rows: var(--reservation-height);
+  max-height: calc(3 * var(--reservation-height) + 2 * 8px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.reservation-list {
+  --reservation-height: 7.5rem;
 }
 
 .reservation {

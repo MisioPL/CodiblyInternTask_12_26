@@ -530,6 +530,22 @@ describe('ReservationsSection: my reservations', () => {
     expect(item).toHaveTextContent('2 h');
   });
 
+  it('lists what is still to come first, the nearest on top, and what is over last', async () => {
+    stubBackend({
+      mine: [
+        reservation({ id: 'old', start: '2026-06-30T09:00:00.000Z', end: '2026-06-30T11:00:00.000Z' }),
+        reservation({ id: 'far', start: '2026-07-10T09:00:00.000Z', end: '2026-07-10T11:00:00.000Z' }),
+        reservation({ id: 'near', start: '2026-07-03T09:00:00.000Z', end: '2026-07-03T11:00:00.000Z' }),
+      ],
+    });
+    renderWithProviders(<ReservationsSection />);
+
+    const list = (await screen.findAllByRole('listitem')).filter((item) => item.matches('.reservation'));
+    expect(list.map((item) => item.className.includes('over'))).toEqual([false, false, true]);
+    expect(list[0]).toHaveTextContent('03.07');
+    expect(list[1]).toHaveTextContent('10.07');
+  });
+
   it('sends the anonymous token when loading the list', async () => {
     const { fetchMock } = stubBackend();
     renderWithProviders(<ReservationsSection />);
